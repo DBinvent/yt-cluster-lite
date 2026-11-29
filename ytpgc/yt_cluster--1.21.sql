@@ -184,6 +184,20 @@ $ycoord$;
 -- a table's defaults are DDL: the owner's or a superuser's to grant
 REVOKE ALL ON FUNCTION yt_cluster_sequences(regclass, boolean) FROM PUBLIC;
 
+-- [session-lock] ytproxy's rls mode (yt-cluster secrets.md P3a): a pooled connection entered for a
+-- person - its role (as SET ROLE) and its labac claims, in yt_cluster.labac_subject - both locked
+-- until yt_session_leave with the one-time code yt_session_enter returned. Enter is ytproxy's
+-- login's alone: GRANT EXECUTE ON FUNCTION yt_session_enter(text, text) TO <ytproxy's login>.
+CREATE FUNCTION yt_session_enter(role text, claims text)
+    RETURNS text
+    LANGUAGE c VOLATILE
+    AS 'MODULE_PATHNAME', 'yt_session_enter';
+REVOKE ALL ON FUNCTION yt_session_enter(text, text) FROM PUBLIC;
+CREATE FUNCTION yt_session_leave(code text)
+    RETURNS void
+    LANGUAGE c VOLATILE STRICT
+    AS 'MODULE_PATHNAME', 'yt_session_leave';
+
 -- yt_ct_encode(input text)
 -- A table config as JSON - the form yt_ct_decode prints - to the base64 protobuf
 -- an A row holds; ytserv converts it (yt_info('ct+:...')). ytctl --encode-table-cfg
@@ -363,6 +377,50 @@ CREATE TABLE IF NOT EXISTS @extschema@.yt_job (
     history      text        NOT NULL DEFAULT ''    -- one line per transition
 );
 SELECT pg_catalog.pg_extension_config_dump('@extschema@.yt_job', '');
+
+-- ─── yt_audit: who used an encrypted column, and how ─────────────────
+--
+-- [colenc] yt-cluster secrets.md R9: ytproxy's record of each decrypt, encrypt, refusal, label
+-- change and job batch on an encrypted column - who (signon's account id, or a job's requester),
+-- what (the column, the rows), when; never a value. Synced like yt_job (ytctl's JobTableAction), so
+-- it is read with SQL on any node. Append only: UPDATE, DELETE and TRUNCATE refused to every role
+-- but its owner's members. No privilege is granted on it: ytproxy's audit login is granted INSERT,
+-- its readers SELECT, by the operator.
+CREATE TABLE IF NOT EXISTS @extschema@.yt_audit (
+    id       uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    ts       timestamptz NOT NULL DEFAULT now(),
+    who      text        NOT NULL,              -- signon's account id, or a job's requester
+    via      text        NOT NULL DEFAULT '',   -- the ytproxy and its login
+    action   text        NOT NULL,              -- decrypt | encrypt | refuse | label | apply | revert | rotate
+    subject  text        NOT NULL,              -- <db>.<schema>.<table>.<column>
+    rows_of  text        NOT NULL DEFAULT '',   -- the rows: a key, a count, a range
+    detail   text        NOT NULL DEFAULT ''
+);
+SELECT pg_catalog.pg_extension_config_dump('@extschema@.yt_audit', '');
+
+CREATE OR REPLACE FUNCTION @extschema@.yt_audit_append_only() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $yt_audit_fn$
+BEGIN
+    IF NOT pg_catalog.pg_has_role(current_user, (SELECT c.relowner FROM pg_catalog.pg_class c WHERE c.oid = TG_RELID), 'MEMBER') THEN
+        RAISE EXCEPTION 'yt_audit is append only: % refused', TG_OP USING ERRCODE = '42501';
+    END IF;
+    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+END
+$yt_audit_fn$;
+
+DO $yt_audit$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid = '@extschema@.yt_audit'::regclass AND tgname = 'yt_audit_append_only') THEN
+        CREATE TRIGGER yt_audit_append_only BEFORE UPDATE OR DELETE ON @extschema@.yt_audit
+            FOR EACH ROW EXECUTE FUNCTION @extschema@.yt_audit_append_only();
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid = '@extschema@.yt_audit'::regclass AND tgname = 'yt_audit_no_truncate') THEN
+        CREATE TRIGGER yt_audit_no_truncate BEFORE TRUNCATE ON @extschema@.yt_audit
+            FOR EACH STATEMENT EXECUTE FUNCTION @extschema@.yt_audit_append_only();
+    END IF;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'yt_cluster 1.21: the triggers of % are kept as they are: %', 'table @extschema@.yt_audit', SQLERRM;
+END $yt_audit$;
 
 -- ─── yt_llm: plain-language questions in, rows out ───────────────────
 --

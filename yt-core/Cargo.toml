@@ -73,7 +73,7 @@ hyper-util = { version = "^0.1", features = ["tokio"], optional = true }
 tower = { version = "^0.5", default-features = false, features = ["util"], optional = true }
 base64 = { version = "^0.23", optional = true }
 # feature turso: the application's database, and its captured rows as JSON
-turso = { version = "=0.9.0-pre.5", optional = true }
+turso = { version = "=0.9.0-pre.6", optional = true }
 # [migrate] a directory of sge's schemas (S<version>__name.yaml) deployed to the node's own database
 # before it syncs - mapped for SQLite and MySQL from the cluster's PostgreSQL (src/migrate.rs)
 schema_guard_tokio = { version = "^2.4.1", optional = true, default-features = false }

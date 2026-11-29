@@ -26,6 +26,7 @@
 #include "utils/datum.h"
 #include "funcapi.h"
 #include "miscadmin.h"
+#include "utils/acl.h"
 #include "utils/builtins.h"
 #include "utils/bytea.h"
 #include "utils/float.h"
@@ -37,6 +38,11 @@
 #include "nodes/bitmapset.h"
 #include "nodes/parsenodes.h"
 #include "tcop/utility.h"
+#if PG_VERSION_NUM < 160000 || defined(YT_EXT_SCHEMA_SCAN)
+#include "access/table.h"
+#include "catalog/pg_extension.h"
+#include "utils/fmgroids.h"
+#endif
 
 #include <errno.h>
 #include <fcntl.h>
@@ -179,6 +185,9 @@ yt_cluster_ProcessUtility(PlannedStmt *pstmt, const char *queryString, bool read
     char *why = NULL;
     char  gid[200] = "";
 
+    /* [session-lock] an entered session keeps its role and its claims */
+    yt_session_utility(parsetree);
+
     if (IsA(parsetree, TransactionStmt) && g_auto_complete && !yt_cluster_is_endless_loop())
     {
         TransactionStmt *stmt = (TransactionStmt *) parsetree;
@@ -317,6 +326,8 @@ _PG_init(void)
     /* A client's PREPARE TRANSACTION / COMMIT PREPARED / ROLLBACK PREPARED */
     prev_ProcessUtility = ProcessUtility_hook;
     ProcessUtility_hook = yt_cluster_ProcessUtility;
+    /* [session-lock] ytproxy's rls mode: the person's role and claims, locked */
+    yt_session_init();
 
     elog(LOG, "yt_cluster: extension loaded (version %s)", YT_CLUSTER_VERSION);
 }
@@ -330,6 +341,7 @@ _PG_fini(void)
     UnregisterXactCallback(yt_cluster_xact_callback, NULL);
     UnregisterSubXactCallback(yt_cluster_subxact_callback, NULL);
     ProcessUtility_hook = prev_ProcessUtility;
+    yt_session_fini();
     yt_cluster_grpc_disconnect();
     pthread_mutex_destroy(&g_yt_cluster_config.mutex);
     elog(LOG, "yt_cluster: extension unloaded");
@@ -1539,6 +1551,72 @@ yt_complete(PG_FUNCTION_ARGS)
 }
 
 /*
+ * [approve] [force-election] [recovery] The commands of yt_info that change the cluster:
+ * sign a join's approval (J!:), arm it (J=:, which the yt_join_gate trigger sends from the
+ * writer's own session), move its leadership (e:), repair a table's copy here (Y+:). Who may
+ * approve a join is who may write the config table (ytserv/skv.md "Who may approve"); from
+ * yt_info anyone who may log in approved one - and a node approved gets the master key wrapped
+ * for it (secrets.md A1). So each of them asks the role for UPDATE on the extension's yt_config.
+ */
+static const char *
+yt_info_admin_prefix(const char *in)
+{
+    static const char *const admin[] = {"J!:", "j!:", "J=:", "j=:", "e:", "E:", "Y+:", "y+:"};
+    int         i;
+
+    for (i = 0; i < (int) lengthof(admin); i++)
+        if (strncmp(in, admin[i], strlen(admin[i])) == 0)
+            return admin[i];
+    return NULL;
+}
+
+/* [approve] the extension's schema: get_extension_schema is PostgreSQL 16's - before it, read from the
+ * extension's row here (YT_EXT_SCHEMA_SCAN builds this way on any version, to compile it where 16 is) */
+#if PG_VERSION_NUM < 160000 || defined(YT_EXT_SCHEMA_SCAN)
+static Oid
+yt_extension_schema(Oid ext)
+{
+    Relation    rel;
+    SysScanDesc scan;
+    ScanKeyData key;
+    HeapTuple   tup;
+    Oid         nsp = InvalidOid;
+
+    rel = table_open(ExtensionRelationId, AccessShareLock);
+    ScanKeyInit(&key, Anum_pg_extension_oid, BTEqualStrategyNumber, F_OIDEQ, ObjectIdGetDatum(ext));
+    scan = systable_beginscan(rel, ExtensionOidIndexId, true, NULL, 1, &key);
+    tup = systable_getnext(scan);
+    if (HeapTupleIsValid(tup))
+        nsp = ((Form_pg_extension) GETSTRUCT(tup))->extnamespace;
+    systable_endscan(scan);
+    table_close(rel, AccessShareLock);
+    return nsp;
+}
+#else
+#define yt_extension_schema(ext) get_extension_schema(ext)
+#endif
+
+/* [approve] may the current role change the cluster: a superuser, or UPDATE on yt_config (or a column of it) */
+static bool
+yt_info_may_admin(void)
+{
+    Oid         ext;
+    Oid         nsp;
+    Oid         rel;
+
+    if (superuser())
+        return true;
+    ext = get_extension_oid("yt_cluster", true);
+    nsp = OidIsValid(ext) ? yt_extension_schema(ext) : InvalidOid;
+    rel = OidIsValid(nsp) ? get_relname_relid("yt_config", nsp) : InvalidOid;
+    if (!OidIsValid(rel))
+        return false;
+    /* UPDATE on the table, or on any of its columns: a role granted UPDATE (value) writes the J row too */
+    return pg_class_aclcheck(rel, GetUserId(), ACL_UPDATE) == ACLCHECK_OK
+        || pg_attribute_aclcheck_all(rel, GetUserId(), ACL_UPDATE, ACLMASK_ANY) == ACLCHECK_OK;
+}
+
+/*
  * yt_info - get cluster info
  */
 Datum
@@ -1555,6 +1633,14 @@ yt_info(PG_FUNCTION_ARGS)
      * name any object, and overwrite or delete it with this cluster's keys. */
     if (strncmp(input, "s3+:", 4) == 0)
         ereport(ERROR, (errcode(ERRCODE_INSUFFICIENT_PRIVILEGE), errmsg("yt_info: s3+: is not for SQL")));
+    {
+        const char *admin = yt_info_admin_prefix(input);
+
+        if (admin != NULL && !yt_info_may_admin())
+            ereport(ERROR,
+                    (errcode(ERRCODE_INSUFFICIENT_PRIVILEGE),
+                     errmsg("yt_info: %s changes the cluster: it needs UPDATE on yt_config", admin)));
+    }
 
     /* 'T' = Trigger module: return local version + description without server call.
      * Accepts either case. */

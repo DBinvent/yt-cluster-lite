@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
 -- yt_cluster 0.5 -> 1.21: what ALTER EXTENSION yt_cluster UPDATE runs in a database that has 0.5.
--- Made by update-sql.py from yt_cluster--1.21.sql (fnv1a64 8a9b67d21a0ccc61): never edited - `make update-sql`.
+-- Made by update-sql.py from yt_cluster--1.21.sql (fnv1a64 5910f7d6b434bd3c): never edited - `make update-sql`.
 --
 -- It brings the database to what CREATE EXTENSION makes at 1.21, an object at a time: a function or a
 -- view replaced where it can be, a table, an index or an event trigger made when it is not there. One that
@@ -317,6 +317,40 @@ EXCEPTION
 END $yt_update$;
 
 DO $yt_update$ BEGIN
+CREATE OR REPLACE FUNCTION yt_session_enter(role text, claims text)
+    RETURNS text
+    LANGUAGE c VOLATILE
+    AS 'MODULE_PATHNAME', 'yt_session_enter'
+;
+EXCEPTION
+    WHEN undefined_function OR undefined_file THEN
+        RAISE EXCEPTION 'yt_cluster update to 1.21: the yt_cluster library PostgreSQL has loaded is not this version''s (%): restart PostgreSQL, then run ALTER EXTENSION yt_cluster UPDATE again', SQLERRM;
+    WHEN OTHERS THEN
+        RAISE WARNING 'yt_cluster update to 1.21: % is kept as it is: %', 'function yt_session_enter(role text, claims text)', SQLERRM;
+END $yt_update$;
+
+DO $yt_update$ BEGIN
+REVOKE ALL ON FUNCTION yt_session_enter(text, text) FROM PUBLIC
+;
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE WARNING 'yt_cluster update to 1.21: % is kept as it is: %', 'REVOKE ALL ON FUNCTION yt_session_enter(text, text) FROM PUBLIC', SQLERRM;
+END $yt_update$;
+
+DO $yt_update$ BEGIN
+CREATE OR REPLACE FUNCTION yt_session_leave(code text)
+    RETURNS void
+    LANGUAGE c VOLATILE STRICT
+    AS 'MODULE_PATHNAME', 'yt_session_leave'
+;
+EXCEPTION
+    WHEN undefined_function OR undefined_file THEN
+        RAISE EXCEPTION 'yt_cluster update to 1.21: the yt_cluster library PostgreSQL has loaded is not this version''s (%): restart PostgreSQL, then run ALTER EXTENSION yt_cluster UPDATE again', SQLERRM;
+    WHEN OTHERS THEN
+        RAISE WARNING 'yt_cluster update to 1.21: % is kept as it is: %', 'function yt_session_leave(code text)', SQLERRM;
+END $yt_update$;
+
+DO $yt_update$ BEGIN
 CREATE OR REPLACE FUNCTION yt_ct_encode(input text)
     RETURNS text
     LANGUAGE c
@@ -584,6 +618,80 @@ EXCEPTION
     WHEN OTHERS THEN
         RAISE WARNING 'yt_cluster update to 1.21: % is kept as it is: %', 'the dump of pg_catalog.pg_extension_config_dump(''@extschema@.yt_job'', '''')', SQLERRM;
 END $yt_update$;
+
+DO $yt_update$ BEGIN
+CREATE TABLE IF NOT EXISTS @extschema@.yt_audit (
+    id       uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    ts       timestamptz NOT NULL DEFAULT now(),
+    who      text        NOT NULL,              -- signon's account id, or a job's requester
+    via      text        NOT NULL DEFAULT '',   -- the ytproxy and its login
+    action   text        NOT NULL,              -- decrypt | encrypt | refuse | label | apply | revert | rotate
+    subject  text        NOT NULL,              -- <db>.<schema>.<table>.<column>
+    rows_of  text        NOT NULL DEFAULT '',   -- the rows: a key, a count, a range
+    detail   text        NOT NULL DEFAULT ''
+)
+;
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE WARNING 'yt_cluster update to 1.21: % is kept as it is: %', 'table @extschema@.yt_audit', SQLERRM;
+END $yt_update$;
+
+DO $yt_update$
+DECLARE lacks text; keyed text;
+BEGIN
+    SELECT string_agg(c, ', ') INTO lacks FROM unnest(ARRAY['id', 'ts', 'who', 'via', 'action', 'subject', 'rows_of', 'detail']) c
+     WHERE NOT EXISTS (SELECT 1 FROM pg_catalog.pg_attribute a
+                        WHERE a.attrelid = '@extschema@.yt_audit'::regclass AND a.attname = c AND NOT a.attisdropped);
+    SELECT coalesce(string_agg(a.attname, ', ' ORDER BY k.n), '') INTO keyed
+      FROM pg_catalog.pg_index i CROSS JOIN LATERAL unnest(i.indkey::int2[]) WITH ORDINALITY k(attnum, n)
+      JOIN pg_catalog.pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
+     WHERE i.indrelid = '@extschema@.yt_audit'::regclass AND i.indisprimary;
+    IF lacks IS NOT NULL OR keyed <> 'id' THEN
+        RAISE WARNING 'yt_cluster update to 1.21: % has the shape an older version gave it (columns it lacks: %; primary key: %, this version''s: %) - an update alters no table',
+            'table @extschema@.yt_audit', coalesce(lacks, 'none'), coalesce(nullif(keyed, ''), 'none'), 'id';
+    END IF;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'yt_cluster update to 1.21: % is not compared with this version''s: %', 'table @extschema@.yt_audit', SQLERRM;
+END $yt_update$;
+
+DO $yt_update$ BEGIN
+PERFORM pg_catalog.pg_extension_config_dump('@extschema@.yt_audit', '')
+;
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE WARNING 'yt_cluster update to 1.21: % is kept as it is: %', 'the dump of pg_catalog.pg_extension_config_dump(''@extschema@.yt_audit'', '''')', SQLERRM;
+END $yt_update$;
+
+DO $yt_update$ BEGIN
+CREATE OR REPLACE FUNCTION @extschema@.yt_audit_append_only() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $yt_audit_fn$
+BEGIN
+    IF NOT pg_catalog.pg_has_role(current_user, (SELECT c.relowner FROM pg_catalog.pg_class c WHERE c.oid = TG_RELID), 'MEMBER') THEN
+        RAISE EXCEPTION 'yt_audit is append only: % refused', TG_OP USING ERRCODE = '42501';
+    END IF;
+    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+END
+$yt_audit_fn$
+;
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE WARNING 'yt_cluster update to 1.21: % is kept as it is: %', 'function @extschema@.yt_audit_append_only()', SQLERRM;
+END $yt_update$;
+
+DO $yt_audit$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid = '@extschema@.yt_audit'::regclass AND tgname = 'yt_audit_append_only') THEN
+        CREATE TRIGGER yt_audit_append_only BEFORE UPDATE OR DELETE ON @extschema@.yt_audit
+            FOR EACH ROW EXECUTE FUNCTION @extschema@.yt_audit_append_only();
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid = '@extschema@.yt_audit'::regclass AND tgname = 'yt_audit_no_truncate') THEN
+        CREATE TRIGGER yt_audit_no_truncate BEFORE TRUNCATE ON @extschema@.yt_audit
+            FOR EACH STATEMENT EXECUTE FUNCTION @extschema@.yt_audit_append_only();
+    END IF;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'yt_cluster 1.21: the triggers of % are kept as they are: %', 'table @extschema@.yt_audit', SQLERRM;
+END $yt_audit$
+;
 
 DO $yt_update$ BEGIN
 CREATE OR REPLACE FUNCTION @extschema@.yt_llm_query(nl text, page int DEFAULT NULL, size int DEFAULT NULL)

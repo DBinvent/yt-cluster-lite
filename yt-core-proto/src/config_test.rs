@@ -92,7 +92,8 @@ fn every_earlier_version_has_an_update_script_made_from_the_script_as_it_is() {
 	let made = |word: &str| text.lines().filter(|l| l.to_uppercase().starts_with(word)).count();
 	let (functions, views, tables, triggers) = (made("CREATE FUNCTION") + made("CREATE OR REPLACE FUNCTION"),
 		made("CREATE VIEW"), made("CREATE TABLE IF NOT EXISTS"), made("CREATE EVENT TRIGGER"));
-	assert!(functions > 20 && views == 3 && tables == 4 && triggers == 4, "{functions} {views} {tables} {triggers}");
+	// [colenc] the fifth table: yt_audit (yt-cluster secrets.md R9)
+	assert!(functions > 20 && views == 3 && tables == 5 && triggers == 4, "{functions} {views} {tables} {triggers}");
 	for e in &earlier {
 		let name = format!("{EXT_SQL_PREFIX}{e}--{EXT_VERSION}.sql");
 		assert!(is_ext_update_sql(&name), "{name}");

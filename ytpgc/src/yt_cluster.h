@@ -386,6 +386,10 @@ bool yt_cluster_is_endless_loop(void);
 char *yt_cluster_ask(const char *prefix, const char *text, const char **err);
 /* [ycoord] cluster-wide advisory locks and sequences (ycoord.c): its transaction callback */
 void yt_ycoord_init(void);
+/* [session-lock] session.c: a pooled connection entered for one person (ytproxy's rls mode) */
+void yt_session_init(void);
+void yt_session_fini(void);
+void yt_session_utility(Node *parsetree);
 /* [ycoord] a time limit on each call from now on, ms; 0 none */
 void yt_cluster_grpc_call_timeout(long ms);
 char *yt_cluster_info_response_to_json(const InfoResponse *resp);
