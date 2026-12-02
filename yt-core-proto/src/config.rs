@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! What a node and its tools share about the database they run on: the extension's SQL
 //! script, the defaults of a node, and the config table's names and statements. (The
 //! statements only YT Cluster runs - its roster, a copy's rows - are ytct's.)

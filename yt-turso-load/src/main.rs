@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! yt-turso-load: an application on Turso with the lite node inside it (yt-core, feature
 //! `turso`) - a leaf of a YT Cluster - and a load on it like pgbench's. The end-to-end test of
 //! a Turso leaf drives it (yt-cluster-tests hier/87_load.sh with YX_LOAD_LEAF=turso).
@@ -16,6 +16,7 @@
 //! yt-turso-load dump --db <file> --dir <dir>
 //!     each table to <dir>/<table>.tsv, as `run` dumps them: the database as it is
 //! ```
+mod banner;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -348,6 +349,8 @@ async fn run(m: &BTreeMap<String, String>) -> Result<(), String> {
 
 #[tokio::main]
 async fn main() {
+	// [banner] DBinvent's, on a console run only
+	banner::show("yt-turso-load");
 	let (cmd, m) = args();
 	let r = match cmd.as_str() {
 		"init" => init(&m).await,

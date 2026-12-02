@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent */
+/* SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com) */
 /*
  * yt_cluster.h - YT PostgreSQL Extension Header
  *

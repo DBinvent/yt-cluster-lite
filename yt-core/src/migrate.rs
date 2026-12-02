@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! [migrate] A directory of sge's schemas deployed to the lite node's own database, then synced
 //! (owner, 2026-11-19: "yt-lite supports sge 2.4, cross db migrate and cluster sync").
 //!

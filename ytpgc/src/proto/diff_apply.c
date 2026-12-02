@@ -1,3 +1,4 @@
+// Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 /* Copied from diff-doc-rs/c/diff_apply.c, by YT Cluster PostgreSQL Extension ytpgc/Makefile */
 
 #include <assert.h>

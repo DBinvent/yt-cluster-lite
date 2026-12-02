@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! The link of a database file to the cluster above: one a process for each file, run on a
 //! thread of its own, with a connection of its own to the file - what goes up is read there,
 //! so only what the application committed, and what comes down is applied there. It runs

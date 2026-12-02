@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent */
+/* SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com) */
 /*
  * ycoord.c - cluster-wide advisory locks and sequences
  *

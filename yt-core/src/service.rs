@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! yt-lite's unix socket: what the PostgreSQL extension calls (db.proto's LocalGrpc),
 //! at `<unix_socket_directories>/.s.YT.<port>` - one service per instance.
 //!

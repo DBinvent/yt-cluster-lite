@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! The feed across a link, driven by the lower side: `down` fetches what crossed
 //! to this az from the az above and applies it; `up` delivers what this az
 //! committed that crosses up, from where the az above says it is.

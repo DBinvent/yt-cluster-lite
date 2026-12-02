@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! [i18n] What the lite node says, in one language: en, ru, and - not reviewed - fr,
 //! de, zh, ja (`locales/`). An error's message starts with its code, the same in every
 //! language - after its SQLSTATE when it has one, which the extension reads at position

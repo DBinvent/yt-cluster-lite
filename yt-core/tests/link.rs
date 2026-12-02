@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! The shared relay loops (core/relay.rs) on a lite node, against a node above
 //! served in this process over the public Link service: down applies what crossed,
 //! once; up delivers the outbox from where the node above is. The lite node names no

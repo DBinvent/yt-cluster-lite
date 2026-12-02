@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! [mysql] yt-lite-mysql: the lite node beside one MySQL database (owner, 2026-11-19) - crate
 //! yt_core::mysql's store on it, linked to the cluster above as yt-lite links.
 //!
@@ -15,6 +15,7 @@
 //! - The node's key and certificate in `--key-dir` (`~/.yt-lite/<uuid>` by default); its CA's
 //!   fingerprint is said at the start, to approve on the cluster's leader:
 //!   `ytctl --skv-approve <uuid> --fingerprint <fp>`.
+mod banner;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -98,6 +99,8 @@ async fn run(url: &str, m: &BTreeMap<String, String>) -> Result<(), String> {
 
 #[tokio::main(flavor = "multi_thread")]
 async fn main() -> std::process::ExitCode {
+	// [banner] DBinvent's, on a console run only
+	banner::show("YT lite for MySQL");
 	let (url, m) = match args() {
 		Ok(a) => a,
 		Err(e) => { eprintln!("yt-lite-mysql: {}\n{}", e, usage()); return std::process::ExitCode::from(2) }

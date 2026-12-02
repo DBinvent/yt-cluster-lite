@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! yt-sqlite, the SQLite loadable extension (../yt-sqlite), as an application loads it: into
 //! a SQLite of this process (YT_SQLITE_EXT, the built `libyt.so`; skipped without it), on a
 //! database file, linked to a node above served here. A table set up there goes up, what the

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent */
+/* SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com) */
 /*
  * diff_apply_pg.c - yt_diff_apply() PostgreSQL function
  *

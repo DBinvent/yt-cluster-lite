@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! yt-lite's CA, and its TLS to the cluster above. A lite node has no az: its CA is its
 //! own identity across the link, under its node uuid, as a lower cluster's CA is that
 //! cluster's:

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! A lower az's sign-in to the az above - or a lite node's to its cluster: what bytes
 //! it signs, and the call.
 //!

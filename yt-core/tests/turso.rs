@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! The lite node inside an application on Turso (feature `turso`), its link's turns
 //! (`leaf::run`) against a node above served in this process: it signs in, what the node
 //! above holds comes down into the application's tables, and what the application writes

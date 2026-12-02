@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! yt-lite's service (crate::service) under the extension, on a throwaway PostgreSQL
 //! (tests/fixture, YT_LITE_EXT_SO; skipped without it): yt_setup syncs a table and captures
 //! it, a transaction's rows reach the outbox through the extension's calls and go up to a node

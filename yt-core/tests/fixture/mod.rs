@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! A throwaway PostgreSQL with the yt_cluster extension in a database of it, for the tests that
 //! need a real one (pg_live.rs, pg_service.rs, yt_lite_bin.rs). Nothing is installed: the
 //! server runs from its own binaries on a data directory of its own, its socket in a directory

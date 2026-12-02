@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! [i18n] What this crate says, in the language the binary set with
 //! `rust_i18n::set_locale` - en, ru, and - not reviewed - fr, de, zh, ja; another language
 //! is English. An error's message starts with its code: YT lite's codes have three

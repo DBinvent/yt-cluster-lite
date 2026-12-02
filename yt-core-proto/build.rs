@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! Generates the Rust types and gRPC stubs of the three protos into src/protogen. The
 //! generated files are kept in the repo: a Windows build uses them as they are, with no
 //! protoc, and so does a build of the crate alone (packaged, from crates.io).

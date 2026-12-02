@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! yt-lite: YT lite as a service beside one PostgreSQL instance (yt-lite.md 16). It
 //! serves the extension's unix socket for one database of that instance, keeps the
 //! rows it captures in that database until the cluster above has them, applies there
@@ -6,6 +6,7 @@
 //! there is, never a leader, with nothing below it.
 #![forbid(unsafe_code)]
 
+mod banner;
 use std::collections::HashMap;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -242,47 +243,11 @@ async fn signalled() -> String {
 	}
 }
 
-/// [banner] The DBinvent logo in ASCII, drawn after dbinvent.com's: a D of D's and a
-/// B of B's, and "invent" under them in smaller lowercase letters of their own - Schema
-/// Guard's, the same
-const LOGO: [&str; 16] = [
-	"DDDDDDDDDDDD     BBBBBBBBBBBBB  ",
-	"DDDDDDDDDDDDDD   BBBBBBBBBBBBBB ",
-	"DDDDD    DDDDDD  BBBBB    BBBBB ",
-	"DDDDD     DDDDD  BBBBB    BBBBB ",
-	"DDDDD     DDDDD  BBBBBBBBBBBBB  ",
-	"DDDDD     DDDDD  BBBBB     BBBBB",
-	"DDDDD    DDDDDD  BBBBB     BBBBB",
-	"DDDDDDDDDDDDDD   BBBBBBBBBBBBBBB",
-	"DDDDDDDDDDDD     BBBBBBBBBBBBBB ",
-	"                                ",
-	"i                            t  ",
-	"                             t  ",
-	"i  nnn   v   v   ee   nnn    ttt",
-	"i  n  n  v   v  eeee  n  n   t  ",
-	"i  n  n   v v   e     n  n   t  ",
-	"i  n  n    v     eee  n  n    tt",
-];
-
-/// [banner] The product and its version, "Powered by" the logo, and the slogan under it -
-/// nothing beside the logo; as Schema Guard's
-fn banner() -> String {
-	let mut b = format!("YT lite {}\nPowered by\n\n", env!("CARGO_PKG_VERSION"));
-	for l in LOGO.iter() {
-		b.push_str(l.trim_end());
-		b.push('\n');
-	}
-	b.push_str("\nThe infinite-scale Postgres cluster and app server - check DBinvent.com\n");
-	b
-}
-
 #[tokio::main(flavor = "multi_thread", worker_threads = 4)]
 async fn main() -> ExitCode {
 	// [banner] DBinvent's, on a console run only - stderr is a terminal - so a service's
 	// log and `yt-lite -V` (stdout) stay as they were; as Schema Guard does
-	if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
-		eprint!("{}", banner());
-	}
+	banner::show("YT lite");
 	// [i18n] the system locale's language until the database and the settings are read
 	yt_core::i18n::set(yt_core::i18n::pick(None, None, yt_core::i18n::system_locale().as_deref()));
 	// the command line as YT Cluster's node takes it (marg): -V prints the version and exits
@@ -417,19 +382,6 @@ async fn main() -> ExitCode {
 mod tests {
 	use super::*;
 
-	/// [banner] the product and its version, "Powered by" the logo, the slogan under it: as
-	/// Schema Guard's, every logo row a line of its own
-	#[test]
-	fn banner_shows_the_product_the_logo_and_the_slogan() {
-		let b = banner();
-		let lines: Vec<&str> = b.lines().collect();
-		assert_eq!(lines[0], format!("YT lite {}", env!("CARGO_PKG_VERSION")), "{}", b);
-		assert_eq!(lines[1], "Powered by", "{}", b);
-		assert!(b.contains("DDDDD") && b.contains("BBBBB") && b.contains("nnn"), "{}", b);
-		assert!(b.trim_end().ends_with("Postgres cluster and app server - check DBinvent.com"), "{}", b);
-		assert!(LOGO.iter().all(|l| l.len() == LOGO[0].len()), "{:?}", LOGO);
-		assert!(LOGO.iter().all(|l| lines.contains(&l.trim_end())), "{}", b);
-	}
 	use std::path::Path;
 
 	fn s(v: &[&str]) -> Vec<String> {

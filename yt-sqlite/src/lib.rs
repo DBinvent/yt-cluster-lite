@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! yt: YT Cluster lite as a SQLite loadable extension (README.md). A SQLite database file is
 //! a lite node of a YT cluster: the tables set up in it go up to the cluster, and what the
 //! cluster holds of them comes down - both ways, as yt-lite does for PostgreSQL and the

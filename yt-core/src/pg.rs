@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! yt-lite's store: PostgreSQL, the one database it serves (yt-lite.md 16).
 //!
 //! - **Up.** A transaction's rows, as the extension sent them, wait in memory until its

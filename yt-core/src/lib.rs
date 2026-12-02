@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! YT Cluster lite: a YT node for one database - beside one PostgreSQL instance
 //! (yt-lite), or inside an application. It is a leaf of a YT cluster, one node with no az
 //! of its own: it signs in to the cluster above and relays rows down and up over the link

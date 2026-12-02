@@ -1,3 +1,18 @@
+```
+╔════════════════════════════╗
+║   ███████╗  ███████╗   2 2 ║
+║   ██╔═══██╗ ██╔═══██╗  0 0 ║
+║   ██║   ██║ ███████╔╝  1 2 ║
+║   ██║   ██║ ██╔═══██╗  9 6 ║
+║ _ ███████╔╝ ███████╔╝  _(c)║
+║(_)╚══════╝  ╚══════╝  | |  ║
+║___  ____   _____ _ __ | |_ ║
+║| | '_ \ \ / / _ \ '_ \| __|║
+║| | | | \ V /  __/ | | | |_ ║
+║|_|_| |_|\_/ \___|_| |_|\__|║
+╚════════════════════════════╝
+```
+
 # Embedding a big cluster node capabilities with bi-directional sync of selected (portion) table right into your app.
 
 [![audit](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/audit.yml/badge.svg)](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/audit.yml)

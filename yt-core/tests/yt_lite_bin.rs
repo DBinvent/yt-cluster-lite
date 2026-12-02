@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! The yt-lite binary, run as an operator runs it, on a throwaway PostgreSQL (tests/fixture,
 //! YT_LITE_EXT_SO; skipped without it) and linked to a node above served in this process: it
 //! starts, serves the extension's socket, a row written in its database goes up, one from above

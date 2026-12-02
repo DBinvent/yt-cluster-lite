@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! A position in a source cluster's history.
 //!
 //! Shared: the lite node and ytserv compile this same file (the link's rules: no

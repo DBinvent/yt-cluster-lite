@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! yt-lite's store on a real PostgreSQL (crate::pg): down applies a batch into a table
 //! with its cursor, once; up delivers the outbox from where the node above is, and what
 //! the node above holds leaves the outbox. Run against a database of a throwaway instance -

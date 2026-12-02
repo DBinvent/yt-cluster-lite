@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! The lite node's version of a replaceable file: what its sign-in offers, and
 //! what it takes from the answer. (ytserv has its own `offer.rs`: the secret store,
 //! rotation, continuity, the meter and splits.)

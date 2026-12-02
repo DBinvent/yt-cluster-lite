@@ -1,0 +1,39 @@
+# The cluster above for e2e/run.sh: three nodes of the published image dbinvent/yt (YT_IMAGE),
+# PostgreSQL 18 and ytserv in each, the cluster's config and tables in database postgres.
+# Each node runs with an app key of its own (SECRET): the secret store and TLS, which a lite
+# node's link needs, come on from it (run.sh). Nothing is kept: no volume outlives the run.
+# Each node at a fixed address (network yt, 172.29.121.0/24): this host reaches it by its name
+# (/etc/hosts - run.sh), and the address stays the same from run to run.
+x-yt: &yt
+  image: ${YT_IMAGE:-dbinvent/yt:1.21}
+  environment: &yt-env
+    POSTGRES_PASSWORD: e2e
+    YT_PEERS: yt1 yt2 yt3
+    YT_CLUSTER: 4f6c2b9e-8d1a-4c3e-9b7f-2a5d6e8c1f30
+    YT_USERS_DB: ""
+
+services:
+  yt1:
+    <<: *yt
+    container_name: yt1
+    hostname: yt1
+    networks: { yt: { ipv4_address: 172.29.121.11 } }
+    environment: { <<: *yt-env, SECRET: yt-lite-e2e-yt1 }
+  yt2:
+    <<: *yt
+    container_name: yt2
+    hostname: yt2
+    networks: { yt: { ipv4_address: 172.29.121.12 } }
+    environment: { <<: *yt-env, SECRET: yt-lite-e2e-yt2 }
+  yt3:
+    <<: *yt
+    container_name: yt3
+    hostname: yt3
+    networks: { yt: { ipv4_address: 172.29.121.13 } }
+    environment: { <<: *yt-env, SECRET: yt-lite-e2e-yt3 }
+
+networks:
+  yt:
+    ipam:
+      config:
+        - subnet: 172.29.121.0/24

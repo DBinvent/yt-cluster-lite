@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! The lite node's version of a replaceable file: the members that apply what
 //! this node applies. A lite node is a leaf, one node: it has none. (ytserv has its
 //! own `members.rs`: the slowest fresh member, and the fan-out to them.)

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! A lite node's store in a database of the SQLite dialect, the application's own: Turso's
 //! (crate::turso, feature `turso`) or SQLite's (the yt-sqlite loadable extension). One store,
 //! [`Lite`], over a connection of either: [`Conn`] runs its statements.

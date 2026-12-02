@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! [mysql] The lite node on MySQL (owner, 2026-11-19): crate::lite's store in MySQL's SQL, on a
 //! connection of this node's own (sqlx, pure Rust). What it captures, how rows come down, which
 //! tables sync: crate::lite, as on Turso - with MySQL's differences there (crate::lite::Dialect):

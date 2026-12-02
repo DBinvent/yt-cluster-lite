@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! The lite node's version of a replaceable file: the calls to the cluster above, over
 //! the public Link service. (ytserv has its own `calls.rs`: its peer pool, and a
 //! target that is not leading there.)

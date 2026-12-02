@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! The lite node's version of a replaceable file: the node itself, its rows and
 //! its cursor. (ytserv has its own `store.rs`: the cluster log and its apply lane.)
 //!

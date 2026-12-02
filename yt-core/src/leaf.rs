@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! The link's turns for a lite node inside an application: once a second it signs in -
 //! when it is not let in, every minute, and after a change of host - then takes what came
 //! down and sends what goes up. yt-lite runs the same turns in its own loop (src/main.rs),

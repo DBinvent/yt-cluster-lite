@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 use super::*;
 use crate::diff_doc::{mismatches::Kind, Mismatches};
 use std::hash::Hasher;

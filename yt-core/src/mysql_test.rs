@@ -1,3 +1,4 @@
+// Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! [mysql] The MySQL form: its SQL with no server, and a live run against one when asked for -
 //! `YT_MYSQL_URL=mysql://user:pw@host:3306/db cargo test --features mysql --lib mysql -- --ignored`
 //! (a database of its own: the run drops and makes again its tables).

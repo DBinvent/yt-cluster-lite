@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! A SQLite connection as the store's (yt_core::lite::Conn): its statements run on it as
 //! they come, under a lock of its own - the store holds one connection at a time anyway.
 use std::sync::Mutex;

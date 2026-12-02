@@ -720,9 +720,9 @@ dependencies = [
 
 [[package]]
 name = "diff_doc"
-version = "1.1.0"
+version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "307d2739b4e1d3d2ba1ac5714e1c349ee2f66869f3712f35c80c7b474ffaff82"
+checksum = "e856cdc8f2b98c7b625c6ff20b287aed99244217a4632b25428be5b004e99ea2"
 dependencies = [
  "prost",
  "roxmltree",
@@ -1717,15 +1717,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "itertools"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc"
-dependencies = [
- "either",
-]
-
-[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2462,7 +2453,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6e4d69d0fa3e7f6f9cf6b53a0e83e4fc99ba3586f65ce166cff30bd13bb4ad2"
 dependencies = [
  "heck",
- "itertools 0.15.0",
+ "itertools 0.14.0",
  "log",
  "multimap",
  "petgraph",
@@ -2483,7 +2474,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad9c5423459fa2f729b8d9235fab810aa29628b171467744fc86d21460ad70d"
 dependencies = [
  "anyhow",
- "itertools 0.15.0",
+ "itertools 0.14.0",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -2926,9 +2917,9 @@ dependencies = [
 
 [[package]]
 name = "schema_guard_tokio"
-version = "2.6.0"
+version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e0f08712df51681e9f8f5ec8815055c809f463b17a8ab0b035f503de1193f00e"
+checksum = "cd9c7329f15baa88a751d8b38a762b122f3f522f070ffd64c7c04fd8a3aa0d31"
 dependencies = [
  "lazy_static",
  "regex",
@@ -2941,6 +2932,12 @@ dependencies = [
  "tokio",
  "tokio-postgres",
  "turso",
+ "turso_core",
+ "turso_ext",
+ "turso_macros",
+ "turso_parser",
+ "turso_sdk_kit",
+ "turso_sdk_kit_macros",
  "yaml-rust2",
 ]
 

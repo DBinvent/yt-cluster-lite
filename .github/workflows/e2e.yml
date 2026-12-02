@@ -1,0 +1,84 @@
+name: e2e
+
+# [e2e] End to end, as an operator runs it: the lite nodes of each kind - yt-lite beside a
+# PostgreSQL, the yt-sqlite extension in a SQLite file, yt-turso-load on Turso - linked to a real
+# YT Cluster of three nodes from the published image dbinvent/yt (e2e/compose.yml), approved by
+# their CA, rows crossing both ways, a restart, the cluster's leader stopped and back
+# (e2e/run.sh says what is asserted). Daily too: a new image is tested against the code here.
+#
+# One line coverage of it all: the workspace's tests and the binaries the e2e runs are built
+# for coverage (cargo llvm-cov show-env), and one report covers both, the generated gRPC code
+# (protogen) left out. The gate starts at coverage.yml's 80% of the lines.
+#
+# diff_doc comes from crates.io (1.1 on, its `proto` feature): the run checks out this
+# repository alone, under yt-cluster-lite/.
+on:
+  push:
+    branches-ignore: ["dependabot/**"]   # their pull request runs it
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "40 7 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27   # an estimate of 18 min, a cold build, + 50%
+    env:
+      PG: "16"                         # the lite node's PostgreSQL, the extension built for it
+      YT_IMAGE: dbinvent/yt:1.21       # the cluster above: yt-lite links to 1.21 and later
+      E2E_WORK: ${{ github.workspace }}/e2e-work
+    defaults:
+      run:
+        shell: bash
+        working-directory: yt-cluster-lite
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: yt-cluster-lite
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+      # as coverage.yml: PostgreSQL 16 and its server headers from the repository the runner
+      # takes them from, protoc, OpenSSL; python3-venv for grpcio, the plaintext check's client
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler libssl-dev
+          postgresql-$PG postgresql-server-dev-$PG protobuf-c-compiler libprotobuf-c-dev libcurl4-openssl-dev python3-venv
+      - name: the extension, for the lite node's PostgreSQL and the tests that run one
+        run: |
+          make -C ytpgc PG_CONFIG="/usr/lib/postgresql/$PG/bin/pg_config" with_llvm=no
+          echo "YT_LITE_EXT_SO=$(ls "$PWD"/ytpgc/yt_cluster*-pg"$PG"-*.so)" >> "$GITHUB_ENV"
+          echo "PG_BIN=/usr/lib/postgresql/$PG/bin" >> "$GITHUB_ENV"
+      - name: grpcio, for the plaintext Link call
+        run: |
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q grpcio
+          echo "E2E_PYTHON=$RUNNER_TEMP/py/bin/python" >> "$GITHUB_ENV"
+      - run: docker pull -q "$YT_IMAGE"
+      # one step, so the coverage environment holds from the build to the report
+      - name: the tests and the end to end, built for coverage
+        run: |
+          source <(cargo llvm-cov show-env --export-prefix)
+          cargo llvm-cov clean --workspace
+          cargo test --workspace --no-fail-fast
+          cargo build -p yt-core --bin yt-lite
+          cargo build -p yt-turso-load
+          cargo build --manifest-path yt-sqlite/Cargo.toml --target-dir target
+          e2e/run.sh
+          cargo llvm-cov report --ignore-filename-regex protogen --lcov --output-path lcov-e2e.info
+          cargo llvm-cov report --ignore-filename-regex protogen --summary-only | tail -3
+      - name: coverage check, unit and end to end, 80% of the lines
+        run: |
+          source <(cargo llvm-cov show-env --export-prefix)
+          cargo llvm-cov report --ignore-filename-regex protogen --summary-only --fail-under-lines 80 | tail -1
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-logs
+          path: e2e-work/*.log
+          if-no-files-found: ignore

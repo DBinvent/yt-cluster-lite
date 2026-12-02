@@ -1,3 +1,4 @@
+// Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 /* Copied from diff-doc-rs/c/bson_doc.h, by YT Cluster PostgreSQL Extension ytpgc/Makefile */
 
 #ifndef DIFF_DOC_BSON_H

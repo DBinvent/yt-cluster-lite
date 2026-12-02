@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
+// SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! Which way a table's rows go across a link, and who may dial whom.
 //!
 //! Shared: the lite node and ytserv compile this same file (no `crate::` paths,
