@@ -50,8 +50,9 @@ INSERT INTO bson_patch VALUES
 
 \echo '--- BSON as extended JSON ---'
 
+-- an int64's and a decimal's digits as strings, as mongoexport writes them (diff_doc 1.2)
 SELECT yt_bson_to_json(doc) = '{"_id": {"$oid": "65f1a2b3c4d5e6f708192a3b"}, "sku": "A-1",
-        "qty": {"$numberLong": 5}, "price": {"$numberDecimal": 9.90},
+        "qty": {"$numberLong": "5"}, "price": {"$numberDecimal": "9.90"},
         "at": {"$date": "2024-05-01T10:00:00Z"}, "tags": ["new"], "w": 1.5}'::jsonb
     AS bson_to_json
 FROM bson_case WHERE name = 'base';
@@ -70,8 +71,8 @@ FROM bson_case;
 -- each type reads back the type it was: int32, int64, double, decimal, date
 SELECT yt_bson_to_json(yt_bson_from_json('{"i": 7, "l": {"$numberLong": "7"}, "d": 7.0,
         "m": {"$numberDecimal": "7"}, "t": {"$date": {"$numberLong": "-1"}}}'::jsonb))
-     = '{"i": 7, "l": {"$numberLong": 7}, "d": 7.0, "m": {"$numberDecimal": 7},
-         "t": {"$date": {"$numberLong": -1}}}'::jsonb
+     = '{"i": 7, "l": {"$numberLong": "7"}, "d": 7.0, "m": {"$numberDecimal": "7"},
+         "t": {"$date": {"$numberLong": "-1"}}}'::jsonb
     AS bson_types_kept;
 
 SELECT get_byte(yt_bson_from_json('{"i": 7}'::jsonb), 4) = 16          -- int32
@@ -88,14 +89,14 @@ SELECT get_byte(yt_bson_from_json('{"i": 7}'::jsonb), 4) = 16          -- int32
 
 SELECT yt_bson_to_json(yt_diff_apply_bson(c.doc, p.diff))
      = '{"_id": {"$oid": "65f1a2b3c4d5e6f708192a3b"}, "sku": "A-1",
-         "qty": {"$numberLong": 5}, "price": {"$numberDecimal": 8.50},
+         "qty": {"$numberLong": "5"}, "price": {"$numberDecimal": "8.50"},
          "at": {"$date": "2024-05-02T10:00:00Z"}, "tags": ["new"], "w": 1.5}'::jsonb
     AS bson_apply_a
 FROM bson_case c, bson_patch p WHERE c.name = 'base' AND p.name = 'a';
 
 SELECT yt_bson_to_json(yt_diff_apply_bson(c.doc, p.diff))
      = '{"_id": {"$oid": "65f1a2b3c4d5e6f708192a3b"}, "sku": "A-1",
-         "qty": {"$numberLong": 7}, "price": {"$numberDecimal": 9.90},
+         "qty": {"$numberLong": "7"}, "price": {"$numberDecimal": "9.90"},
          "at": {"$date": "2024-05-01T10:00:00Z"}, "tags": ["new", "sale"], "w": 1.5}'::jsonb
     AS bson_apply_b
 FROM bson_case c, bson_patch p WHERE c.name = 'base' AND p.name = 'b';

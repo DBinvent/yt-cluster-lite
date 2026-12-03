@@ -1,0 +1,176 @@
+# The YT nightly's suites that run on a yt-cluster package alone - its node images built from it,
+# Docker, the public repositories - here, a job each, side by side: fixture A's regular group in
+# four parts and its server-function group (yt-cluster-tests topology/), the hierarchical fixture
+# (hier/) and the rmc layouts (rmc/, topo/). The nightly starts it with the package it built - an
+# unreleased candidate, its URL and sha256 - and waits for it (yt-cluster-tests nightly/nightly.sh,
+# GHA_SUITES); daily, the package published to apt.dbinvent.com; by hand, either. Not on a push.
+name: suites
+
+on:
+  schedule:
+    - cron: "41 9 * * *"
+  workflow_dispatch:
+    inputs:
+      deb_url:
+        description: "a yt-cluster .deb to test (default: the one published to apt.dbinvent.com)"
+        required: false
+        default: ""
+      deb_sha256:
+        description: "its sha256 (with deb_url)"
+        required: false
+        default: ""
+      tests_ref:
+        description: "yt-cluster-tests ref to run"
+        required: false
+        default: main
+      suites:
+        description: "the suites to run, space separated (default: all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          ASKED: ${{ inputs.suites }}
+        # each suite's timeout: its estimate - the nightly's longest pass x 1.25 (a smaller host),
+        # + ~8 min for the package and the node image - + 50%
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os
+          all_ = [
+            {"suite": "topology-1", "kind": "topology", "part": "1", "timeout": 69},
+            {"suite": "topology-2", "kind": "topology", "part": "2", "timeout": 95},
+            {"suite": "topology-3", "kind": "topology", "part": "3", "timeout": 80},
+            {"suite": "topology-4", "kind": "topology", "part": "4", "timeout": 95},
+            {"suite": "topology-py", "kind": "topology-py", "part": "", "timeout": 95},
+            {"suite": "hier", "kind": "hier", "part": "", "timeout": 33},
+            {"suite": "topo", "kind": "rmc", "part": "", "timeout": 102},
+            {"suite": "topo-faults", "kind": "rmc", "part": "", "timeout": 57},
+            {"suite": "topo-membership", "kind": "rmc", "part": "", "timeout": 35},
+            {"suite": "rmc", "kind": "rmc", "part": "", "timeout": 84},
+          ]
+          asked = os.environ.get("ASKED", "").split()
+          pick = [s for s in all_ if not asked or s["suite"] in asked]
+          if not pick:
+              raise SystemExit("no suite of these: " + " ".join(asked))
+          print("matrix=" + json.dumps({"include": pick}))
+          EOF
+
+  suite:
+    needs: plan
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: yt-cluster-lite
+      - uses: actions/checkout@v4
+        with:
+          repository: DBinvent/yt-cluster-tests
+          ref: ${{ inputs.tests_ref || 'main' }}
+          path: yt-cluster-tests
+
+      - name: the yt-cluster package
+        env:
+          DEB_URL: ${{ inputs.deb_url }}
+          DEB_SHA256: ${{ inputs.deb_sha256 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/deb"
+          if [ -n "$DEB_URL" ]; then
+            # the nightly's candidate, checked by its sha256
+            deb="$RUNNER_TEMP/deb/yt-cluster_candidate_amd64.deb"
+            curl -fsSL --retry 3 -o "$deb" "$DEB_URL"
+            [ -n "$DEB_SHA256" ] || { echo "deb_url without deb_sha256"; exit 1; }
+            echo "$DEB_SHA256  $deb" | sha256sum -c -
+          else
+            # the published one (PostgreSQL 18)
+            curl -fsSL https://apt.dbinvent.com/dev.gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/dbinvent.gpg
+            echo "deb [arch=amd64 signed-by=/usr/share/keyrings/dbinvent.gpg] https://apt.dbinvent.com yt-cluster restricted" \
+              | sudo tee /etc/apt/sources.list.d/dbinvent.list >/dev/null
+            sudo apt-get update -q
+            (cd "$RUNNER_TEMP/deb" && apt-get download -q yt-cluster)
+            deb="$(ls "$RUNNER_TEMP"/deb/yt-cluster_*_amd64.deb | head -1)"
+          fi
+          [ -f "$deb" ] || { echo "no yt-cluster package"; exit 1; }
+          echo "== $(basename "$deb") $(sha256sum "$deb" | cut -c1-12)"
+          echo "YT_CLUSTER_DEB=$deb" >> "$GITHUB_ENV"
+
+      # the scripts call a build's target/release/ytctl (yt-cluster's, not public): here the one in
+      # the node image, run there - the image a suite builds before its first script
+      - name: ytctl, from the node image
+        run: |
+          mkdir -p "$RUNNER_TEMP/yt-cluster/target/release"
+          cat > "$RUNNER_TEMP/yt-cluster/target/release/ytctl" <<'EOF'
+          #!/bin/sh
+          exec docker run --rm -i --entrypoint /bin/sh "${YX_IMAGE:-yxtopo-node}" \
+            -c 'exec "$(command -v ytctl || echo /usr/local/bin/yt-cluster/ytctl)" "$@"' ytctl "$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/yt-cluster/target/release/ytctl"
+          echo "YT_PGXT=$RUNNER_TEMP/yt-cluster" >> "$GITHUB_ENV"
+          echo "YT_LITE=$GITHUB_WORKSPACE/yt-cluster-lite" >> "$GITHUB_ENV"
+
+      - name: ${{ matrix.suite }}
+        working-directory: yt-cluster-tests
+        env:
+          SUITE: ${{ matrix.suite }}
+          KIND: ${{ matrix.kind }}
+          PART: ${{ matrix.part }}
+        # each as the nightly runs it (nightly.sh s_topology, s_topology_py, s_hier, s_topo*, s_rmc)
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          export YX_FAIL_LOGS="$RUNNER_TEMP/logs/nodes"
+          case "$KIND" in
+            topology|topology-py)
+              cd topology
+              export YX_NODES="n1 n2 n3 n4 n5 n6 n7" YX_LOG="$RUNNER_TEMP/logs/run-all.log"
+              if [ "$KIND" = topology ]; then export YX_GROUP=regular YX_PART="$PART"
+              else export YX_GROUP=py YX_IMAGE=yxtopo-py-node; fi
+              rc=0
+              ./run_all.sh || rc=1
+              ./90_down.sh || true
+              exit $rc ;;
+            hier)
+              cd hier
+              rc=0
+              ./00_build.sh && ./run_all.sh || rc=1
+              [ -x ./90_down.sh ] && ./90_down.sh || true
+              exit $rc ;;
+            rmc)
+              cd rmc
+              export RMC_ORIGIN=all RMC_JOIN=clone RMC_LOG_LEVEL=info
+              ./build.sh
+              ./up_logged.sh "$RUNNER_TEMP/logs/rmc-up.log"
+              case "$SUITE" in
+                rmc) ./test.sh ;;
+                topo)
+                  cd ../topo
+                  rc=0
+                  for t in t0_jobs t1_az t2_move t3_group t6_negative t4_split; do
+                    [ -x "./$t.sh" ] || continue
+                    echo "== $t"; "./$t.sh" || rc=1
+                  done
+                  exit $rc ;;
+                topo-faults) cd ../topo && ./t5_faults.sh ;;
+                topo-membership) cd ../topo && ./t7_membership.sh ;;
+              esac ;;
+          esac
+
+      - name: the logs of a failed suite
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.suite }}
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: ignore
