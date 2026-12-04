@@ -2,8 +2,10 @@
 # Docker, the public repositories - here, a job each, side by side: fixture A's regular group in
 # four parts and its server-function group (yt-cluster-tests topology/), the hierarchical fixture
 # (hier/) and the rmc layouts (rmc/, topo/). The nightly starts it with the package it built - an
-# unreleased candidate, its URL and sha256 - and waits for it (yt-cluster-tests nightly/nightly.sh,
-# GHA_SUITES); daily, the package published to apt.dbinvent.com; by hand, either. Not on a push.
+# unreleased candidate, in the image dbinvent/yt:nightly on Docker Hub (named by its digest, the
+# deb kept in it), with the deb's sha256 - and waits for it (yt-cluster-tests nightly/nightly.sh,
+# GHA_SUITES); daily, the package published to apt.dbinvent.com; by hand, any of them (an image, a
+# deb's URL). Not on a push.
 name: suites
 
 on:
@@ -15,8 +17,12 @@ on:
         description: "a yt-cluster .deb to test (default: the one published to apt.dbinvent.com)"
         required: false
         default: ""
+      image:
+        description: "a dbinvent/yt image holding the .deb to test (dbinvent/yt@sha256:...: the nightly's)"
+        required: false
+        default: ""
       deb_sha256:
-        description: "its sha256 (with deb_url)"
+        description: "the deb's sha256 (with deb_url or image)"
         required: false
         default: ""
       tests_ref:
@@ -85,10 +91,20 @@ jobs:
       - name: the yt-cluster package
         env:
           DEB_URL: ${{ inputs.deb_url }}
+          IMAGE: ${{ inputs.image }}
           DEB_SHA256: ${{ inputs.deb_sha256 }}
         run: |
           mkdir -p "$RUNNER_TEMP/deb"
-          if [ -n "$DEB_URL" ]; then
+          if [ -n "$IMAGE" ]; then
+            # the nightly's candidate, out of the image that carries it, checked by its sha256
+            deb="$RUNNER_TEMP/deb/yt-cluster_candidate_amd64.deb"
+            [ -n "$DEB_SHA256" ] || { echo "image without deb_sha256"; exit 1; }
+            docker pull -q "$IMAGE"
+            c="$(docker create "$IMAGE")"
+            docker cp "$c:/usr/local/share/yt-cluster/yt-cluster.deb" "$deb"
+            docker rm "$c" >/dev/null
+            echo "$DEB_SHA256  $deb" | sha256sum -c -
+          elif [ -n "$DEB_URL" ]; then
             # the nightly's candidate, checked by its sha256
             deb="$RUNNER_TEMP/deb/yt-cluster_candidate_amd64.deb"
             curl -fsSL --retry 3 -o "$deb" "$DEB_URL"
