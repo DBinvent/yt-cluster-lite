@@ -47,16 +47,16 @@ jobs:
         env:
           ASKED: ${{ inputs.suites }}
         # each suite's timeout: its estimate - the nightly's longest pass x 1.25 (a smaller host),
-        # + ~8 min for the package and the node image - + 50%
+        # + ~8 min for the package and the node image - + 50%; etcd: its scripts need yxetcd
         run: |
           python3 - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
           all_ = [
             {"suite": "topology-1", "kind": "topology", "part": "1", "timeout": 69},
             {"suite": "topology-2", "kind": "topology", "part": "2", "timeout": 95},
-            {"suite": "topology-3", "kind": "topology", "part": "3", "timeout": 80},
+            {"suite": "topology-3", "kind": "topology", "part": "3", "timeout": 80, "etcd": True},
             {"suite": "topology-4", "kind": "topology", "part": "4", "timeout": 95},
-            {"suite": "topology-py", "kind": "topology-py", "part": "", "timeout": 95},
+            {"suite": "topology-py", "kind": "topology-py", "part": "", "timeout": 95, "etcd": True},
             {"suite": "hier", "kind": "hier", "part": "", "timeout": 33},
             {"suite": "topo", "kind": "rmc", "part": "", "timeout": 102},
             {"suite": "topo-faults", "kind": "rmc", "part": "", "timeout": 57},
@@ -137,6 +137,19 @@ jobs:
           echo "YT_PGXT=$RUNNER_TEMP/yt-cluster" >> "$GITHUB_ENV"
           echo "YT_LITE=$GITHUB_WORKSPACE/yt-cluster-lite" >> "$GITHUB_ENV"
 
+      # the etcd scripts' client (topology 92b-92d, 93, 93b stage it on the nodes): yxetcd, an
+      # example of the etcds crate, built from its newest release - the nightly builds it from etcd
+      - name: yxetcd, from the etcds crate
+        if: matrix.etcd
+        run: |
+          v="$(cargo search etcds --limit 1 | sed -n 's/^etcds = "\([^"]*\)".*/\1/p')"
+          [ -n "$v" ] || { echo "etcds: no version found"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/etcds"
+          curl -fsSL --retry 3 "https://static.crates.io/crates/etcds/etcds-$v.crate" | tar -xz -C "$RUNNER_TEMP/etcds"
+          (cd "$RUNNER_TEMP/etcds/etcds-$v" && cargo build -q --release --example yxetcd)
+          echo "== yxetcd of etcds $v"
+          echo "YXETCD_SRC=$RUNNER_TEMP/etcds/etcds-$v/target/release/examples/yxetcd" >> "$GITHUB_ENV"
+
       - name: ${{ matrix.suite }}
         working-directory: yt-cluster-tests
         env:
@@ -159,6 +172,8 @@ jobs:
               exit $rc ;;
             hier)
               cd hier
+              # its own image (hier/env.sh), the one ytctl runs in above - not yxtopo-node
+              export YX_IMAGE=yxhier-node
               rc=0
               ./00_build.sh && ./run_all.sh || rc=1
               [ -x ./90_down.sh ] && ./90_down.sh || true
