@@ -202,7 +202,7 @@ jobs:
 
       - name: the logs of a failed suite
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: logs-${{ matrix.suite }}
           path: ${{ runner.temp }}/logs
