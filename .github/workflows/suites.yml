@@ -79,10 +79,10 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: yt-cluster-lite
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: DBinvent/yt-cluster-tests
           ref: ${{ inputs.tests_ref || 'main' }}
