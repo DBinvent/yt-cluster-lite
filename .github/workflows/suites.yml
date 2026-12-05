@@ -46,22 +46,22 @@ jobs:
       - id: m
         env:
           ASKED: ${{ inputs.suites }}
-        # each suite's timeout: its estimate - the nightly's longest pass x 1.25 (a smaller host),
-        # + ~8 min for the package and the node image - + 50%; etcd: its scripts need yxetcd
+        # each suite's timeout: its longest pass + 10 min - on GitHub or in the nightly, the week to
+        # 2026-12-04 (the two alike); a hung suite ends there, not at an hour; etcd: its scripts need yxetcd
         run: |
           python3 - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
           all_ = [
-            {"suite": "topology-1", "kind": "topology", "part": "1", "timeout": 69},
-            {"suite": "topology-2", "kind": "topology", "part": "2", "timeout": 95},
-            {"suite": "topology-3", "kind": "topology", "part": "3", "timeout": 80, "etcd": True},
-            {"suite": "topology-4", "kind": "topology", "part": "4", "timeout": 95},
-            {"suite": "topology-py", "kind": "topology-py", "part": "", "timeout": 95, "etcd": True},
-            {"suite": "hier", "kind": "hier", "part": "", "timeout": 33},
-            {"suite": "topo", "kind": "rmc", "part": "", "timeout": 102},
-            {"suite": "topo-faults", "kind": "rmc", "part": "", "timeout": 57},
-            {"suite": "topo-membership", "kind": "rmc", "part": "", "timeout": 35},
-            {"suite": "rmc", "kind": "rmc", "part": "", "timeout": 84},
+            {"suite": "topology-1", "kind": "topology", "part": "1", "timeout": 41},
+            {"suite": "topology-2", "kind": "topology", "part": "2", "timeout": 59},
+            {"suite": "topology-3", "kind": "topology", "part": "3", "timeout": 47, "etcd": True},
+            {"suite": "topology-4", "kind": "topology", "part": "4", "timeout": 55},
+            {"suite": "topology-py", "kind": "topology-py", "part": "", "timeout": 52, "etcd": True},
+            {"suite": "hier", "kind": "hier", "part": "", "timeout": 21},
+            {"suite": "topo", "kind": "rmc", "part": "", "timeout": 59},
+            {"suite": "topo-faults", "kind": "rmc", "part": "", "timeout": 27},
+            {"suite": "topo-membership", "kind": "rmc", "part": "", "timeout": 20},
+            {"suite": "rmc", "kind": "rmc", "part": "", "timeout": 47},
           ]
           asked = os.environ.get("ASKED", "").split()
           pick = [s for s in all_ if not asked or s["suite"] in asked]
@@ -141,7 +141,9 @@ jobs:
       # example of the etcds crate, built from its newest release - the nightly builds it from etcd
       - name: yxetcd, from the etcds crate
         if: matrix.etcd
+        # protoc for etcd-client's protos, the OpenSSL headers as the other workflows' builds
         run: |
+          sudo apt-get update -q && sudo apt-get install -y -q protobuf-compiler libssl-dev
           v="$(cargo search etcds --limit 1 | sed -n 's/^etcds = "\([^"]*\)".*/\1/p')"
           [ -n "$v" ] || { echo "etcds: no version found"; exit 1; }
           mkdir -p "$RUNNER_TEMP/etcds"
