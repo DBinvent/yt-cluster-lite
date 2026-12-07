@@ -232,185 +232,178 @@ DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.c
 - Source: https://www.dbinvent.com/cluster/guide/migration#tested
   Quote: "This procedure is a public test suite on the nightly run"
 
-### B. Patroni + etcd
+### B. Managed Postgres
 
-Plain PostgreSQL with streaming replication, Patroni as its high-availability manager and etcd as Patroni's store - as the Patroni and PostgreSQL documentation states.
+The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a standby the service fails over to - as their documentation and PostgreSQL's state.
 
 #### B1
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Preventing data loss by 2PC guarantee
 - Mark: No
-- Note: no 2PC: a synchronous standby is replication; asynchronous by default, the cluster is allowed to lose some committed transactions
-- Source: https://patroni.readthedocs.io/en/latest/replication_modes.html
-  Quote: "In asynchronous mode the cluster is allowed to lose some committed transactions to ensure availability."
-- Source: https://patroni.readthedocs.io/en/latest/replication_modes.html
-  Quote: "Patroni will not promote a standby unless it is certain that the standby contains all transactions"
+- Note: no 2PC across nodes: one primary; its standby kept by synchronous replication, read replicas asynchronously
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
+  Quote: "Replication with the standby replica is synchronous."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
+  Quote: "When you make updates to the primary DB instance, Amazon RDS copies them asynchronously to the read replica."
 
 #### B2
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
 - Mark: Partly
-- Note: one primary: a failed synchronous standby blocks commits until Patroni goes standalone - in strict mode until one is back
-- Source: https://patroni.readthedocs.io/en/latest/replication_modes.html
-  Quote: "commits will block until next iteration of Patroni runs and switches the primary to standalone mode."
+- Note: one primary: when it fails, writes wait until the service fails over to its standby
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+  Quote: "Amazon RDS manages backups, software patching, automatic failure detection, and recovery."
 
 #### B3
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Core component open source (MIT)
-- Mark: Yes
-- Note: Patroni MIT; etcd Apache 2.0; PostgreSQL its own license, like MIT
-- Source: https://github.com/patroni/patroni/blob/master/LICENSE
-  Quote: "The MIT License (MIT)"
-- Source: https://github.com/etcd-io/etcd
-  Quote: "etcd is under the Apache 2.0 license."
+- Mark: No
+- Note: a closed service; its engine PostgreSQL, under its own license, like MIT
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+  Quote: "Amazon RDS is a managed database service."
 - Source: https://www.postgresql.org/about/licence/
   Quote: "PostgreSQL is released under the PostgreSQL License, a liberal Open Source license, similar to the BSD or MIT licenses."
 
 #### B4
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Every node accepts writes
 - Mark: No
-- Note: one primary
-- Source: https://www.postgresql.org/docs/current/hot-standby.html
-  Quote: "All such connections are strictly read-only; not even temporary tables may be written."
+- Note: one primary; read replicas take reads only
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
+  Quote: "A read replica is a read-only copy of a DB instance."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html
+  Quote: "You can't use a standby replica to serve read traffic."
 
 #### B5
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Keeps writing when a node fails
 - Mark: Partly
-- Note: after a promotion
-- Source: https://patroni.readthedocs.io/en/latest/faq.html
-  Quote: "Patroni automatic failover is based on what we call leader race."
+- Note: after the service fails over to its standby
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+  Quote: "Amazon RDS manages backups, software patching, automatic failure detection, and recovery."
 
 #### B6
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: A site cut off from the network keeps writing
 - Mark: No
-- Note: the etcd majority's side only
-- Source: https://patroni.readthedocs.io/en/latest/ha_multi_dc.html
-  Quote: "Automatic promotion is not possible, because DC2 will never able to figure out the state of DC1."
+- Note: the primary's side only; another region only by promoting a read replica
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
+  Quote: "In some cases, a read replica resides in a different AWS Region from its primary DB instance."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html
+  Quote: "You can promote a read replica into a standalone DB instance."
 
 #### B7
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Consistency chosen per table
 - Mark: Partly
 - Note: per transaction, via synchronous_commit
-- Source: https://patroni.readthedocs.io/en/latest/replication_modes.html
-  Quote: "Clients can change the behavior per transaction using PostgreSQL's synchronous_commit setting."
+- Source: https://www.postgresql.org/docs/current/wal-async-commit.html
+  Quote: "The user can select the commit mode of each transaction, so that it is possible to have both synchronous and asynchronous commit transactions running concurrently."
 
 #### B8
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Unmodified PostgreSQL engine
 - Mark: Yes
-- Note: (none)
-- Source: https://patroni.readthedocs.io/en/latest/
-  Quote: "Patroni is a template for high availability (HA) PostgreSQL solutions using Python."
-- Source: https://patroni.readthedocs.io/en/latest/existing_data.html
-  Quote: "This section describes the process for converting a standalone PostgreSQL instance into a Patroni cluster."
+- Note: PostgreSQL itself; no superuser, extensions from the service's list
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Appendix.PostgreSQL.CommonDBATasks.Roles.rds_superuser.html
+  Quote: "In the CREATE ROLE postgres... statement, you can see that the postgres user role specifically disallows PostgreSQL superuser permissions."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.Extensions.html
+  Quote: "You can find a list of extensions supported by Amazon RDS in the default DB parameter group for that PostgreSQL version."
 
 #### B9
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: No data migration to start
-- Mark: Yes
-- Note: (none)
-- Source: https://patroni.readthedocs.io/en/latest/faq.html
-  Quote: "Yes, it can! (on taking over an existing Postgres cluster; see Convert a Standalone to a Patroni Cluster)"
-- Source: https://patroni.readthedocs.io/en/latest/existing_data.html
-  Quote: "This section describes the process for converting a standalone PostgreSQL instance into a Patroni cluster."
+- Mark: No
+- Note: data moves into the service: a dump, or replication in
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Procedural.Importing.html
+  Quote: "Use the pg_dump -Fc (compressed) or pg_restore -j (parallel) commands with these settings."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.LogicalReplication.html
+  Quote: "You can use logical replication to replicate data from source tables to target tables in RDS for PostgreSQL."
 
 #### B10
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Sharding by rules: overlapping shards, availability zones (AZ)
 - Mark: No
-- Note: no sharding
-- Source: https://www.postgresql.org/docs/current/high-availability.html
-  Quote: "or to allow several computers to serve the same data (load balancing)"
+- Note: no sharding; Azure's elastic clusters are Citus, by row or by schema
+- Source: https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-elastic-clusters
+  Quote: "Elastic clusters on the service offer two sharding models: row-based sharding and schema-based sharding."
 
 #### B11
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: MPP analytics on the same data
-- Mark: No
-- Note: (none)
-- Source: https://www.postgresql.org/docs/current/high-availability.html
-  Quote: "or to allow several computers to serve the same data (load balancing)"
+- Mark: Partly
+- Note: none in RDS or Cloud SQL; Azure's elastic clusters run Citus
+- Source: https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-elastic-clusters
+  Quote: "While Citus is just an extension, it connects multiple PostgreSQL instances."
 
 #### B12
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Serverless Python, KV and queue, built in
 - Mark: No
-- Note: PL/Python in a session; no KV or queue
-- Source: https://www.postgresql.org/docs/current/plpython.html
-  Quote: "The PL/Python procedural language allows PostgreSQL functions and procedures to be written in the Python language."
+- Note: no PL/Python among RDS's extensions; no KV or queue
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.Extensions.html
+  Quote: "You can find a list of extensions supported by Amazon RDS in the default DB parameter group for that PostgreSQL version."
 
 #### B13
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Versioned schema changes rolled over the cluster, built in: full HA, no cluster lock
 - Mark: No
 - Note: replicated from the primary; your tool
-- Source: https://www.postgresql.org/docs/current/logical-replication-restrictions.html
-  Quote: "The database schema and DDL commands are not replicated."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
+  Quote: "When you make updates to the primary DB instance, Amazon RDS copies them asynchronously to the read replica."
 
 #### B14
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: The cluster carries the migration scripts to its nodes
 - Mark: No
 - Note: (none)
-- Source: https://patroni.readthedocs.io/en/latest/
-  Quote: "Patroni is a template for high availability (HA) PostgreSQL solutions using Python."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+  Quote: "Amazon RDS is a managed database service."
 
 #### B15
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: A stopped schema change picks up by itself
 - Mark: No
 - Note: (none)
-- Source: https://patroni.readthedocs.io/en/latest/
-  Quote: "Patroni is a template for high availability (HA) PostgreSQL solutions using Python."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+  Quote: "Amazon RDS is a managed database service."
 
 #### B16
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: A CI told when a schema change is on every node
 - Mark: No
 - Note: (none)
-- Source: https://patroni.readthedocs.io/en/latest/
-  Quote: "Patroni is a template for high availability (HA) PostgreSQL solutions using Python."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
+  Quote: "Amazon RDS is a managed database service."
 
 #### B17
 
-- Project: Patroni + etcd
+- Project: Managed Postgres
 - Capability: Leave any time, back to plain PostgreSQL
-- Mark: Yes
-- Note: it is plain PostgreSQL
-- Source: https://patroni.readthedocs.io/en/latest/
-  Quote: "Patroni is a template for high availability (HA) PostgreSQL solutions using Python."
-- Source: https://patroni.readthedocs.io/en/latest/existing_data.html
-  Quote: "This section describes the process for converting a standalone PostgreSQL instance into a Patroni cluster."
-- Source: https://patroni.readthedocs.io/en/latest/pause.html
-  Quote: "When Patroni is stopped, it does not try to stop the Postgres instance it is managing."
-
-Third-party sources on Patroni + etcd:
-
-- Source: https://docs.percona.com/postgresql/16/solutions/patroni-info.html
-  Quote: "The etcd layer uses the Raft consensus algorithm to allow only one node to acquire the leader key."
+- Mark: Partly
+- Note: dump, or replicate out: the service publishes by logical replication
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.LogicalReplication.html
+  Quote: "Starting with version 10.4, RDS for PostgreSQL supports the publication and subscription SQL syntax that was introduced in PostgreSQL 10."
 
 ### C. Neon
 
-The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks - with its storage separated from its compute; on the rows here it is like the managed cloud PostgreSQL services such as Amazon RDS for PostgreSQL - as its documentation and README state.
+The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks - with its storage separated from its compute - as its documentation and README state.
 
 #### C1
 
