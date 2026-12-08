@@ -1,7 +1,7 @@
 {
     "owner": "dbinvent",
     "name": "yt",
-    "version": "1.21.10",
+    "version": "1.21.11",
     "homepage": "https://www.dbinvent.com/",
     "repository": "https://github.com/DBinvent/yt-cluster-lite",
     "authors": ["DBinvent"],

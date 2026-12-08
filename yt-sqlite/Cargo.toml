@@ -1,6 +1,6 @@
 [package]
 name = "yt-sqlite"
-version = "1.21.10"
+version = "1.21.11"
 edition = "2024"
 description = "YT Cluster lite as a SQLite loadable extension: a SQLite database as a lite node of a YT cluster, its tables synced both ways"
 authors = ["Vladimir Krinitsyn <v.krinitsyn@gmail.com>", "DBinvent <support@dbinvent.com>"]

@@ -1,1 +1,1 @@
-1.21.10 - the SQLite extension yt-sqlite 1.21.10, on schema_guard_tokio 2.6.2; VERSION, sqlpkg.json and yt-sqlite as one
+1.21.11 - the SQLite extension's builds: macOS on macos-15 and macos-15-intel, Windows' OpenSSL with Strawberry Perl
