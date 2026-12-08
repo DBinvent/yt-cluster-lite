@@ -1,1 +1,1 @@
-1.21.8 - the cluster's docker suites as one workflow (suites.yml) on a given package; BSON test on diff_doc 1.2's extended JSON
+1.21.9 - yt-core 1.21.9: turso 0.9.0-pre.8 with schema_guard_tokio 2.6.2, which holds turso at that version

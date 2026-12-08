@@ -1,6 +1,6 @@
 [package]
 name = "yt-sqlite"
-version = "1.21.0"
+version = "1.21.9"
 edition = "2024"
 description = "YT Cluster lite as a SQLite loadable extension: a SQLite database as a lite node of a YT cluster, its tables synced both ways"
 authors = ["Vladimir Krinitsyn <v.krinitsyn@gmail.com>", "DBinvent <support@dbinvent.com>"]
@@ -26,7 +26,7 @@ crate-type = ["cdylib"]
 yt-core = { path = "../yt-core", default-features = false, features = ["tls", "lite", "lite-migrate"] }
 # [migrate] yt_migrate(dir): sge's schemas deployed on this connection (schema_guard_tokio's SQLite
 # engine, sqlite::SqliteDb), then synced
-schema_guard_tokio = { version = "^2.4.2", default-features = false, features = ["sqlite-core"] }
+schema_guard_tokio = { version = "^2.6.2", default-features = false, features = ["sqlite-core"] }
 yaml-rust2 = { version = "^0.13", default-features = false }
 yt-core-proto = { path = "../yt-core-proto", default-features = false }
 # ~0.40: its libsqlite3-sys (0.38) takes a host SQLite from 3.34.1 on - RHEL 9, Debian 11,

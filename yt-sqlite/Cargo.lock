@@ -1166,9 +1166,9 @@ dependencies = [
 
 [[package]]
 name = "schema_guard_tokio"
-version = "2.4.2"
+version = "2.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac41e5ef4324978d6c0f6384339793ece15ec6cb75e9870f3152524a09ea434a"
+checksum = "d39d7dbd17ec8916de877db68d6fcf821581c61de1d4de63a77f730a104942dc"
 dependencies = [
  "lazy_static",
  "regex",
@@ -1864,7 +1864,7 @@ dependencies = [
 
 [[package]]
 name = "yt-core"
-version = "1.21.0"
+version = "1.21.9"
 dependencies = [
  "base64 0.23.1",
  "hyper-util",
@@ -1897,7 +1897,7 @@ dependencies = [
 
 [[package]]
 name = "yt-sqlite"
-version = "1.21.0"
+version = "1.21.9"
 dependencies = [
  "openssl",
  "rusqlite",

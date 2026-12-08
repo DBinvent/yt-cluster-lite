@@ -1,6 +1,6 @@
 [package]
 name = "yt-core"
-version = "1.21.0"
+version = "1.21.9"
 edition.workspace = true
 description = "YT Cluster lite: a YT node for one database, linked to a YT cluster above - inside an application, or beside one PostgreSQL instance (yt-lite)"
 
@@ -73,10 +73,10 @@ hyper-util = { version = "^0.1", features = ["tokio"], optional = true }
 tower = { version = "^0.5", default-features = false, features = ["util"], optional = true }
 base64 = { version = "^0.23", optional = true }
 # feature turso: the application's database, and its captured rows as JSON
-turso = { version = "=0.9.0-pre.6", optional = true }
+turso = { version = "=0.9.0-pre.8", optional = true }
 # [migrate] a directory of sge's schemas (S<version>__name.yaml) deployed to the node's own database
 # before it syncs - mapped for SQLite and MySQL from the cluster's PostgreSQL (src/migrate.rs)
-schema_guard_tokio = { version = "^2.4.1", optional = true, default-features = false }
+schema_guard_tokio = { version = "^2.6.2", optional = true, default-features = false }
 yaml-rust2 = { version = "^0.13", optional = true, default-features = false }
 # [mysql] MySQL, pure Rust: no client library; TLS for MySQL 8's sign-in, no RSA (RUSTSEC-2023-0071)
 sqlx = { version = "0.9.0", optional = true, default-features = false, features = ["mysql", "runtime-tokio", "tls-rustls-ring-webpki"] }
