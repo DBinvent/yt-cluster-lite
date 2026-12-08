@@ -1897,7 +1897,7 @@ dependencies = [
 
 [[package]]
 name = "yt-sqlite"
-version = "1.21.9"
+version = "1.21.10"
 dependencies = [
  "openssl",
  "rusqlite",
