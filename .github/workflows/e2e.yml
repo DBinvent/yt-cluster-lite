@@ -15,6 +15,7 @@ name: e2e
 on:
   push:
     branches-ignore: ["dependabot/**"]   # their pull request runs it
+    paths-ignore: ["tests/**"]   # [tests] the suites and the nightly's results commit: not lite's code
   pull_request:
   workflow_dispatch:
   schedule:

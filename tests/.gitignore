@@ -1,0 +1,47 @@
+/cluster/
+/cluster0/
+/node.env
+/error.msg
+.cache
+.sudo*
+.bash_history
+.psql_history
+!/.vim/
+!/.viminfo
+idea/
+.cl*/
+# CocoIndex Code (ccc)
+/.cocoindex_code/
+local-cluster.md
+cluster-testing.md
+__pycache__/
+/.idea/*.iml
+
+# settings and nightly state (env.example is the committed template)
+/.env
+/nightly/state/
+**/logs/
+# badge.py by hand without --out (the nightly writes it under REPO_DIR)
+/nightly/badge.svg
+/nightly/coverage.svg
+/rmc/.env
+*/results/*.log
+
+# jepsen/: the store of each run (results.yaml is kept), and Leiningen's output
+/jepsen/store/
+# pgbench-m2m/: a run's logs by hand (the nightly's go to its run's logs)
+/pgbench-m2m/logs/
+/jepsen/target/
+/jepsen/.lein-*
+/jepsen/.nrepl-port
+nightly/next-args
+
+# labac/: the host program's build
+**/target/
+# its lock names the sibling checkouts until signon 1.1 and schema_guard_tokio 2.5 are published
+/labac/host/Cargo.lock
+# the IDE's own files
+.idea/
+
+# every folder's .env (nightly/, topology/, rmc/, ...): settings and tokens of this host, never committed
+.env

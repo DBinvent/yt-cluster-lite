@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 //! yt-turso-load: an application on Turso with the lite node inside it (yt-core, feature
 //! `turso`) - a leaf of a YT Cluster - and a load on it like pgbench's. The end-to-end test of
-//! a Turso leaf drives it (yt-cluster-tests hier/87_load.sh with YX_LOAD_LEAF=turso).
+//! a Turso leaf drives it (yt-cluster-lite/tests hier/87_load.sh with YX_LOAD_LEAF=turso).
 //!
 //! ```text
 //! yt-turso-load init --db <file> --rows <n> --accounts <n> --schemas common,s_a,...

@@ -178,7 +178,7 @@ HOSTS="http://yt1:7421,http://yt2:7421,http://yt3:7421"
 
 # The az `top`, the tables, the routing - written on every node with the config table's
 # trigger off, then the documented synchronized restart: a table's A row and the az are read
-# when ytserv starts. Its WAL goes with the restart, as yt-cluster-tests' restart_all does: no
+# when ytserv starts. Its WAL goes with the restart, as yt-cluster-lite/tests' restart_all does: no
 # write has crossed yet, and a node restarted on an old WAL re-issues sub-term 1 under it.
 CFG_AZ="$(docker exec yt1 ytctl --encode-table-cfg "az=top" 2>/dev/null | tail -1)"
 [ -n "$CFG_AZ" ] || { bad "ytctl --encode-table-cfg az=top printed nothing"; summary; }

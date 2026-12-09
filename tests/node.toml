@@ -1,0 +1,303 @@
+
+[config]
+skip_core_tasks = true
+
+[config.modify_core_tasks]
+private = true
+
+[tasks.check_node_env]
+condition = { env_not_set = [ "NID" ] }
+script = "echo Node ID must set && exit 1"
+
+[tasks.check_env]
+condition = { env_not_set = [ "PG_VER" ] }
+env = { "PG_VER" = "18" }
+
+[tasks.check_single]
+condition = { env_not_set = [ "INIT" ] }
+env = { "INIT" = "it_init.sql" }
+script = "echo 'INIT=it_init.sql, use --env CNT=1 --env INIT=it_init_single.sql to override'"
+
+[tasks.check_cnt]
+condition = { env_not_set = [ "CNT" ] }
+env = { "CNT" = "3" }
+
+[tasks.remove_wals]
+env = { "dir"="${CARGO_MAKE_WORKING_DIRECTORY}" }
+script = "rm -R -f $dir/*/wal_*.*"
+
+[tasks.remove_socket_and_mark]
+description = "Removing existing socket files"
+env = { "dir"="${CARGO_MAKE_WORKING_DIRECTORY}/cluster/node${NID}" }
+script = [
+'''
+#!/bin/bash
+if [[ -d $dir ]]; then
+    echo ******************** Database copy directory found, clearing any existing socket files
+    file=$dir/.s.PGSQL.*
+    rm -rf $file
+#    touch $dir/.marker
+fi
+'''
+]
+
+[tasks.prepare_port]
+env = { "port"="2876${NID}", "portp"="2876${NID}", "wd"="${CARGO_MAKE_WORKING_DIRECTORY}/cluster/node${NID}" }
+script = "echo Working PG port set to: $port, working dir: $wd"
+
+[tasks.check_pg]
+condition = { env_not_set = [ "PG_PATH" ] }
+env = { "PG_PATH" = "/usr/lib/postgresql/${PG_VER}/bin" }
+script = [
+'''
+#!/bin/bash
+if [[ -x $PG_PATH/postgres ]]
+then
+  echo Postgres BIN: $PG_PATH
+  $PG_PATH/postgres --version
+else
+  echo NO Postgres BINARY in $PG_PATH
+  echo set using --env PG_PATH=path
+  exit 1
+fi
+'''
+]
+
+[tasks.check_yts_dir]
+condition = { env_not_set = [ "YTSERV_BIN" ] }
+script = [
+'''
+#!/bin/bash
+# Not set: the one the package installed, as Makefile.toml finds it. This task
+# used to test the unset variable itself, so a node started by this file alone
+# (the README's `--makefile node.toml --env NID=1 --env psql=1`) always stopped
+# here; the `yt` task below finds the same one.
+YTSERV_BIN=$(./ytserv_locator.sh)
+if [[ -x $YTSERV_BIN ]]
+then
+  echo YTSERV_BIN: $YTSERV_BIN
+else
+  echo NO YTSERV_BIN BINARY SET
+  echo set using --env YTSERV_BIN=path/to/ytserv, default search is /usr/local/bin/yt-cluster/ytserv*
+  exit 1
+fi
+'''
+]
+
+[tasks.pgbouncer]
+condition = { env_set = [ "PGBOUNCER" ] }
+script = [
+'''
+#!/bin/bash
+
+pgbouncerxa -V || exit 0
+
+cp $wd/../../pgbouncer.template $wd/pgbouncer.ini
+
+sed -i 's/%port%/$port/' -i $wd/pgbouncer.ini
+sed -i 's/%lport%/ 122/' -i $wd/pgbouncer.ini
+sed -i 's/%wd%/$wd/' -i $wd/pgbouncer.ini
+
+echo "\"rust\" \"\"" > $wd/userlist.txt
+
+echo "Starting pgbouncerxa, use to stop: psql -c SHUTDOWN -p $port -U $USER pgbouncer"
+
+pgbouncerxa -q $wd/pgbouncer.ini
+'''
+]
+
+[tasks.pg]
+description = "Starting Postgres server"
+dependencies = ["check_pg", "remove_socket_and_mark"]
+script = [
+'''
+#!/bin/bash
+if [[ ! -f "$wd"/PG_VERSION ]]
+then
+ $PG_PATH/initdb -U $USER $wd || exit 1
+ echo "DB INITED at $wd"
+else
+ echo "DB already inited at $wd"
+fi
+
+sed -i 's/#listen_addresses/listen_addresses/' $wd/postgresql.conf
+echo "Starting Postgres at $wd..."
+# the node by its uuid, as it_init.sql's N rows name it (ytserv refuses a name that is no uuid); its
+# data directory still says node$NID, which the process searches here and in close_wait.sh find
+$PG_PATH/postgres -k "$wd" -c yt.node="0000000${NID}-0000-4000-8000-00000000000${NID}" -c max_prepared_transactions=100 -D "$wd" -p $port
+'''
+]
+
+[tasks.yt]
+description = "Starting YT-server"
+dependencies = ["check_yts_dir"]
+script = [
+'''
+#!/bin/bash
+# Fatal: this script has no `set -e`, so without `|| exit 1` a Postgres that
+# never came up is followed by a create-user against nothing, an init that
+# fails, and an ytserv with no database.
+./postgres_wait.sh $port $wd $NID || exit 1
+echo "[IT] Create DB and USER [$USER] if not exists ..."
+psql -p $port -h $wd -c "create user $USER with superuser" postgres || echo "User $USER already exists..."
+psql -p $port -h $wd -c "create database $USER owner $USER;" postgres || echo "DB $USER already exists..."
+
+# Fatal, and said out loud. Without this the failure is discarded - there is
+# no `set -e` here - and the run continues to wait for an extension that was
+# never created, forever. That is how `CREATE EXTENSION ytpgxt` survived the
+# rename to `yt-cluster`: the suite never reported it, it just stopped.
+# error.msg is the channel close_wait.sh reads to decide the exit code.
+if ! psql -p $port -h $wd -f ${INIT} -v ON_ERROR_STOP=on
+then
+  echo "[IT] Node$NID: ${INIT} failed, see the error above" | tee -a error.msg >&2
+  exit 1
+fi
+
+# ytserv starts here, with nothing waiting on it first.
+#
+# There used to be a `./psql_wait.sh` on this line, which could not work:
+# it polls `yt_info('R')`, `yt_info()` asks ytserv over HTTP, and ytserv is
+# what the next line starts - so the wait could only finish once the thing
+# it was waiting for had started, and that could not happen until the wait
+# finished. The readiness gate is not missing, it is in the right place
+# already: the parallel `test_and_close` task runs `yt_wait.sh`, whose first
+# act is that same `psql_wait.sh`, and which then also waits for a leader.
+# The config table is the second argument and is NOT optional. Given only a
+# connection string, ytserv 0.12 derives the table from its own argv[0] and
+# queries `public.ytserv-glibc2_35`, which is a syntax error it retries
+# forever. `ytctl` passes `public.yt_config` in the packaged bootstrap; so
+# does this now.
+# no --env YTSERV_BIN and no node.env: the packaged one (check_yts_dir has checked it)
+YTSERV_BIN=${YTSERV_BIN:-$(./ytserv_locator.sh)}
+if [[ -f node.env ]]
+then
+ # support node restart for testcases run by Makefile.toml
+ ./node_runner.sh ${NID} ${YTSERV_BIN} "postgresql://$USER@$USER?host=$wd&port=$port" public.yt_config
+else
+ # use on separate node run by this node.toml, with psql console
+ ${YTSERV_BIN} "postgresql://$USER@$USER?host=$wd&port=$port" public.yt_config
+fi
+'''
+]
+
+[tasks.wait]
+description = "Testing after YT and PG UP, ALL nodes on port 28761..$CNT."
+script = "./yt_wait.sh 2876 ${CARGO_MAKE_WORKING_DIRECTORY}/cluster/node $NID $CNT"
+
+[task.check_pgb_port]
+env = { "port"="2877${NID}" }
+condition = { env_set = [ "PGBOUNCER" ] }
+
+[tasks.prepare_test]
+#dependencies = ["check_pgb_port"]
+description = "Testing after YT and PG UP"
+script = "psql -p $port -h $wd  -P pager=off -f it_prepare_test.sql -t -v ON_ERROR_STOP=on "
+
+[tasks.it]
+description = "Integration Testing"
+condition = { env_not_set = [ "psql" ] } # only if
+run_task = { name = ["it1", "it2"]} # <- list of tests
+
+#################################
+#       TESTING SCENARIOS       #
+#################################
+
+[tasks.it1] # Insert on one node - leader; check on others
+dependencies = ["itl1"] # Waiting to complete on every nodes
+script = "./testcases/wait.sh $port $wd $NID $CUID.1 Test_Case_1"
+
+[tasks.itl1] # Run only on leader node
+condition_script = ["./testcases/check.sh $port $wd leader_node.sql"]
+script = "./testcases/case1/test_lead.sh $port $wd $NID $CUID.1"
+
+[tasks.itn1] # not used in this case - run only on one of non leader node
+condition_script = ["./testcases/check.sh $port $wd first_node.sql"]
+script = "./testcases/case1/test_node.sh $port $wd $NID $CUID.1"
+
+#################################
+
+[tasks.it2] # insert on one non leader node; check on all others
+dependencies = ["itn2"]
+script = "./testcases/wait.sh $port $wd $NID $CUID.2 Test_Case_2"
+
+[tasks.itn2]
+condition_script = ["./testcases/check.sh $port $wd first_node.sql"]
+script = "./testcases/case2/test_node.sh $port $wd $NID $CUID.2"
+
+#################################
+
+[tasks.it3] # restart leader; check on all others
+dependencies = ["itl3", "itn3"]
+script = "./testcases/wait.sh $port $wd $NID $CUID.3 Test_Case_3 3"
+
+[tasks.itl3] # restart leader
+condition_script = ["./testcases/check.sh $port $wd leader_node.sql"]
+script = "./testcases/case3/test_lead.sh $port $wd $NID $CUID.3"
+
+[tasks.itn3] # insert on one non leader node
+condition_script = ["./testcases/check.sh $port $wd first_node.sql"]
+script = "./testcases/case3/test_node.sh $port $wd $NID $CUID.3"
+
+#################################
+
+[tasks.it4] # restart non leader;
+dependencies = ["itl4", "itn4"]
+script = "./testcases/wait.sh $port $wd $NID $CUID.4 Test_Case_4 3"
+
+[tasks.itl4] # insert on leader
+condition_script = ["./testcases/check.sh $port $wd leader_node.sql"]
+script = "./testcases/case4/test_lead.sh $port $wd $NID $CUID.4"
+
+[tasks.itn4] # restart one non leader node
+condition_script = ["./testcases/check.sh $port $wd first_node.sql"]
+script = "./testcases/case4/test_node.sh $port $wd $NID $CUID.4"
+
+#################################
+
+
+[tasks.psql]
+description = "Start psql console for manual test if env psql set"
+condition = { env_set = [ "psql" ] }
+script = " psql -p $port -h $wd -v PROMPT1=[psql:$port]node${NID}.%/%R%#' '"
+
+[tasks.close]
+description = "Stop and close YT and Postgres server"
+script = [
+'''
+echo "Closing Node$NID..."
+rm -rf node.env
+sleep 1
+kill $(cat $wd/.s.YT.$port.pid) || true
+kill $(head -n 1 $wd/postmaster.pid) || true
+#rm -rf ${CARGO_MAKE_WORKING_DIRECTORY}/node$NID
+'''
+]
+
+[tasks.cleaning]
+description = "cleaning YT and Postgres server"
+script = [
+'''
+echo "Cleaning node $NID..."
+for p in $(ps ugx | grep -v nodev | grep -v grep | grep -v "externals/node" | grep node$NID | awk '{print $2}')
+do
+echo "Stopping pid $p for node $NID..."
+kill $p
+done
+
+psql -c SHUTDOWN -p $port -U $USER pgbouncer || true
+
+#rm -rf ./node$NID/
+echo "Done Cleaning node $NID..."
+'''
+]
+
+[tasks.test_and_close]
+dependencies = ["check_env", "check_single", "check_cnt", "prepare_port"]
+run_task = { name = ["wait", "prepare_test", "it", "psql", "close"] }
+
+[tasks.default]
+workspace = false
+description = "Run in parallel: Postgres, PgBouncerXA, (wait and run) YT-server, (wait and run) Test then Close"
+dependencies = ["check_node_env", "check_env", "check_single", "prepare_port", "cleaning"]
+# parallel run until ALL completed OR any catch an ERROR
+run_task = { name = ["pg", "pgbouncer", "yt", "test_and_close"], parallel = true }

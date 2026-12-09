@@ -1,9 +1,9 @@
 # The YT nightly's suites that run on a yt-cluster package alone - its node images built from it,
 # Docker, the public repositories - here, a job each, side by side: fixture A's regular group in
-# four parts and its server-function group (yt-cluster-tests topology/), the hierarchical fixture
+# four parts and its server-function group (tests/topology/), the hierarchical fixture
 # (hier/) and the rmc layouts (rmc/, topo/). The nightly starts it with the package it built - an
 # unreleased candidate, in the image dbinvent/yt:nightly on Docker Hub (named by its digest, the
-# deb kept in it), with the deb's sha256 - and waits for it (yt-cluster-tests nightly/nightly.sh,
+# deb kept in it), with the deb's sha256 - and waits for it (tests/nightly/nightly.sh,
 # GHA_SUITES); daily, the package published to apt.dbinvent.com; by hand, any of them (an image, a
 # deb's URL). Not on a push.
 name: suites
@@ -26,7 +26,7 @@ on:
         required: false
         default: ""
       tests_ref:
-        description: "yt-cluster-tests ref to run"
+        description: "the ref of this repository whose tests/ run (the suites live here since 2026-12-09)"
         required: false
         default: main
       suites:
@@ -79,14 +79,12 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
+      # this repository at the ref the nightly tested: its tests/ are the suites (moved from
+      # yt-cluster-tests 2026-12-09), at the same commit as the lite code they run with
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.tests_ref || '' }}
           path: yt-cluster-lite
-      - uses: actions/checkout@v7
-        with:
-          repository: DBinvent/yt-cluster-tests
-          ref: ${{ inputs.tests_ref || 'main' }}
-          path: yt-cluster-tests
 
       - name: the yt-cluster package
         env:
@@ -153,7 +151,7 @@ jobs:
           echo "YXETCD_SRC=$RUNNER_TEMP/etcds/etcds-$v/target/release/examples/yxetcd" >> "$GITHUB_ENV"
 
       - name: ${{ matrix.suite }}
-        working-directory: yt-cluster-tests
+        working-directory: yt-cluster-lite/tests
         env:
           SUITE: ${{ matrix.suite }}
           KIND: ${{ matrix.kind }}

@@ -11,6 +11,7 @@ name: trivy
 on:
   push:
     branches-ignore: ["dependabot/**"]   # their pull request runs it
+    paths-ignore: ["tests/**"]   # [tests] the suites and the nightly's results commit: not lite's code
   pull_request:
   schedule:
     - cron: "47 5 * * 1"

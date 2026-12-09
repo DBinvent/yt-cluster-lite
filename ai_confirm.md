@@ -47,7 +47,7 @@ feature, or its overview, which shows what the project does instead.
 
 ### A. YT Cluster
 
-DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.com, with its public test suite at https://github.com/DBinvent/yt-cluster-tests.
+DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.com, with its public test suite at https://github.com/DBinvent/yt-cluster-lite/tree/main/tests.
 
 #### A1
 

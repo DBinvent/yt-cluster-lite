@@ -39,6 +39,7 @@ the MIT license. It contains:
 | [`yt-sqlite/`](yt-sqlite/README.md) | The lite node as a SQLite loadable extension, `yt`: a SQLite database file linked to a cluster, its tables synced both ways. Installed with sqlpkg (`sqlpkg.json`) or from a release asset. | its functions, settings, linking, limits, building, tests |
 | (yt-core, feature `mysql`) | The lite node beside one MySQL database, `yt-lite-mysql`: its rows captured by triggers, what comes down applied there, the schema migrated from the cluster's PostgreSQL first. | yt-core's README, "Beside MySQL" |
 | `yt-turso-load/` | An application on Turso with the lite node inside it, and a load like pgbench's: the example of the Turso form, and the leaf the end-to-end tests run. | its header (`src/main.rs`) |
+| [`tests/`](tests/README.md) | YT Cluster's public end-to-end suites and the nightly's results: the docker topologies, the hierarchy, the package (LXC), migration, membership, `yt_llm`, Jepsen, pgbench (moved from DBinvent/yt-cluster-tests, 2026-12-09). A change only there goes in with no version of its own. | each suite, running them, the nightly, Trivy on the dbinvent/yt image |
 
 `VERSION`, at the root, is YT lite's version, in step with YT Cluster's. The extension is
 built from it: [ytpgc/README.md](ytpgc/README.md#version) says what it names, and how a

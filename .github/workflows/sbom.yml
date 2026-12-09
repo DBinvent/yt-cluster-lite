@@ -20,6 +20,7 @@ on:
       - "tools/sbom.py"
       - "tools/sbom-ytpgc.py"
       - ".github/workflows/sbom.yml"
+      - "!tests/**"   # [tests] the suites' own manifests (tests/labac/host, tests/demo) are not lite's
   workflow_dispatch:
 
 # queued, not cancelled: a run is never stopped halfway through its push
