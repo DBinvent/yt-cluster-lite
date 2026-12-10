@@ -58,7 +58,10 @@
 #    into this run's suites.tsv (their log: that run's), so the totals are the whole
 #    run's, never the rerun's alone; results.yaml marks each carried suite with
 #    `from: <run>` and the note names the run. A run whose build failed has nothing to
-#    carry: refused.
+#    carry: refused. A run whose suites all passed and a step after them failed (the release
+#    build, the security gate, the codes, the publish) reruns unit - the release builds and
+#    tests the workspace again, unit's tests - the rest carried, then that step as after any
+#    green run [rerun-release].
 # 5. Every suite passed (and NIGHTLY_PUBLISH=1): the release build - every glibc
 #    target, EL9, musl, the extension - then the security gate (security.sh
 #    security_gate: Trivy on the crates and on an image of this deb, cargo audit,
@@ -307,6 +310,11 @@ if [ "$RERUN" = 1 ]; then
 		_was="$_s"; case "$_s" in topology-[1-9]) _was=topology ;; jepsen-[1-9]) _was=jepsen ;; esac
 		awk -F'\t' -v n="$_s" -v was="$_was" '($1==n || $1==was) && $5=="fail" {f=1} END {exit !f}' "$FROM_ROWS" && _failed="${_failed:+$_failed }$_s"
 	done; unset _was
+	# [rerun-release] no suite failed, a step after them did (a flaky test in the release build's
+	# run, 2026-12-10): unit again for its fix, the release after it
+	if [ -z "$_failed" ] && awk -F'\t' '$1 ~ /^(release|security-gate|codes|publish)$/ && $5=="fail" {f=1} END {exit !f}' "$FROM_ROWS"; then
+		_failed="unit"
+	fi
 	[ -n "$_failed" ] || { echo "--rerun-failed: $RERUN_FROM failed no suite" >&2; exit 2; }
 	NIGHTLY_SUITES="$_failed"; unset _failed _s
 fi

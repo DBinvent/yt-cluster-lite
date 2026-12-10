@@ -4,7 +4,7 @@ name: trivy
 # crates of Cargo.lock, committed secrets, the extension's build Dockerfiles (ytpgc/). YT
 # lite ships no image of its own, so there is no image scan here.
 # The findings go to Code scanning (the Security tab), then the run fails on a HIGH or
-# CRITICAL one that has a fix. A finding to accept goes in .trivyignore, with why.
+# CRITICAL one that has a fix. A finding to accept goes in .trivyignore.yaml, with why.
 # A CycloneDX SBOM of what was scanned is kept as the run's artifact (sbom-fs).
 # On a push and a pull request (Dependabot's among them), and weekly: an advisory can come
 # out with nothing changed here.
@@ -43,7 +43,7 @@ jobs:
           scanners: vuln,secret,misconfig
           format: sarif
           output: trivy-fs.sarif
-          trivyignores: .trivyignore
+          trivyignores: .trivyignore.yaml
       # to code scanning, which a private repository has only with Advanced Security: there the
       # upload is refused, and its failure skipped the gate below (2026-11-14). A private one
       # keeps the SARIF as an artifact (below), a public one uploads it too
@@ -61,7 +61,7 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
-          trivyignores: .trivyignore
+          trivyignores: .trivyignore.yaml
           skip-setup-trivy: true
       - name: SBOM, CycloneDX
         if: always()

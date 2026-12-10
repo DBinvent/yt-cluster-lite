@@ -1,0 +1,14 @@
+# Trivy findings accepted (.github/workflows/trivy.yml reads this file): each by its rule id,
+# only for the paths given, with why as its statement. A YAML file, not a plain .trivyignore:
+# a plain one accepts an id everywhere, these hold for the test suites' containers only, so
+# the extension's build Dockerfiles (ytpgc/) are still gated on both rules.
+misconfigurations:
+  # the end-to-end suites' containers (tests/, moved in 2026-12-09): throwaway nodes, never
+  # shipped - systemd as PID 1, PostgreSQL, iptables and tc for the fault injection
+  - id: DS-0002
+    paths: ["tests/**"]
+    statement: "end-to-end test containers, never shipped: they run as root by design (systemd, iptables)"
+  # they install the package under test as a user's apt-get does, recommends included
+  - id: DS-0029
+    paths: ["tests/**"]
+    statement: "end-to-end test containers, never shipped: packages installed with their recommends, as a user installs them"
