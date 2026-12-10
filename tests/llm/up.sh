@@ -66,7 +66,7 @@ TABLES="shop.customers shop.orders shop.products shop.order_items shop.web_event
 cfg_sql() {
     cat <<SQL
 BEGIN;
-DELETE FROM public.yt_config WHERE module IN ('N', 'K', 'A') OR module = 'C';
+DELETE FROM public.yt_config WHERE module IN ('N', 'K', 'A', 'l') OR module = 'C';
 INSERT INTO public.yt_config (name, module, value) VALUES
     ('$YT1_UUID', 'N', 'yt1:7421'),
     ('$YT2_UUID', 'N', 'yt2:7421'),
@@ -75,15 +75,15 @@ INSERT INTO public.yt_config (name, module, value) VALUES
     ('tcp_timeout_ms', 'C', '2000'),
     ('log_level', 'C', 'info'),
     ('cluster', 'C', '$CLUSTER_UUID'),
-    ('serve_llm', 'C', 'true'),
-    ('llm_host', 'C', '$LLM_HOST'),
-    ('llm_ca', 'C', 'llm.ca'),
-    ('llm_cert', 'C', 'llm.cert'),
-    ('llm_key', 'C', 'llm.key'),
-    ('llm_model_route', 'C', '$LLM_MODEL_ROUTE'),
-    ('llm_model_ch', 'C', '$LLM_MODEL_CH'),
-    ('llm_df_python', 'C', '/opt/llm-df/bin/python'),
-    ('llm_df_tables', 'C', 'shop.products,shop.order_items'),
+    ('serve_llm', 'l', 'true'),
+    ('llm_host', 'l', '$LLM_HOST'),
+    ('llm_ca', 'l', 'llm.ca'),
+    ('llm_cert', 'l', 'llm.cert'),
+    ('llm_key', 'l', 'llm.key'),
+    ('llm_model_route', 'l', '$LLM_MODEL_ROUTE'),
+    ('llm_model_ch', 'l', '$LLM_MODEL_CH'),
+    ('llm_df_python', 'l', '/opt/llm-df/bin/python'),
+    ('llm_df_tables', 'l', 'shop.products,shop.order_items'),
     ('clickhouse_cluster', 'C', \$xml\$$(cat "$HERE/cluster.xml")\$xml\$),
     ('llm.ca', 'K', '$k_ca'),
     ('llm.cert', 'K', '$k_cert'),

@@ -20,10 +20,11 @@
 #   1. install: yt_config.value becomes text (a PEM is ~600 bytes, it was
 #      varchar(250)), then the [llm] block of the extension's script
 #      (ytpgc/yt_cluster--<version>.sql), which re-runs cleanly
-#   2. configure ytserv in yt_config: module 'C' serve_llm, llm_host and the
+#   2. configure ytserv in yt_config: module 'l' serve_llm, llm_host and the
 #      NAMES of three module 'K' rows - the CA, the client certificate and its
 #      key from llm-client.env, all three encrypted with the nodes' app key.
-#      ytserv reads module 'C' at start: restart it when these change.
+#      ytserv reads module 'l' at start: restart it when these change (the
+#      model service's rows were module 'C''s before: those are moved).
 #   3. sample_data.sql, schema shop: deterministic, so every node holds the
 #      same rows - checked, not assumed
 #   4. what needs no model: the two functions and nothing else, yt_llm read-only,
@@ -38,8 +39,8 @@
 #      it hanging up on the model and cancelling the page.
 #   7. [llm2] (llm2.md) when YT_CH_URL or YT_DF_PYTHON is set: module 'K' row
 #      clickhouse (the ch target's ClickHouse, an encrypted JSON object) and
-#      module 'C' for the df target and the models (YT_RESTART restarts ytserv
-#      after a module 'C' change; module 'K' is read on every call), then questions the
+#      module 'l' for the df target and the models (YT_RESTART restarts ytserv
+#      after a module 'l' change; module 'K' is read on every call), then questions the
 #      node answers from ClickHouse (graded against ClickHouse by hand, through
 #      YT_CH_CLIENT), from DataFusion over YT_DF_TABLES (graded against
 #      PostgreSQL), a name ClickHouse and PostgreSQL both have (must stay sql),
@@ -67,7 +68,7 @@
 # here, prints TSV; default curl to YT_CH_URL),
 # YT_DF_PYTHON (the node's python with datafusion), YT_DF_TABLES (shop.products),
 # YT_MODEL_ROUTE / YT_MODEL_CH (model selectors, default none), YT_RESTART (run
-# on the node after a module 'C' change, e.g. sudo -n systemctl restart ytserver;
+# on the node after a module 'l' change, e.g. sudo -n systemctl restart ytserver;
 # steps 2 and 7 use it), YT_CH_PROCESSES (where the ch cancel check looks for
 # queries left running: system.processes of YT_CH_CLIENT's server by default; a
 # node reading its own server of a cluster needs clusterAllReplicas(<cluster>,
@@ -100,7 +101,7 @@ fi
 YT_PSQL=${YT_PSQL:-"sudo -n -u postgres psql"}
 YT_LOG=${YT_LOG:-"grep -a '\\[llm\\]' /var/log/yt-cluster/ytserver.log"}
 
-# names of the module 'K' rows; module 'C' llm_ca/llm_cert/llm_key point at them
+# names of the module 'K' rows; module 'l' llm_ca/llm_cert/llm_key point at them
 K_CA=llm.ca
 K_CERT=llm.cert
 K_KEY=llm.key
@@ -404,23 +405,24 @@ SELECT 'PASS install: ' || string_agg(p.proname, ', ' ORDER BY p.proname)
 SQL
 }
 
-# ytserv's side: module 'C' names module 'K', module 'K' holds the values encrypted.
-# Reports whether module 'C' changed, since ytserv reads it at start.
+# ytserv's side: module 'l' names module 'K', module 'K' holds the values encrypted.
+# Reports whether module 'l' changed, since ytserv reads it at start; rows of these
+# names in module 'C', from before module 'l', are taken out.
 config_sql() {
     local x=$1
     cat <<SQL
-SELECT md5(coalesce(string_agg(name || '=' || value, ',' ORDER BY name), '')) AS c_before
-  FROM $x.yt_config WHERE module = 'C'
+SELECT md5(coalesce(string_agg(module || ':' || name || '=' || value, ',' ORDER BY module, name), '')) AS c_before
+  FROM $x.yt_config WHERE module IN ('C', 'l')
    AND name IN ('serve_llm', 'llm_host', 'llm_ca', 'llm_cert', 'llm_key') \\gset
 BEGIN;
-DELETE FROM $x.yt_config WHERE (module = 'C' AND name IN ('serve_llm', 'llm_host', 'llm_ca', 'llm_cert', 'llm_key'))
+DELETE FROM $x.yt_config WHERE (module IN ('C', 'l') AND name IN ('serve_llm', 'llm_host', 'llm_ca', 'llm_cert', 'llm_key'))
     OR (module = 'K' AND name IN ('$K_CA', '$K_CERT', '$K_KEY', 'llm.url'));
 INSERT INTO $x.yt_config (name, module, value) VALUES
-    ('serve_llm', 'C', 'true'),
-    ('llm_host',  'C', '$LLM_HOST'),
-    ('llm_ca',    'C', '$K_CA'),
-    ('llm_cert',  'C', '$K_CERT'),
-    ('llm_key',   'C', '$K_KEY'),
+    ('serve_llm', 'l', 'true'),
+    ('llm_host',  'l', '$LLM_HOST'),
+    ('llm_ca',    'l', '$K_CA'),
+    ('llm_cert',  'l', '$K_CERT'),
+    ('llm_key',   'l', '$K_KEY'),
 SQL
     printf "    ('%s', 'K', \$yt_llm\$%s\$yt_llm\$),\n" "$K_CA" "$CA_ENC"
     printf "    ('%s', 'K', \$yt_llm\$%s\$yt_llm\$),\n" "$K_CERT" "$CERT_ENC"
@@ -433,10 +435,10 @@ SELECT CASE WHEN count(*) = 3 AND bool_and(value NOT LIKE '%-----BEGIN CERTIFICA
        || coalesce(string_agg(name || ' (' || length(value) || ' B, encrypted)', ', ' ORDER BY name), 'none')
   FROM $x.yt_config WHERE module = 'K' AND name IN ('$K_CA', '$K_CERT', '$K_KEY');
 SELECT 'PASS c_rows: ' || string_agg(name || '=' || value, ' ' ORDER BY name)
-  FROM $x.yt_config WHERE module = 'C' AND name IN ('serve_llm', 'llm_host', 'llm_ca', 'llm_cert', 'llm_key');
-SELECT 'INFO c_rows: changed - ytserv reads module C at start: restart it on this node'
-  FROM $x.yt_config WHERE module = 'C' AND name IN ('serve_llm', 'llm_host', 'llm_ca', 'llm_cert', 'llm_key')
-HAVING md5(string_agg(name || '=' || value, ',' ORDER BY name)) <> :'c_before';
+  FROM $x.yt_config WHERE module = 'l' AND name IN ('serve_llm', 'llm_host', 'llm_ca', 'llm_cert', 'llm_key');
+SELECT 'INFO c_rows: changed - ytserv reads module l at start: restart it on this node'
+  FROM $x.yt_config WHERE module IN ('C', 'l') AND name IN ('serve_llm', 'llm_host', 'llm_ca', 'llm_cert', 'llm_key')
+HAVING md5(string_agg(module || ':' || name || '=' || value, ',' ORDER BY module, name)) <> :'c_before';
 SQL
 }
 
@@ -784,18 +786,18 @@ deploy() {
 
 # ── [llm2] step 7 ─────────────────────────────────────────────────────────────
 
-# module 'K' row clickhouse for the ch target, module 'C' for the df target and
-# the models; reports a module 'C' change (module 'K' is read on every call)
+# module 'K' row clickhouse for the ch target, module 'l' for the df target and
+# the models; reports a module 'l' change (module 'K' is read on every call)
 llm2_config_sql() {
     local x=$1 rows=()
-    [ -n "${YT_DF_PYTHON:-}" ] && rows+=("('llm_df_python', 'C', '$YT_DF_PYTHON')" "('llm_df_tables', 'C', '$YT_DF_TABLES')")
-    [ -n "${YT_MODEL_ROUTE:-}" ] && rows+=("('llm_model_route', 'C', '$YT_MODEL_ROUTE')")
-    [ -n "${YT_MODEL_CH:-}" ] && rows+=("('llm_model_ch', 'C', '$YT_MODEL_CH')")
+    [ -n "${YT_DF_PYTHON:-}" ] && rows+=("('llm_df_python', 'l', '$YT_DF_PYTHON')" "('llm_df_tables', 'l', '$YT_DF_TABLES')")
+    [ -n "${YT_MODEL_ROUTE:-}" ] && rows+=("('llm_model_route', 'l', '$YT_MODEL_ROUTE')")
+    [ -n "${YT_MODEL_CH:-}" ] && rows+=("('llm_model_ch', 'l', '$YT_MODEL_CH')")
     cat <<SQL
-SELECT md5(coalesce(string_agg(name || '=' || value, ',' ORDER BY name), '')) AS c_before
-  FROM $x.yt_config WHERE module = 'C' AND name IN ($LLM2_C) \\gset
+SELECT md5(coalesce(string_agg(module || ':' || name || '=' || value, ',' ORDER BY module, name), '')) AS c_before
+  FROM $x.yt_config WHERE module IN ('C', 'l') AND name IN ($LLM2_C) \\gset
 BEGIN;
-DELETE FROM $x.yt_config WHERE (module = 'C' AND name IN ($LLM2_C, $LLM2_OLD_C))
+DELETE FROM $x.yt_config WHERE (module IN ('C', 'l') AND name IN ($LLM2_C, $LLM2_OLD_C))
     OR (module = 'K' AND name IN ('clickhouse', 'llm.ch'));
 SQL
     [ ${#rows[@]} -gt 0 ] && echo "INSERT INTO $x.yt_config (name, module, value) VALUES $(IFS=,; echo "${rows[*]}");"
@@ -806,9 +808,9 @@ SELECT CASE WHEN value NOT LIKE '%password_ro%' THEN 'PASS' ELSE 'FAIL' END || '
        || length(value) || ' B, encrypted)'
   FROM $x.yt_config WHERE module = 'K' AND name = 'clickhouse';
 SELECT 'PASS c_rows2: ' || string_agg(name || '=' || value, ' ' ORDER BY name)
-  FROM $x.yt_config WHERE module = 'C' AND name IN ($LLM2_C);
-SELECT 'INFO c_rows2: changed' FROM $x.yt_config WHERE module = 'C' AND name IN ($LLM2_C)
-HAVING md5(string_agg(name || '=' || value, ',' ORDER BY name)) <> :'c_before';
+  FROM $x.yt_config WHERE module = 'l' AND name IN ($LLM2_C);
+SELECT 'INFO c_rows2: changed' FROM $x.yt_config WHERE module IN ('C', 'l') AND name IN ($LLM2_C)
+HAVING md5(string_agg(module || ':' || name || '=' || value, ',' ORDER BY module, name)) <> :'c_before';
 SQL
 }
 

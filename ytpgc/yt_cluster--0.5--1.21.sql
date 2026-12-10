@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT - Copyright (c) 2026 DBinvent
 -- yt_cluster 0.5 -> 1.21: what ALTER EXTENSION yt_cluster UPDATE runs in a database that has 0.5.
--- Made by update-sql.py from yt_cluster--1.21.sql (fnv1a64 5910f7d6b434bd3c): never edited - `make update-sql`.
+-- Made by update-sql.py from yt_cluster--1.21.sql (fnv1a64 ab60d2964829ec1b): never edited - `make update-sql`.
 --
 -- It brings the database to what CREATE EXTENSION makes at 1.21, an object at a time: a function or a
 -- view replaced where it can be, a table, an index or an event trigger made when it is not there. One that
@@ -713,6 +713,16 @@ EXCEPTION
     WHEN OTHERS THEN
         RAISE WARNING 'yt_cluster update to 1.21: % is kept as it is: %', 'REVOKE ALL ON FUNCTION @extschema@.yt_llm_query(text, int, int) FROM P', SQLERRM;
 END $yt_update$;
+
+DO $yt_llm_mcp$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'yt_llm_mcp') THEN
+        CREATE ROLE yt_llm_mcp NOLOGIN;
+    END IF;
+    GRANT EXECUTE ON FUNCTION @extschema@.yt_llm_query(text, int, int) TO yt_llm_mcp;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'yt_cluster: role yt_llm_mcp not made (%): a superuser runs CREATE ROLE yt_llm_mcp NOLOGIN', SQLERRM;
+END $yt_llm_mcp$
+;
 
 DO $yt_update$ BEGIN
 CREATE OR REPLACE FUNCTION @extschema@.yt_llm(nl text)

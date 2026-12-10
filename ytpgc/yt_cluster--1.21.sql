@@ -447,8 +447,9 @@ END $yt_audit$;
 -- then hangs up on the model and cancels the page it runs.
 --
 -- ytserv is configured in the config table:
---   module 'C'  serve_llm = true, llm_host = <host:port>,
+--   module 'l'  serve_llm = true, llm_host = <host:port>,
 --               llm_ca / llm_cert / llm_key = NAMES of module 'K' rows
+--               (module 'C' held them before: a C row of one is refused now)
 --   module 'K'  those rows, encrypted with the node's app key (marg: SECRET, or
 --               --key <file>), passphrase = hex of that key:
 --     key      openssl pkcs8 -topk8 -v2 aes-256-cbc -in <client>.key -passout env:PASS
@@ -469,6 +470,20 @@ CREATE OR REPLACE FUNCTION @extschema@.yt_llm_query(nl text, page int DEFAULT NU
     LANGUAGE c VOLATILE
     AS 'MODULE_PATHNAME', 'yt_llm_query';
 REVOKE ALL ON FUNCTION @extschema@.yt_llm_query(text, int, int) FROM PUBLIC;
+
+-- yt_llm_mcp: the role whose members may send yt_llm_query() a draft's envelope (yui's drafts:
+-- forms written by the model). An envelope makes the node, or the model host, call the MCP
+-- address it names with the token it carries, so the node refuses one from any other role:
+-- GRANT yt_llm_mcp TO <role>. NOLOGIN. A role is the server's, not a database's: the first
+-- database that installs this makes it. Its members may run yt_llm_query().
+DO $yt_llm_mcp$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'yt_llm_mcp') THEN
+        CREATE ROLE yt_llm_mcp NOLOGIN;
+    END IF;
+    GRANT EXECUTE ON FUNCTION @extschema@.yt_llm_query(text, int, int) TO yt_llm_mcp;
+EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'yt_cluster: role yt_llm_mcp not made (%): a superuser runs CREATE ROLE yt_llm_mcp NOLOGIN', SQLERRM;
+END $yt_llm_mcp$;
 
 -- yt_llm(nl): the rows of the answer. A statement is run here, as the caller; a
 -- page of data becomes rows, typed by its column_desc. The shape is the model's,

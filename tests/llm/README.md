@@ -99,9 +99,9 @@ written last, and ytserv starts on it.
 | `N` | `yt1:7421`, `yt2:7421`, `yt3:7421` | node uuids are uuid5 of the host name, like `ytctl --peers` |
 | `C` | `cluster` | a new cluster uuid for each run |
 | `C` | `min_cluster_size` 3, `tcp_timeout_ms` 2000, `log_level` info | |
-| `C` | `serve_llm`, `llm_host` (`gpc:8080`), `llm_ca` / `llm_cert` / `llm_key` | the last three name the `K` rows |
-| `C` | `llm_model_route` (`route`), `llm_model_ch` (`ch`) | `sql` and `df` use the default model |
-| `C` | `llm_df_python` (`/opt/llm-df/bin/python`), `llm_df_tables` (`shop.products,shop.order_items`) | the df target |
+| `l` | `serve_llm`, `llm_host` (`gpc:8080`), `llm_ca` / `llm_cert` / `llm_key` | the last three name the `K` rows |
+| `l` | `llm_model_route` (`route`), `llm_model_ch` (`ch`) | `sql` and `df` use the default model |
+| `l` | `llm_df_python` (`/opt/llm-df/bin/python`), `llm_df_tables` (`shop.products,shop.order_items`) | the df target |
 | `C` | `clickhouse_cluster` = `cluster.xml` verbatim | ytserv fills in `<secret/>` and writes the file its ClickHouse node reads (`ch/wait-cluster.sh`) |
 | `K` | `llm.ca`, `llm.cert`, `llm.key`, `clickhouse` | encrypted with ytserv's app key, which is new for each run (`run/`). `clickhouse` is the read-only user `llm_ro`, `http://ch:8123`, and the inter-server secret |
 | `A` | `shop.customers`, `shop.orders`, `shop.products`, `shop.order_items` | synced, whole on every node |
