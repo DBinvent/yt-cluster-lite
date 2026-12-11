@@ -59,9 +59,11 @@
 #    run's, never the rerun's alone; results.yaml marks each carried suite with
 #    `from: <run>` and the note names the run. A run whose build failed has nothing to
 #    carry: refused. A run whose suites all passed and a step after them failed (the release
-#    build, the security gate, the codes, the publish) reruns unit - the release builds and
-#    tests the workspace again, unit's tests - the rest carried, then that step as after any
-#    green run [rerun-release].
+#    build, the security gate, the codes, the publish) builds and tests nothing again: the
+#    build and every suite carried, then the steps after them - the release that run built,
+#    when it passed and its deb and rpm are still the ones it built, else the release again
+#    (it builds and tests the workspace itself) - then the security gate, the codes, the
+#    publish [rerun-steps].
 # 5. Every suite passed (and NIGHTLY_PUBLISH=1): the release build - every glibc
 #    target, EL9, musl, the extension - then the security gate (security.sh
 #    security_gate: Trivy on the crates and on an image of this deb, cargo audit,
@@ -274,7 +276,7 @@ mkdir -p "$STATE" "$HERE/logs"
 
 COVERAGE_FILE="$HERE/coverage.yaml"
 COVERAGE=auto; COV_ASKED=0
-DRY=0; ARGS="$*"; RERUN_FROM=""; RERUN=0
+DRY=0; ARGS="$*"; RERUN_FROM=""; RERUN=0; RERUN_STEPS=""; REL_CARRIED=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--dry-run) DRY=1; shift ;;
@@ -310,12 +312,13 @@ if [ "$RERUN" = 1 ]; then
 		_was="$_s"; case "$_s" in topology-[1-9]) _was=topology ;; jepsen-[1-9]) _was=jepsen ;; esac
 		awk -F'\t' -v n="$_s" -v was="$_was" '($1==n || $1==was) && $5=="fail" {f=1} END {exit !f}' "$FROM_ROWS" && _failed="${_failed:+$_failed }$_s"
 	done; unset _was
-	# [rerun-release] no suite failed, a step after them did (a flaky test in the release build's
-	# run, 2026-12-10): unit again for its fix, the release after it
-	if [ -z "$_failed" ] && awk -F'\t' '$1 ~ /^(release|security-gate|codes|publish)$/ && $5=="fail" {f=1} END {exit !f}' "$FROM_ROWS"; then
-		_failed="unit"
-	fi
-	[ -n "$_failed" ] || { echo "--rerun-failed: $RERUN_FROM failed no suite" >&2; exit 2; }
+	# [rerun-steps] no suite failed, a step after them did: nothing built or tested again, the
+	# steps from the failed one on (2026-12-10: a wrong path in the codes step cost a whole
+	# release build and a unit run, its own release's files cleared by that build's cargo clean)
+	[ -z "$_failed" ] && RERUN_STEPS="$(awk -F'\t' '$1 ~ /^(release|security-gate|codes|publish)$/ && $5=="fail" {print $1}' "$FROM_ROWS" | tr '\n' ' ')"
+	RERUN_STEPS="${RERUN_STEPS% }"
+	[ -n "$_failed$RERUN_STEPS" ] || { echo "--rerun-failed: $RERUN_FROM failed no suite and no step" >&2; exit 2; }
+	[ -n "$RERUN_STEPS" ] && COVERAGE=0
 	NIGHTLY_SUITES="$_failed"; unset _failed _s
 fi
 
@@ -505,7 +508,7 @@ if [ "$TRIGGER" != coverage ] && [ -n "$LAST_V" ] && dpkg --compare-versions "$D
 say "== nightly $(now): $TRIGGER - changed: ${CHANGED:-none} (watching: $WATCH)"
 [ "$FORCE" = 1 ] && say "   [force] state/force: $(head -1 "$STATE/force" 2>/dev/null) - run as changed"
 [ -n "$GHA_OFF" ] && say "   [gha-off] state/gha-off: $GHA_OFF - every suite here"
-say "   deb $PKG_V, build $DEB_V (published: ${PUB_V:-none}, build ${LAST_V:-none}), ytserv $YTS_V; suites: $NIGHTLY_SUITES${LANE_HOST:+ (lanes: unit here, ${LANE_SUITES} on $LANE_HOST)}${LXC_SSH:+, lxc on $LXC_SSH}; publish: $NIGHTLY_PUBLISH; coverage: $( [ "$COVERAGE" = 1 ] && echo "measured$(cov_why)" || echo no)"
+say "   deb $PKG_V, build $DEB_V (published: ${PUB_V:-none}, build ${LAST_V:-none}), ytserv $YTS_V; suites: ${NIGHTLY_SUITES:-none - the steps from the failed one: $RERUN_STEPS}${LANE_HOST:+ (lanes: unit here, ${LANE_SUITES} on $LANE_HOST)}${LXC_SSH:+, lxc on $LXC_SSH}; publish: $NIGHTLY_PUBLISH; coverage: $( [ "$COVERAGE" = 1 ] && echo "measured$(cov_why)" || echo no)"
 # [deb-version] cf_purge <url>...: Cloudflare's copies of these URLs dropped (purge
 # by URL) - with CF_ZONE_ID and CF_PURGE_TOKEN (an API token: Zone - Cache Purge -
 # Purge, on dbinvent.com) from .env. Asked again (PURGE_ONCE unset) for about five minutes while the API
@@ -612,7 +615,7 @@ if [ -n "$RERUN_FROM" ]; then
 			src = ($7 != "") ? $7 : from
 			print $1, $2, $3, $4, $5, (index($6, "../") == 1 ? $6 : "../" from "/" $6), src
 		}' "$FROM_ROWS" >> "$ROWS"
-	say "   rerun of $RERUN_FROM's failed suites: $NIGHTLY_SUITES; carried from it: $(cut -f1 "$ROWS" | tr '\n' ' ')"
+	say "   rerun of $RERUN_FROM's failed ${RERUN_STEPS:+steps: $RERUN_STEPS}${NIGHTLY_SUITES:+suites: $NIGHTLY_SUITES}; carried from it: $(cut -f1 "$ROWS" | tr '\n' ' ')"
 fi
 
 # count <log> <exit code>: "<passed> <failed>"
@@ -1157,9 +1160,42 @@ assign_lanes() {
 	done
 }
 
+# [rerun-steps] carry_row <step>: RERUN_FROM's row of a step, as the suites' rows are carried (4a)
+carry_row() {
+	awk -F'\t' -v OFS='\t' -v n="$1" -v from="$RERUN_FROM" '$1 == n {
+		print $1, $2, $3, $4, $5, (index($6, "../") == 1 ? $6 : "../" from "/" $6), ($7 != "" ? $7 : from) }' "$FROM_ROWS" >> "$ROWS"
+}
+# [rerun-steps] release_carry: RERUN_FROM's release, when it passed and its deb and rpm are still
+# the ones it built - none built since (their files newer than its release.out) nor cleared (a
+# build's cargo clean) - and of this build: its release.out this run's
+release_carry() {
+	local from="$HERE/logs/$RERUN_FROM" deb rpm
+	awk -F'\t' '$1 == "release" && $5 == "pass" {f = 1} END {exit !f}' "$FROM_ROWS" || return 1
+	deb="$(grep -oP '(?<=^deb=).*' "$from/release.out" 2>/dev/null)"; rpm="$(grep -oP '(?<=^rpm=).*' "$from/release.out" 2>/dev/null)"
+	if [ ! -f "$deb" ] || [ ! -f "$rpm" ]; then
+		say "   release built again: $RERUN_FROM's deb or rpm is gone (${deb:-no deb}, ${rpm:-no rpm})"; return 1
+	fi
+	if [ "$deb" -nt "$from/release.out" ] || [ "$rpm" -nt "$from/release.out" ]; then
+		say "   release built again: $RERUN_FROM's deb or rpm was built again since"; return 1
+	fi
+	case "$(basename "$rpm")" in
+		*-"$DEB_V"-*) ;;
+		*) say "   release built again: $RERUN_FROM's rpm $(basename "$rpm") is not build $DEB_V"; return 1 ;;
+	esac
+	cp "$from/release.out" "$LOGS/release.out"
+}
+
 RESULT=pass; BUILD=pass; PUBLISHED_DEB=""; PUBLISHED_RPM=""; PUBLISHED_TGZ=""; PUBLISHED_IMAGE=""; NOTE=""; COVERAGE_PCT=""; COV_NOTE=""
 COV_TRY="$COVERAGE"
-if suite build build; then
+if [ -n "$RERUN_STEPS" ]; then
+	# [rerun-steps] nothing built or tested again: the build's row carried with the suites', and
+	# the release's when its files are still that run's - else the release builds again below
+	carry_row build
+	if release_carry; then
+		carry_row release; REL_CARRIED=1
+		say "   release carried from $RERUN_FROM: $(grep -oP '(?<=^deb=).*' "$LOGS/release.out" | xargs basename), $(grep -oP '(?<=^rpm=).*' "$LOGS/release.out" | xargs basename)"
+	fi
+elif suite build build; then
 	if [ "$COVERAGE" = 1 ]; then
 		if suite coverage-build cov_build; then SUITE_DEB="$LOGS/yt-cluster_${DEB_V}_amd64-pg18-coverage.deb"
 		else
@@ -1513,8 +1549,9 @@ if [ "$RESULT" = pass ] && [ "$NIGHTLY_PUBLISH" = 1 ]; then
 	# out, and the note names the step (owner, 2026-10-27; it said "not published" while
 	# apt served the build)
 	# [docs] every code of the build on docs.dbinvent.com first: none published that the site lacks
-	suite release release && suite security-gate security_step && suite codes "$HERE/docs_codes.sh" "$DEB_V" \
-		&& suite publish publish; pub=$?
+	# [rerun-steps] the release carried: its build not made again
+	{ [ "$REL_CARRIED" = 1 ] || suite release release; } && suite security-gate security_step \
+		&& suite codes "$HERE/docs_codes.sh" "$DEB_V" && suite publish publish; pub=$?
 	if [ "$pub" = 0 ] || [ "$(cat "$STATE/published.version" 2>/dev/null)" = "$DEB_V" ]; then
 		PUBLISHED_DEB="$PKG_V"; PUBLISHED_RPM="$DEB_V"   # the deb as apt lists it; its build: version.deb
 		echo "$DEB_V" > "$STATE/published.version"
@@ -1547,7 +1584,7 @@ fi
 [ -n "$COV_NOTE" ] && NOTE="${NOTE:+$NOTE; }$COV_NOTE"
 # no host names here: results.yaml is committed (the reason is in the suite's log)
 [ -n "$SKIPPED" ] && NOTE="${NOTE:+$NOTE; }skipped: $SKIPPED (its outside service did not answer)"
-[ -n "$RERUN_FROM" ] && NOTE="rerun of $RERUN_FROM's failed suites ($NIGHTLY_SUITES), the others carried from it${NOTE:+; $NOTE}"
+[ -n "$RERUN_FROM" ] && NOTE="rerun of $RERUN_FROM's failed $([ -n "$RERUN_STEPS" ] && echo "steps ($RERUN_STEPS), the build and the suites" || echo "suites ($NIGHTLY_SUITES), the others") carried from it${NOTE:+; $NOTE}"
 
 # ── 6. the record ───────────────────────────────────────────────────────────────
 END="$(now)"
@@ -1585,7 +1622,9 @@ out.append(f"  sources: {{{', '.join(q(k) + ': ' + q(v) for k, v in (x.split('='
 out.append(f"  version: {{deb: {q(e['DEB_V'])}, ytserv: {q(e['YTS_V'])}, bumped: {e['BUMPED']}}}")
 out.append("  steps:")
 for n, p, f, s, r in steps:
-    out.append(f"    - {{name: {n}, result: {r}, minutes: {round(s / 60)}}}")
+    # [rerun-steps] a step carried (the build, the release): that run's, not this one's
+    frm = f", from: {q(carried[n])}" if n in carried else ""
+    out.append(f"    - {{name: {n}, result: {r}, minutes: {round(s / 60)}{frm}}}")
 out.append("  suites:")
 for n, p, f, s, r in suites:
     frm = f", from: {q(carried[n])}" if n in carried else ""

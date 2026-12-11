@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:0fa9405c-5b37-42c0-b566-ca4db1abe15a",
+  "serialNumber": "urn:uuid:a1b1f488-d242-4a98-9ac6-05c8bf473068",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-09T22:36:48+00:00",
+    "timestamp": "2026-12-11T01:37:34+00:00",
     "tools": {
       "components": [
         {
@@ -20,7 +20,7 @@
       ]
     },
     "component": {
-      "bom-ref": "8cd316b3-f0a6-498a-a20e-507c830bcd04",
+      "bom-ref": "a1a1db56-23ba-46a8-aa7a-3bbbbeb7091b",
       "type": "application",
       "name": "/src",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "ce7d6053-dce3-4230-ad26-dd8b59a708ba",
+      "bom-ref": "f93a94be-ccb1-4a35-90be-de104f4fa308",
       "type": "application",
       "name": "Cargo.lock",
       "properties": [
@@ -3737,6 +3737,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/hyper-tls@0.6.0",
+      "type": "library",
+      "name": "hyper-tls",
+      "version": "0.6.0",
+      "purl": "pkg:cargo/hyper-tls@0.6.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "hyper-tls@0.6.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/hyper-util@0.1.21",
       "type": "library",
       "name": "hyper-util",
@@ -7035,6 +7052,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/rmcp@3.13.0",
+      "type": "library",
+      "name": "rmcp",
+      "version": "3.13.0",
+      "purl": "pkg:cargo/rmcp@3.13.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "rmcp@3.13.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/ron@0.12.2",
       "type": "library",
       "name": "ron",
@@ -7715,15 +7749,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/serde_json@1.0.154",
+      "bom-ref": "pkg:cargo/serde_json@1.0.157",
       "type": "library",
       "name": "serde_json",
-      "version": "1.0.154",
-      "purl": "pkg:cargo/serde_json@1.0.154",
+      "version": "1.0.157",
+      "purl": "pkg:cargo/serde_json@1.0.157",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "serde_json@1.0.154"
+          "value": "serde_json@1.0.157"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -8506,6 +8540,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "sqlx@0.9.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/sse-stream@0.2.6",
+      "type": "library",
+      "name": "sse-stream",
+      "version": "0.2.6",
+      "purl": "pkg:cargo/sse-stream@0.2.6",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "sse-stream@0.2.6"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -9874,6 +9925,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/unicode-general-category@1.1.0",
+      "type": "library",
+      "name": "unicode-general-category",
+      "version": "1.1.0",
+      "purl": "pkg:cargo/unicode-general-category@1.1.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "unicode-general-category@1.1.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/unicode-ident@1.0.27",
       "type": "library",
       "name": "unicode-ident",
@@ -10376,6 +10444,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "wasm-bindgen@0.2.129"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/wasm-streams@0.5.0",
+      "type": "library",
+      "name": "wasm-streams",
+      "version": "0.5.0",
+      "purl": "pkg:cargo/wasm-streams@0.5.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "wasm-streams@0.5.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11217,15 +11302,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytctl@1.21.12",
+      "bom-ref": "pkg:cargo/ytctl@1.21.13",
       "type": "library",
       "name": "ytctl",
-      "version": "1.21.12",
-      "purl": "pkg:cargo/ytctl@1.21.12",
+      "version": "1.21.13",
+      "purl": "pkg:cargo/ytctl@1.21.13",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytctl@1.21.12"
+          "value": "ytctl@1.21.13"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11234,15 +11319,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytserv@1.21.12",
+      "bom-ref": "pkg:cargo/ytserv@1.21.13",
       "type": "library",
       "name": "ytserv",
-      "version": "1.21.12",
-      "purl": "pkg:cargo/ytserv@1.21.12",
+      "version": "1.21.13",
+      "purl": "pkg:cargo/ytserv@1.21.13",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytserv@1.21.12"
+          "value": "ytserv@1.21.13"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11440,16 +11525,16 @@
   ],
   "dependencies": [
     {
-      "ref": "8cd316b3-f0a6-498a-a20e-507c830bcd04",
+      "ref": "a1a1db56-23ba-46a8-aa7a-3bbbbeb7091b",
       "dependsOn": [
-        "ce7d6053-dce3-4230-ad26-dd8b59a708ba"
+        "f93a94be-ccb1-4a35-90be-de104f4fa308"
       ]
     },
     {
-      "ref": "ce7d6053-dce3-4230-ad26-dd8b59a708ba",
+      "ref": "f93a94be-ccb1-4a35-90be-de104f4fa308",
       "dependsOn": [
-        "pkg:cargo/ytctl@1.21.12",
-        "pkg:cargo/ytserv@1.21.12"
+        "pkg:cargo/ytctl@1.21.13",
+        "pkg:cargo/ytserv@1.21.13"
       ]
     },
     {
@@ -11788,7 +11873,7 @@
         "pkg:cargo/rand@0.9.5",
         "pkg:cargo/serde@1.0.229",
         "pkg:cargo/serde_bytes@0.11.19",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/simdutf8@0.1.5",
         "pkg:cargo/thiserror@2.0.21",
         "pkg:cargo/time@0.3.55",
@@ -12294,7 +12379,7 @@
         "pkg:cargo/rust-i18n@4.2.4",
         "pkg:cargo/serde-saphyr@2.0.0",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/tokio-postgres@0.7.18",
         "pkg:cargo/tokio@1.54.1",
         "pkg:cargo/tracing@0.1.44",
@@ -12310,7 +12395,7 @@
         "pkg:cargo/rust-i18n@4.2.4",
         "pkg:cargo/serde-saphyr@2.0.0",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/toml@1.1.8%2Bspec-1.1.0"
       ]
     },
@@ -12503,7 +12588,7 @@
         "pkg:cargo/rustls@0.23.46",
         "pkg:cargo/serde-saphyr@2.0.0",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/shims@0.1.0",
         "pkg:cargo/slog@2.8.2",
         "pkg:cargo/sloggers@2.2.0",
@@ -13058,6 +13143,19 @@
       ]
     },
     {
+      "ref": "pkg:cargo/hyper-tls@0.6.0",
+      "dependsOn": [
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/http-body-util@0.1.5",
+        "pkg:cargo/hyper-util@0.1.21",
+        "pkg:cargo/hyper@1.12.0",
+        "pkg:cargo/native-tls@0.2.18",
+        "pkg:cargo/tokio-native-tls@0.3.1",
+        "pkg:cargo/tokio@1.54.1",
+        "pkg:cargo/tower-service@0.3.3"
+      ]
+    },
+    {
       "ref": "pkg:cargo/hyper-util@0.1.21",
       "dependsOn": [
         "pkg:cargo/base64@0.23.1",
@@ -13365,7 +13463,7 @@
         "pkg:cargo/clap@4.6.7",
         "pkg:cargo/diffs@0.5.1",
         "pkg:cargo/regex@1.13.1",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/thiserror@1.0.69",
         "pkg:cargo/vg_errortools@0.1.0"
       ]
@@ -14169,7 +14267,7 @@
         "pkg:cargo/fallible-iterator@0.2.0",
         "pkg:cargo/postgres-protocol@0.6.12",
         "pkg:cargo/serde_core@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/uuid@0.8.2",
         "pkg:cargo/uuid@1.28.0"
       ]
@@ -14531,13 +14629,20 @@
         "pkg:cargo/http-body-util@0.1.5",
         "pkg:cargo/http-body@1.1.0",
         "pkg:cargo/http@1.5.0",
+        "pkg:cargo/hyper-tls@0.6.0",
         "pkg:cargo/hyper-util@0.1.21",
         "pkg:cargo/hyper@1.12.0",
         "pkg:cargo/js-sys@0.3.106",
         "pkg:cargo/log@0.4.34",
+        "pkg:cargo/native-tls@0.2.18",
         "pkg:cargo/percent-encoding@2.3.2",
         "pkg:cargo/pin-project-lite@0.2.17",
+        "pkg:cargo/rustls-pki-types@1.15.1",
+        "pkg:cargo/serde@1.0.229",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/sync_wrapper@1.0.2",
+        "pkg:cargo/tokio-native-tls@0.3.1",
+        "pkg:cargo/tokio-util@0.7.20",
         "pkg:cargo/tokio@1.54.1",
         "pkg:cargo/tower-http@0.6.11",
         "pkg:cargo/tower-service@0.3.3",
@@ -14545,6 +14650,7 @@
         "pkg:cargo/url@2.5.9",
         "pkg:cargo/wasm-bindgen-futures@0.4.79",
         "pkg:cargo/wasm-bindgen@0.2.129",
+        "pkg:cargo/wasm-streams@0.5.0",
         "pkg:cargo/web-sys@0.3.106"
       ]
     },
@@ -14569,6 +14675,32 @@
     {
       "ref": "pkg:cargo/rle-decode-fast@1.0.3",
       "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/rmcp@3.13.0",
+      "dependsOn": [
+        "pkg:cargo/base64@0.23.1",
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/http@1.5.0",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/jiff@1.0.3",
+        "pkg:cargo/libc@0.2.191",
+        "pkg:cargo/percent-encoding@2.3.2",
+        "pkg:cargo/pin-project-lite@0.2.17",
+        "pkg:cargo/reqwest@0.13.5",
+        "pkg:cargo/serde@1.0.229",
+        "pkg:cargo/serde_json@1.0.157",
+        "pkg:cargo/sha2@0.11.1",
+        "pkg:cargo/sse-stream@0.2.6",
+        "pkg:cargo/thiserror@2.0.21",
+        "pkg:cargo/tokio-stream@0.1.19",
+        "pkg:cargo/tokio-util@0.7.20",
+        "pkg:cargo/tokio@1.54.1",
+        "pkg:cargo/tracing@0.1.44",
+        "pkg:cargo/unicode-general-category@1.1.0",
+        "pkg:cargo/unicode-normalization@0.1.26"
+      ]
     },
     {
       "ref": "pkg:cargo/ron@0.12.2",
@@ -14616,7 +14748,7 @@
         "pkg:cargo/rust-i18n@4.2.4",
         "pkg:cargo/schema_guard_tokio@2.6.2",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/shims@0.1.0",
         "pkg:cargo/slog@2.8.2",
         "pkg:cargo/sloggers@2.2.0",
@@ -14638,7 +14770,7 @@
         "pkg:cargo/pbkdf2@0.12.2",
         "pkg:cargo/rand@0.8.8",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/sha2@0.10.9",
         "pkg:cargo/stringprep@0.1.5",
         "pkg:cargo/thiserror@2.0.21"
@@ -14770,7 +14902,7 @@
         "pkg:cargo/quote@1.0.47",
         "pkg:cargo/rust-i18n-support@4.2.4",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/syn@2.0.119"
       ]
     },
@@ -14785,7 +14917,7 @@
         "pkg:cargo/normpath@1.5.2",
         "pkg:cargo/serde-saphyr@1.3.0",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/siphasher@1.0.4",
         "pkg:cargo/toml@0.8.23",
         "pkg:cargo/triomphe@0.1.17"
@@ -14898,7 +15030,7 @@
         "pkg:cargo/semver@1.0.28",
         "pkg:cargo/serde-saphyr@2.0.0",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/slog-async@2.8.0",
         "pkg:cargo/slog-envlogger@2.2.0",
         "pkg:cargo/slog-stdlog@4.1.1",
@@ -14922,7 +15054,7 @@
         "pkg:cargo/regex@1.13.1",
         "pkg:cargo/rust-i18n@4.2.4",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/slog@2.8.2",
         "pkg:cargo/thiserror@2.0.21",
         "pkg:cargo/tokio-postgres@0.7.18",
@@ -15054,7 +15186,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/serde_json@1.0.154",
+      "ref": "pkg:cargo/serde_json@1.0.157",
       "dependsOn": [
         "pkg:cargo/foldhash@0.2.0",
         "pkg:cargo/indexmap@2.14.2",
@@ -15369,7 +15501,7 @@
         "pkg:cargo/memchr@2.8.3",
         "pkg:cargo/percent-encoding@2.3.2",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/sha2@0.10.9",
         "pkg:cargo/smallvec@1.16.3",
         "pkg:cargo/thiserror@2.0.21",
@@ -15390,7 +15522,7 @@
         "pkg:cargo/proc-macro2@1.0.107",
         "pkg:cargo/quote@1.0.47",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/sha2@0.10.9",
         "pkg:cargo/sqlx-core@0.9.0",
         "pkg:cargo/sqlx-mysql@0.9.0",
@@ -15459,7 +15591,7 @@
         "pkg:cargo/memchr@2.8.3",
         "pkg:cargo/rand@0.10.3",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/sha2@0.11.1",
         "pkg:cargo/smallvec@1.16.3",
         "pkg:cargo/sqlx-core@0.9.0",
@@ -15499,6 +15631,16 @@
         "pkg:cargo/sqlx-mysql@0.9.0",
         "pkg:cargo/sqlx-postgres@0.9.0",
         "pkg:cargo/sqlx-sqlite@0.9.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/sse-stream@0.2.6",
+      "dependsOn": [
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/futures-util@0.3.34",
+        "pkg:cargo/http-body-util@0.1.5",
+        "pkg:cargo/http-body@1.1.0",
+        "pkg:cargo/pin-project-lite@0.2.17"
       ]
     },
     {
@@ -16180,6 +16322,10 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/unicode-general-category@1.1.0",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/unicode-ident@1.0.27",
       "dependsOn": []
     },
@@ -16355,6 +16501,16 @@
         "pkg:cargo/rustversion@1.0.23",
         "pkg:cargo/wasm-bindgen-macro@0.2.129",
         "pkg:cargo/wasm-bindgen-shared@0.2.129"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wasm-streams@0.5.0",
+      "dependsOn": [
+        "pkg:cargo/futures-util@0.3.34",
+        "pkg:cargo/js-sys@0.3.106",
+        "pkg:cargo/wasm-bindgen-futures@0.4.79",
+        "pkg:cargo/wasm-bindgen@0.2.129",
+        "pkg:cargo/web-sys@0.3.106"
       ]
     },
     {
@@ -16691,7 +16847,7 @@
         "pkg:cargo/prost@0.14.4",
         "pkg:cargo/rust-i18n@4.2.4",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/strum@0.28.0",
         "pkg:cargo/strum_macros@0.28.0",
         "pkg:cargo/tokio-stream@0.1.19",
@@ -16705,7 +16861,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytctl@1.21.12",
+      "ref": "pkg:cargo/ytctl@1.21.13",
       "dependsOn": [
         "pkg:cargo/aes-gcm@0.11.1",
         "pkg:cargo/aes@0.9.3",
@@ -16725,7 +16881,7 @@
         "pkg:cargo/russh@0.65.0",
         "pkg:cargo/rust-i18n@4.2.4",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/serde_yaml@0.9.34%2Bdeprecated",
         "pkg:cargo/sha2@0.11.1",
         "pkg:cargo/sha3@0.12.0",
@@ -16741,7 +16897,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytserv@1.21.12",
+      "ref": "pkg:cargo/ytserv@1.21.13",
       "dependsOn": [
         "pkg:cargo/async-trait@0.1.92",
         "pkg:cargo/base64@0.23.1",
@@ -16774,6 +16930,8 @@
         "pkg:cargo/postgres-types@0.2.14",
         "pkg:cargo/pretty-hex@0.4.2",
         "pkg:cargo/rand@0.10.3",
+        "pkg:cargo/reqwest@0.13.5",
+        "pkg:cargo/rmcp@3.13.0",
         "pkg:cargo/ron@0.12.2",
         "pkg:cargo/roxmltree@0.21.1",
         "pkg:cargo/rppd-common@0.2.5",
@@ -16783,7 +16941,7 @@
         "pkg:cargo/schema_guard@2.6.1",
         "pkg:cargo/schema_guard_tokio@2.6.2",
         "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_json@1.0.154",
+        "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/shims@0.1.0",
         "pkg:cargo/signal-hook-registry@1.4.8",
         "pkg:cargo/slog-async@2.8.0",

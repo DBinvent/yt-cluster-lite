@@ -3259,3 +3259,76 @@
   result: fail
   published: null
   note: "rerun of 20261210-053934's failed suites (unit lxc migrate jepsen-2), the others carried from it; tested green, but the release build or the publish failed; skipped: llm (its outside service did not answer)"
+- run: "20261210-170244"
+  started: "2026-12-10T17:02:44Z"
+  finished: "2026-12-10T21:10:48Z"
+  minutes: 248
+  trigger: changes
+  changed: ["rppd", "yt-cluster"]
+  sources: {"diff-data": "c4b6813", "diff-doc-rs": "093ee16", "etcd": "e9140e3", "infra_apt": "230e050", "marg": "3390e37", "rppd": "2a8e0b1", "schema_guard": "d56ccbd", "sge": "4af3ab0", "shim": "ad91912", "signon": "d240851", "yt-cluster": "71d470e", "yt-cluster-lite": "f5b0eff", "ytcluster_dist": "70b1641", "ytcluster_ui": "f4ce9cc+dirty", "ytproxy": "5e8d811"}
+  version: {deb: "1.21.13", ytserv: "1.21.13", bumped: false}
+  steps:
+    - {name: build, result: pass, minutes: 28}
+    - {name: release, result: pass, minutes: 190}
+    - {name: security-gate, result: pass, minutes: 4}
+  suites:
+    - {name: "deps", passed: 827, failed: 0, minutes: 7, result: pass, from: "20261210-053934"}
+    - {name: "topology-1", passed: 308, failed: 0, minutes: 30, result: pass, from: "20261210-053934"}
+    - {name: "topology-2", passed: 399, failed: 0, minutes: 47, result: pass, from: "20261210-053934"}
+    - {name: "topology-3", passed: 473, failed: 0, minutes: 37, result: pass, from: "20261210-053934"}
+    - {name: "topology-4", passed: 407, failed: 0, minutes: 45, result: pass, from: "20261210-053934"}
+    - {name: "topology-py", passed: 347, failed: 0, minutes: 42, result: pass, from: "20261210-053934"}
+    - {name: "hier", passed: 111, failed: 0, minutes: 9, result: pass, from: "20261210-053934"}
+    - {name: "llm", passed: 0, failed: 0, minutes: 0, result: skipped, from: "20261210-053934"}
+    - {name: "topo", passed: 474, failed: 0, minutes: 36, result: pass, from: "20261210-053934"}
+    - {name: "topo-faults", passed: 200, failed: 0, minutes: 16, result: pass, from: "20261210-053934"}
+    - {name: "topo-membership", passed: 129, failed: 0, minutes: 9, result: pass, from: "20261210-053934"}
+    - {name: "rmc", passed: 1006, failed: 0, minutes: 37, result: pass, from: "20261210-053934"}
+    - {name: "jepsen-1", passed: 14, failed: 0, minutes: 34, result: pass, from: "20261210-053934"}
+    - {name: "pgbench-m2m", passed: 5, failed: 0, minutes: 45, result: pass, from: "20261210-053934"}
+    - {name: "lxc", passed: 99, failed: 0, minutes: 2, result: pass, from: "20261210-135242"}
+    - {name: "migrate", passed: 145, failed: 0, minutes: 32, result: pass, from: "20261210-135242"}
+    - {name: "jepsen-2", passed: 3, failed: 0, minutes: 16, result: pass, from: "20261210-135242"}
+    - {name: "unit", passed: 2785, failed: 0, minutes: 26, result: pass}
+    - {name: "codes", passed: 0, failed: 1, minutes: 0, result: fail}
+  totals: {passed: 7732, failed: 1}
+  result: fail
+  published: null
+  note: "rerun of 20261210-135242's failed suites (unit), the others carried from it; tested green, but nothing published: the error codes did not reach docs.dbinvent.com (codes.log) - the next run tries again; skipped: llm (its outside service did not answer)"
+- run: "20261210-214527"
+  started: "2026-12-10T21:45:27Z"
+  finished: "2026-12-11T01:37:33Z"
+  minutes: 232
+  trigger: changes
+  changed: ["rppd"]
+  sources: {"diff-data": "c4b6813", "diff-doc-rs": "093ee16", "etcd": "e9140e3", "infra_apt": "230e050", "marg": "3390e37", "rppd": "2a8e0b1+dirty", "schema_guard": "d56ccbd", "sge": "4af3ab0", "shim": "ad91912", "signon": "d240851", "yt-cluster": "71d470e+dirty", "yt-cluster-lite": "f5b0eff+dirty", "ytcluster_dist": "70b1641", "ytcluster_ui": "f4ce9cc+dirty", "ytproxy": "5e8d811"}
+  version: {deb: "1.21.13", ytserv: "1.21.13", bumped: false}
+  steps:
+    - {name: build, result: pass, minutes: 28, from: "20261210-170244"}
+    - {name: release, result: pass, minutes: 223}
+    - {name: security-gate, result: pass, minutes: 4}
+    - {name: publish, result: pass, minutes: 5}
+  suites:
+    - {name: "deps", passed: 827, failed: 0, minutes: 7, result: pass, from: "20261210-053934"}
+    - {name: "topology-1", passed: 308, failed: 0, minutes: 30, result: pass, from: "20261210-053934"}
+    - {name: "topology-2", passed: 399, failed: 0, minutes: 47, result: pass, from: "20261210-053934"}
+    - {name: "topology-3", passed: 473, failed: 0, minutes: 37, result: pass, from: "20261210-053934"}
+    - {name: "topology-4", passed: 407, failed: 0, minutes: 45, result: pass, from: "20261210-053934"}
+    - {name: "topology-py", passed: 347, failed: 0, minutes: 42, result: pass, from: "20261210-053934"}
+    - {name: "hier", passed: 111, failed: 0, minutes: 9, result: pass, from: "20261210-053934"}
+    - {name: "llm", passed: 0, failed: 0, minutes: 0, result: skipped, from: "20261210-053934"}
+    - {name: "topo", passed: 474, failed: 0, minutes: 36, result: pass, from: "20261210-053934"}
+    - {name: "topo-faults", passed: 200, failed: 0, minutes: 16, result: pass, from: "20261210-053934"}
+    - {name: "topo-membership", passed: 129, failed: 0, minutes: 9, result: pass, from: "20261210-053934"}
+    - {name: "rmc", passed: 1006, failed: 0, minutes: 37, result: pass, from: "20261210-053934"}
+    - {name: "jepsen-1", passed: 14, failed: 0, minutes: 34, result: pass, from: "20261210-053934"}
+    - {name: "pgbench-m2m", passed: 5, failed: 0, minutes: 45, result: pass, from: "20261210-053934"}
+    - {name: "lxc", passed: 99, failed: 0, minutes: 2, result: pass, from: "20261210-135242"}
+    - {name: "migrate", passed: 145, failed: 0, minutes: 32, result: pass, from: "20261210-135242"}
+    - {name: "jepsen-2", passed: 3, failed: 0, minutes: 16, result: pass, from: "20261210-135242"}
+    - {name: "unit", passed: 2785, failed: 0, minutes: 26, result: pass, from: "20261210-170244"}
+    - {name: "codes", passed: 2, failed: 0, minutes: 0, result: pass}
+  totals: {passed: 7734, failed: 0}
+  result: pass
+  published: {deb: "1.21", rpm: "1.21.13", tgz: "1.21.13", image: "dbinvent/yt:1.21.13"}
+  note: "rerun of 20261210-170244's failed steps (codes), the build and the suites carried from it"

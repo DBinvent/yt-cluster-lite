@@ -13,7 +13,9 @@
 # More than 20 codes gone at once fails it (the generator's guard): a renumbering is applied
 # by hand once, with --allow-retire - the old code's page then moves to the new one.
 HERE="$(cd "$(dirname "$0")" && pwd)"
-GIT="$(dirname "$(dirname "$HERE")")"
+# the projects root: this is yt-cluster-lite/tests/nightly (two levels up was the old
+# yt-cluster-tests checkout's parent - codes found no dbinvent there, the nightly of 2026-12-10)
+GIT="$(cd "$HERE/../../.." && pwd)"
 SITE="$GIT/dbinvent"
 [ -n "${1:-}" ] || { echo "  FAIL  codes: no version given"; exit 1; }
 [ -f "$SITE/scripts/docs/messages.mjs" ] || { echo "  FAIL  codes: no dbinvent checkout beside this repository"; exit 1; }
