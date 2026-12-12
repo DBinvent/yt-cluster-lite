@@ -43,6 +43,17 @@ feature, or its overview, which shows what the project does instead.
 16. A CI told when a schema change is on every node
 17. Leave any time, back to plain PostgreSQL
 
+## What a capability covers
+
+A capability is what its name states, by the mechanism it names. Where a project could seem to
+have it through another mechanism, its scope is:
+
+- **Preventing data loss by 2PC guarantee**: the 2PC itself puts a committed transaction on more than one node, so a node that fails loses none of it. A 2PC across shards that hold different rows keeps no copy: it makes one transaction atomic over those shards. The copy a shard has comes from replication, a mechanism apart from that 2PC, so such a project is No here whatever its replication; a project with no 2PC is No.
+- **Smart 2PC - a participant node that fails does not ruin cluster writes**: a 2PC that goes on when one of its participants fails. A 2PC that rolls back the transactions in progress when a participant fails is No; a project with no 2PC is No, however it fails over to a standby or restarts.
+- **Unmodified PostgreSQL engine**: the PostgreSQL server as the PostgreSQL project releases it, an extension or a proxy beside it allowed. An engine with its internals or its storage layer substituted is modified: No.
+- **MPP analytics on the same data**: massively parallel analytics run by the project itself on the data it holds. A capability of another product is not the column's, even one sold by the same cloud: No.
+- **Nothing between the application and your database servers**: no service of the project sits on the path between the application and the database. A sync service, a connector or a message broker is between, self-hosted or hosted: No.
+
 ## The statements, by project
 
 ### A. YT Cluster
@@ -251,8 +262,8 @@ The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a sta
 
 - Project: Managed Postgres
 - Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
-- Mark: Partly
-- Note: one primary: when it fails, writes wait until the service fails over to its standby
+- Mark: No
+- Note: no 2PC: one primary; when it fails, writes wait until the service fails over to its standby
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
   Quote: "Amazon RDS manages backups, software patching, automatic failure detection, and recovery."
 
@@ -342,8 +353,8 @@ The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a sta
 
 - Project: Managed Postgres
 - Capability: MPP analytics on the same data
-- Mark: Partly
-- Note: none in RDS or Cloud SQL; Azure's elastic clusters run Citus
+- Mark: No
+- Note: none in RDS or Cloud SQL; Azure's elastic clusters are another product, Citus
 - Source: https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-elastic-clusters
   Quote: "While Citus is just an extension, it connects multiple PostgreSQL instances."
 
@@ -418,8 +429,8 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 
 - Project: Neon
 - Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
-- Mark: Partly
-- Note: one primary compute: one that fails is restarted, the transactions in flight lost
+- Mark: No
+- Note: no 2PC: one primary compute; one that fails is restarted, the transactions in flight lost
 - Source: https://neon.com/docs/manage/computes
   Quote: "A branch can have one primary (read-write) compute and multiple read replica computes."
 - Source: https://neon.com/docs/introduction/high-availability
@@ -480,8 +491,8 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 
 - Project: Neon
 - Capability: Unmodified PostgreSQL engine
-- Mark: Partly
-- Note: PostgreSQL with its storage layer substituted
+- Mark: No
+- Note: PostgreSQL with its storage layer substituted: a modified engine
 - Source: https://github.com/neondatabase/neon
   Quote: "It separates storage and compute and substitutes the PostgreSQL storage layer by redistributing data across a cluster of nodes."
 
@@ -574,8 +585,8 @@ The MPP data warehouse (Broadcom), built on PostgreSQL; its source closed in May
 
 - Project: Greenplum
 - Capability: Preventing data loss by 2PC guarantee
-- Mark: Partly
-- Note: 2PC across the segments; each segment's copy by WAL replication to its mirror
+- Mark: No
+- Note: 2PC only across segments, which hold different rows: it keeps no copy; a segment's copy is WAL replication to its mirror
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-intro-about_mvcc.html
   Quote: "The coordinator coordinates distributed transactions across all of the segment with the two-phase commit protocol."
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-highavail-topics-g-overview-of-segment-mirroring.html
@@ -585,8 +596,8 @@ The MPP data warehouse (Broadcom), built on PostgreSQL; its source closed in May
 
 - Project: Greenplum
 - Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
-- Mark: Partly
-- Note: a segment that fails rolls back the transactions in progress; its mirror takes the next ones
+- Mark: No
+- Note: a segment that fails rolls back the transactions in progress; its mirror, replication apart from 2PC, takes the next ones
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-highavail-topics-g-overview-of-segment-mirroring.html
   Quote: "Transactions in progress when the failure occurred roll back and must be restarted."
 
@@ -744,8 +755,8 @@ The open-source PostgreSQL proxy with sharding and connection pooling - as its d
 
 - Project: PgDog
 - Capability: Preventing data loss by 2PC guarantee
-- Mark: Partly
-- Note: 2PC across shards; each shard's copy by PostgreSQL replication, asynchronous by default: a crash can lose committed transactions
+- Mark: No
+- Note: 2PC only across shards, which hold different rows: it keeps no copy; a shard's copy is PostgreSQL replication, asynchronous by default: a crash can lose committed transactions
 - Source: https://docs.pgdog.dev/features/sharding/2pc/
   Quote: "Two-phase commit takes advantage of prepared transactions in Postgres to provide eventually consistent cross-shard writes."
 - Source: https://www.postgresql.org/docs/current/warm-standby.html#SYNCHRONOUS-REPLICATION
@@ -804,8 +815,8 @@ The open-source PostgreSQL proxy with sharding and connection pooling - as its d
 - Capability: Consistency chosen per table
 - Mark: Partly
 - Note: per transaction, via PostgreSQL
-- Source: https://docs.pgdog.dev/features/sharding/2pc/
-  Quote: "Two-phase commit takes advantage of prepared transactions in Postgres to provide eventually consistent cross-shard writes."
+- Source: https://www.postgresql.org/docs/current/wal-async-commit.html
+  Quote: "The user can select the commit mode of each transaction, so that it is possible to have both synchronous and asynchronous commit transactions running concurrently."
 
 #### E8
 
@@ -911,8 +922,8 @@ The open-source PostgreSQL extension for distributed tables, self-hosted - as it
 
 - Project: Citus
 - Capability: Preventing data loss by 2PC guarantee
-- Mark: Partly
-- Note: 2PC across shards; each worker's copy by PostgreSQL streaming replication, asynchronous by default
+- Mark: No
+- Note: 2PC only across shards, which hold different rows: it keeps no copy; a worker's copy is PostgreSQL streaming replication, asynchronous by default
 - Source: https://www.citusdata.com/blog/2017/11/22/how-citus-executes-distributed-transactions/
   Quote: "the Citus coordinator initiates the 2PC protocol"
 - Source: https://docs.citusdata.com/en/stable/admin_guide/cluster_management.html
@@ -975,8 +986,8 @@ The open-source PostgreSQL extension for distributed tables, self-hosted - as it
 - Capability: Consistency chosen per table
 - Mark: Partly
 - Note: per transaction, via PostgreSQL
-- Source: https://www.citusdata.com/blog/2017/11/22/how-citus-executes-distributed-transactions/
-  Quote: "the Citus coordinator initiates the 2PC protocol"
+- Source: https://www.postgresql.org/docs/current/wal-async-commit.html
+  Quote: "The user can select the commit mode of each transaction, so that it is possible to have both synchronous and asynchronous commit transactions running concurrently."
 
 #### F8
 
@@ -1339,8 +1350,8 @@ numbered H, the project's letter and the capability (such as HB2).
 
 - Project: ElectricSQL
 - Capability: Nothing between the application and your database servers
-- Mark: Partly
-- Note: the Electric sync service, self-hosted or cloud
+- Mark: No
+- Note: the Electric sync service sits between, self-hosted or cloud
 - Source: https://electric.ax/docs/guides/deployment
   Quote: "You can deploy it anywhere you can run a container with a filesystem and exposed HTTP port."
 - Source: https://electric.ax/docs/guides/deployment
@@ -1388,8 +1399,8 @@ numbered H, the project's letter and the capability (such as HB2).
 
 - Project: PowerSync
 - Capability: Nothing between the application and your database servers
-- Mark: Partly
-- Note: the PowerSync Service, self-hosted or cloud
+- Mark: No
+- Note: the PowerSync Service sits between, self-hosted or cloud
 - Source: https://docs.powersync.com/self-hosting/getting-started
   Quote: "The PowerSync Service can be self-hosted using Docker."
 
@@ -1482,8 +1493,8 @@ numbered H, the project's letter and the capability (such as HB2).
 
 - Project: Debezium
 - Capability: Nothing between the application and your database servers
-- Mark: Partly
-- Note: Kafka Connect
+- Mark: No
+- Note: Kafka Connect and Kafka sit between
 - Source: https://debezium.io/documentation/reference/stable/connectors/mysql.html
   Quote: "Client applications read those Kafka topics."
 
@@ -1500,6 +1511,11 @@ numbered H, the project's letter and the capability (such as HB2).
   more tooling or setup, so the mark admits uncertainty. **Soon** - announced by its project and
   not built in yet: right when the project does not claim it as available. A "Partly" is not wrong because the
   capability exists in some form, nor because it is missing in some form.
+- "Partly" is part of the same mechanism the capability names, or that mechanism only with more
+  tooling or setup. A like goal reached by another mechanism is "No", not "Partly": replication
+  beside a 2PC, a failover to a standby, a restart, a product other than the project, a service of
+  its own between the application and the database. "What a capability covers" above says where
+  this applies; a statement is not wrong for keeping to it.
 - The note is a hint: do not count a statement wrong for what its note leaves out.
 - A "No" is judged by absence. Its source is the project's page for the closest feature, or its
   overview: the quoted sentence shows what the project does instead and does not have to state the

@@ -5,6 +5,8 @@ coverage table the second one links to.
     nightly/badge.py                    # results.yaml next to this file -> nightly/badge.svg, coverage.svg
     nightly/badge.py --out PATH         # the first image there, coverage.svg beside it (nightly.sh: REPO_DIR/paks/nightly/)
     nightly/badge.py --print            # print the badges and the shields.io URLs, fetch and write nothing
+    nightly/badge.py --scan FILE [--yui FILE] --out PATH   # a scan by hand (nightly/scan.sh): its scan.json,
+                                        # and coverage.sh yui's yui.yaml - the yui badges alone, in PATH's folder
 
 The badges are what dbinvent.com shows next to the release it announces, read through its
 own Worker from these two (owner, 2026-11-05: [nightly|<version>: <total> tests] [coverage|81%]):
@@ -12,6 +14,19 @@ own Worker from these two (owner, 2026-11-05: [nightly|<version>: <total> tests]
     https://apt.dbinvent.com/paks/nightly/badge.svg       nightly | 1.2.0: 5.6K tests
                                                           nightly | 1.2.0: 5.6K tests · 1 failed
     https://apt.dbinvent.com/paks/nightly/coverage.svg    coverage | 81%
+    https://apt.dbinvent.com/paks/nightly/scan.svg        web scan | 0 high · 2 medium
+    https://apt.dbinvent.com/paks/nightly/zap.svg         ZAP | 0 high · 2 medium · 68 rules
+    https://apt.dbinvent.com/paks/nightly/nuclei.svg      Nuclei | 0 high · 0 medium · 3,412 templates
+    https://apt.dbinvent.com/paks/nightly/yui-tests.svg   yui tests | 407 passed
+    https://apt.dbinvent.com/paks/nightly/yui-coverage.svg  yui coverage | 63%
+
+The third is the web scan of yui, the web UI (ZAP and Nuclei, nightly/coverage.sh yui): the
+newest run that scanned it (`scan:` in results.yaml), or a scan by hand (nightly/scan.sh).
+High is ZAP's high and Nuclei's critical and high together, medium both's medium. Green with
+none of either, yellow with a medium, red with a high. A report, as the scan is: it never
+stops a run or a publish. ZAP's and Nuclei's badges are each one's part of it, with the checks
+it ran (ZAP's rules, Nuclei's templates); yui's tests and coverage come from coverage.yaml's
+`yui` (coverage.sh yui), or yui.yaml by hand. The yui page of dbinvent.com shows these.
 
 The total is every suite's checks, the unit tests too, in thousands with one decimal (5,624
 is 5.6K). The coverage is ytserv's. Green says they all passed.
@@ -36,8 +51,8 @@ badge comes out the same, from the same promotion, and the coverage badge is new
 The nightly badge's message is the ytserv tested, the total and how it went. A promoted
 run passed every suite, so it is green; red is only for an entry that says
 published but failed, which nightly.sh never writes. A suite skipped for a missing
-outside service is named, unless an earlier run of the deb passed it: it tested nothing,
-and a green badge should not hide that. Coverage is ytserv's line coverage, unit and end-to-end tests together,
+outside service is not on the badge (a badge holds the version and the total, no more):
+it counts nothing, and results.yaml names it. Coverage is ytserv's line coverage, unit and end-to-end tests together,
 from coverage.yaml - the last measurement: the first night with no new code after a green
 run measures (nightly.sh), so the coverage badge is a day late at best.
 
@@ -59,6 +74,7 @@ Only the tail of results.yaml is read: the file only grows, and the newest
 promotion is the last `- run` entry with `published:` set - the last TAIL lines,
 then four times as many, until one is found or the whole file was read.
 """
+import json
 import os
 import sys
 import time
@@ -105,6 +121,75 @@ def newest_promoted(path: Path) -> dict:
         if len(lines) < n:
             raise ValueError(f"no run in {path} published its package")
         n *= 4
+
+
+def newest_scanned(path: Path) -> dict | None:
+    """The last run in results.yaml with a web scan's counts (`scan:`), None when none has."""
+    n = TAIL
+    while True:
+        lines = tail(path, n)
+        starts = [i for i, line in enumerate(lines) if line.startswith("- run")]
+        runs = yaml.safe_load("\n".join(lines[starts[0]:])) if starts else []
+        scanned = [r for r in runs if r.get("scan")]
+        if scanned:
+            return scanned[-1]["scan"]
+        if len(lines) < n:
+            return None
+        n *= 4
+
+
+def scan_badge(scan: dict) -> dict:
+    """[web scan | <high> high · <medium> medium] from a scan's counts (results.yaml or scan.json)."""
+    # a scanner that did not run: "not run" in results.yaml, ran false in scan.json - never zeros
+    ran = scan.get("ran") or {}
+    parts = {k: scan.get(k) if isinstance(scan.get(k), dict) and ran.get(k, True) else None for k in ("zap", "nuclei")}
+    if not any(parts.values()):
+        return {"label": "web scan", "message": "not run", "color": "lightgrey"}
+    z, n = parts["zap"] or {}, parts["nuclei"] or {}
+    high = int(z.get("high", 0)) + int(n.get("critical", 0)) + int(n.get("high", 0))
+    medium = int(z.get("medium", 0)) + int(n.get("medium", 0))
+    color = "red" if high else "yellow" if medium else "brightgreen"
+    missing = [name for k, name in (("zap", "ZAP"), ("nuclei", "Nuclei")) if not parts[k]]
+    tail = f" · {' and '.join(missing)} not run" if missing else ""
+    return {"label": "web scan", "message": f"{high} high · {medium} medium{tail}", "color": color}
+
+
+def tool_badge(label: str, counts, ran: bool, high: int, checks: int, what: str) -> dict:
+    """[ZAP | <high> high · <medium> medium · <n> rules]: one scanner's part of the scan."""
+    if not ran or not isinstance(counts, dict):
+        return {"label": label, "message": "not run", "color": "lightgrey"}
+    medium = int(counts.get("medium", 0))
+    color = "red" if high else "yellow" if medium else "brightgreen"
+    of = f" · {checks:,} {what}" if checks else ""
+    return {"label": label, "message": f"{high} high · {medium} medium{of}", "color": color}
+
+
+def scan_badges(scan: dict) -> list[tuple[str, dict]]:
+    """The web scan's badges: both scanners together, then each alone."""
+    ran, checks = scan.get("ran") or {}, scan.get("checks") or {}
+    z, n = scan.get("zap"), scan.get("nuclei")
+    zd, nd = (z if isinstance(z, dict) else {}), (n if isinstance(n, dict) else {})
+    return [("scan.svg", scan_badge(scan)),
+            ("zap.svg", tool_badge("ZAP", z, ran.get("zap", True), int(zd.get("high", 0)),
+                                   int(checks.get("zap", 0)), "rules")),
+            ("nuclei.svg", tool_badge("Nuclei", n, ran.get("nuclei", True),
+                                      int(nd.get("critical", 0)) + int(nd.get("high", 0)),
+                                      int(checks.get("nuclei", 0)), "templates"))]
+
+
+def yui_badges(yui) -> list[tuple[str, dict]]:
+    """yui's own: its unit tests, and its coverage (its unit tests and the web scan together)."""
+    if not isinstance(yui, dict):
+        return []
+    out = []
+    if "tests" in yui:
+        passed, failed = int(yui.get("tests", 0)), int(yui.get("failed", 0))
+        out.append(("yui-tests.svg", {"label": "yui tests",
+                                      "message": f"{passed:,} passed" + (f" · {failed:,} failed" if failed else ""),
+                                      "color": "red" if failed else "brightgreen"}))
+    if "percent" in yui:
+        out.append(("yui-coverage.svg", dict(coverage_badge(float(yui["percent"])), label="yui coverage")))
+    return out
 
 
 def deb_of(run: dict):
@@ -182,9 +267,8 @@ def badge(run: dict) -> dict:
     if run.get("result") == "pass":
         counts = deb_suites(RESULTS, run) if suites else {}
         total = (sum(counts.values()) if suites else passed + failed) + sum(pretest().values())
-        skipped = sum(1 for s in suites if s.get("result") == "skipped" and s.get("name") not in counts)
         color = "brightgreen"
-        message = f"{thousands(total)} tests" + (f" · {skipped} suite{'s' if skipped > 1 else ''} skipped" if skipped else "")
+        message = f"{thousands(total)} tests"
     else:
         color = "red"
         message = f"{thousands(passed + failed)} tests · {failed:,} failed" if suites else "build failed"
@@ -227,6 +311,15 @@ def coverage_table(data: dict) -> str:
         out.append(f"| {c.get('name')} | {int(c.get('lines', 0)):,} | {percent(c.get('percent', 0))}"
                    f" | {percent(c.get('unit', 0))} | {percent(c.get('e2e', 0))} |")
     out.append(f"| **All** | **{int(lines.get('total', 0)):,}** | **{percent(lines.get('percent', 0))}** | | |")
+    yui = data.get("yui")
+    if isinstance(yui, dict):
+        out += ["", "## yui, the web UI", "",
+                "Its own lines, run by its unit tests and by the web scan of it (ZAP and Nuclei) against an",
+                "instrumented yui ([coverage.sh](coverage.sh) yui).", "",
+                "| Lines | Covered | By unit tests | By the web scan | Unit tests |", "|--:|--:|--:|--:|--:|",
+                f"| {int(yui.get('lines', 0)):,} | {percent(yui.get('percent', 0))} | {percent(yui.get('unit', 0))}"
+                f" | {percent(yui.get('scan', 0))} | {int(yui.get('tests', 0)):,} passed"
+                + (f", {int(yui.get('failed', 0)):,} failed" if yui.get("failed") else "") + " |"]
     out += ["", "## By suite", "", "The share of all those lines each one ran alone. They overlap, so they do not add up.",
             "", "| Suite | Lines it ran |", "|---|--:|"]
     names = {"unit": "unit tests", "e2e": "all end-to-end suites together"}
@@ -271,6 +364,27 @@ def write(files: list[tuple[Path, bytes]]) -> None:
 
 def main() -> int:
     out = Path(sys.argv[sys.argv.index("--out") + 1]) if "--out" in sys.argv else BADGE
+    if "--scan" in sys.argv:
+        # a scan by hand: the yui badges alone, in --out's folder (scan.svg there) - else here, never
+        # over the nightly badge
+        out = Path(sys.argv[sys.argv.index("--out") + 1]) if "--out" in sys.argv else BADGE.with_name("scan.svg")
+        try:
+            images = [(out.with_name(name), b) for name, b in
+                      scan_badges(json.load(open(sys.argv[sys.argv.index("--scan") + 1])))]
+            if "--yui" in sys.argv:
+                yui = yaml.safe_load(open(sys.argv[sys.argv.index("--yui") + 1])) or {}
+                images += [(out.with_name(name), b) for name, b in yui_badges(yui.get("yui"))]
+            if "--print" in sys.argv:
+                for _, b in images:
+                    print(f"{b['label']} | {b['message']} ({b['color']})")
+                return 0
+            write([(path, render(b)) for path, b in images])
+        except (OSError, ValueError, IndexError, AttributeError, TypeError, yaml.YAMLError) as err:
+            print(f"badge: {err}", file=sys.stderr)
+            return 1
+        for path, b in images:
+            print(f"badge: {path} <- {b['label']} | {b['message']}")
+        return 0
     try:
         run = newest_promoted(RESULTS)
         images = [(out, badge(run))]
@@ -283,6 +397,13 @@ def main() -> int:
         images.append((out.with_name("coverage.svg"), coverage_badge(pct)))
     else:
         print(f"badge: no ytserv figure in {COVERAGE.name}: the coverage badge stays as it is", file=sys.stderr)
+    try:
+        scan = newest_scanned(RESULTS)
+    except (OSError, ValueError, yaml.YAMLError, AttributeError, IndexError, TypeError):
+        scan = None
+    if scan:
+        images += [(out.with_name(name), b) for name, b in scan_badges(scan)]
+    images += [(out.with_name(name), b) for name, b in yui_badges((data or {}).get("yui"))]
     table = None
     if data is not None:
         try:

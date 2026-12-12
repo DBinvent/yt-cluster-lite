@@ -1013,6 +1013,9 @@ cov_suite() { # <suite>: where it writes its counts - a fresh volume, or lxc's f
 	esac
 }
 cov_build() { bash "$HERE/coverage.sh" build "$DEB" "$LOGS/yt-cluster_${DEB_V}_amd64-pg18-coverage.deb"; }
+# [yui] the web UI's coverage, its unit tests and the web scan of it (ZAP and Nuclei) on its
+# instrumented image, on the docker host - a report: its result never fails the run (coverage.sh yui)
+cov_yui() { INFRA_APT="$INFRA_APT" bash "$HERE/coverage.sh" yui "$COV"; }
 s_unit_cov() { bash "$HERE/coverage.sh" unit; }
 cov_report() {
 	local s
@@ -1186,6 +1189,7 @@ release_carry() {
 }
 
 RESULT=pass; BUILD=pass; PUBLISHED_DEB=""; PUBLISHED_RPM=""; PUBLISHED_TGZ=""; PUBLISHED_IMAGE=""; NOTE=""; COVERAGE_PCT=""; COV_NOTE=""
+YUI_PCT=""; SCAN_JSON=""; SCAN_NOTE=""
 COV_TRY="$COVERAGE"
 if [ -n "$RERUN_STEPS" ]; then
 	# [rerun-steps] nothing built or tested again: the build's row carried with the suites', and
@@ -1237,6 +1241,8 @@ elif suite build build; then
 	# the lanes' skips are in their rows, not in this shell
 	[ -n "$B_PID$U_PID$G_PID" ] && SKIPPED="$(awk -F'\t' '$5 == "skipped" {printf "%s%s", (n++ ? " " : ""), $1}' "$ROWS")"
 	if [ "$COVERAGE" = 1 ]; then
+		# [yui] after the suites, before the report that takes its lines in: a report, never a failure
+		[ "$RESULT" = pass ] && { suite yui-coverage cov_yui || true; }
 		if [ "$RESULT" != pass ]; then
 			COV_NOTE="coverage not counted: a suite failed"
 		elif ! suite coverage cov_report; then
@@ -1250,6 +1256,15 @@ elif suite build build; then
 			# as a drop, 81 -> 74, when both had gone up
 			YTS_PCT="$(grep -oP 'name: "ytserv", lines: [0-9]+, percent: \K[0-9.]+' "$COVERAGE_FILE" | head -1)"
 			COV_NOTE="coverage ${COVERAGE_PCT}% of yt-cluster's lines${YTS_PCT:+, ytserv ${YTS_PCT}% (on the badge)} (nightly/$(basename "$COVERAGE_FILE"))"
+			YUI_PCT="$(grep -oP '^coverage_yui=\K.*' "$LOGS/yui-coverage.log" 2>/dev/null | tail -1)"
+			[ -n "$YUI_PCT" ] && COV_NOTE="$COV_NOTE; yui ${YUI_PCT}% (its unit tests and the web scan)"
+		fi
+		# [yui] the web scan's counts, measured or not (a report)
+		if [ -s "$COV/yui/scan/scan.json" ]; then
+			SCAN_JSON="$COV/yui/scan/scan.json"
+			SCAN_NOTE="yui: $(grep -oP '^summary_yui=\K.*' "$LOGS/yui-coverage.log" | tail -1)"
+		elif [ -s "$LOGS/yui-coverage.log" ]; then
+			SCAN_NOTE="web scan of yui: not run (yui-coverage.log)"
 		fi
 	fi
 else
@@ -1582,6 +1597,7 @@ fi
 # published, and an edge's copy not dropped after it (purge_late)
 [ -s "$LOGS/purge.late" ] && NOTE="${NOTE:+$NOTE; }the edge not purged after the publish - $(tail -1 "$LOGS/purge.late") (publish.log)"
 [ -n "$COV_NOTE" ] && NOTE="${NOTE:+$NOTE; }$COV_NOTE"
+[ -n "$SCAN_NOTE" ] && NOTE="${NOTE:+$NOTE; }$SCAN_NOTE"
 # no host names here: results.yaml is committed (the reason is in the suite's log)
 [ -n "$SKIPPED" ] && NOTE="${NOTE:+$NOTE; }skipped: $SKIPPED (its outside service did not answer)"
 [ -n "$RERUN_FROM" ] && NOTE="rerun of $RERUN_FROM's failed $([ -n "$RERUN_STEPS" ] && echo "steps ($RERUN_STEPS), the build and the suites" || echo "suites ($NIGHTLY_SUITES), the others") carried from it${NOTE:+; $NOTE}"
@@ -1591,7 +1607,7 @@ END="$(now)"
 # [flags-ab] topology 29b_flags_ab's one-line measurement of the flags that are off by
 # default (peer_stream, one_pc): informational, it never fails the run
 AB_LINE="$(grep -h '^  AB: ' "$LOGS"/topology-[1-9].log "$LOGS/topology.log" 2>/dev/null | tail -1 | sed 's/^  AB: //' || true)"
-export START END TRIGGER CHANGED DEB_V YTS_V BUMPED RESULT BUILD NOTE PUBLISHED_DEB PUBLISHED_RPM PUBLISHED_TGZ PUBLISHED_IMAGE RUN_ID ROWS RESULTS COVERAGE_PCT AB_LINE
+export START END TRIGGER CHANGED DEB_V YTS_V BUMPED RESULT BUILD NOTE PUBLISHED_DEB PUBLISHED_RPM PUBLISHED_TGZ PUBLISHED_IMAGE RUN_ID ROWS RESULTS COVERAGE_PCT AB_LINE YUI_PCT SCAN_JSON
 export DURATION=$(( $(secs) - T0 ))
 export REVS="$(for r in $WATCH; do echo "$r=${REV[$r]}"; done)"
 python3 - <<'EOF'
@@ -1605,7 +1621,7 @@ for line in open(e["ROWS"]):
     rows.append((n, int(p), int(f), int(s), r))
     if frm and frm[0]:
         carried[n] = frm[0]  # [rerun] counted in that run, not this one
-STEPS = ("build", "coverage-build", "coverage", "release", "security-gate", "publish")
+STEPS = ("build", "coverage-build", "coverage", "yui-coverage", "release", "security-gate", "publish")
 suites = [r for r in rows if r[0] not in STEPS]
 steps = [r for r in rows if r[0] in STEPS]
 out = []
@@ -1635,6 +1651,18 @@ out.append(f"  totals: {{passed: {sum(r[1] for r in suites)}, failed: {sum(r[2] 
 out.append(f"  result: {e['RESULT']}")
 if e.get("COVERAGE_PCT"):
     out.append(f"  coverage: {e['COVERAGE_PCT']}")
+# [yui] the web UI's coverage and the web scan's counts by severity (coverage.sh yui)
+if e.get("YUI_PCT"):
+    out.append(f"  coverage_yui: {e['YUI_PCT']}")
+if e.get("SCAN_JSON") and os.path.exists(e["SCAN_JSON"]):
+    sc = json.load(open(e["SCAN_JSON"]))
+    z, n = sc.get("zap", {}), sc.get("nuclei", {})
+    ran = sc.get("ran") or {"zap": True, "nuclei": True}
+    zs = ("{high: %d, medium: %d, low: %d}" % (z.get("high", 0), z.get("medium", 0), z.get("low", 0))) if ran.get("zap") else q("not run")
+    ns = ("{critical: %d, high: %d, medium: %d, low: %d}" % (n.get("critical", 0), n.get("high", 0), n.get("medium", 0),
+                                                           n.get("low", 0))) if ran.get("nuclei") else q("not run")
+    ck = sc.get("checks") or {}
+    out.append(f"  scan: {{zap: {zs}, nuclei: {ns}, checks: {{zap: {int(ck.get('zap', 0))}, nuclei: {int(ck.get('nuclei', 0))}}}}}")
 pub = {k: v for k, v in (("deb", e["PUBLISHED_DEB"]), ("rpm", e["PUBLISHED_RPM"]), ("tgz", e.get("PUBLISHED_TGZ")),
                          ("image", e.get("PUBLISHED_IMAGE"))) if v}
 out.append("  published: " + ("{" + ", ".join(f"{k}: {q(v)}" for k, v in pub.items()) + "}" if pub else "null"))
@@ -1677,6 +1705,18 @@ if [ -n "$PUBLISHED_DEB" ]; then
 		say "   safety badge renewed"
 	else
 		say "   safety badge not written: the previous one stays"
+	fi
+fi
+# [scan] the web scan's report beside its badges, paks/nightly/scan/ (report.html, ZAP's zap.html,
+# scan.json): this run's, when it scanned yui - the yui page's ZAP and Nuclei badges link to it
+if [ -n "$SCAN_JSON" ] && [ -s "$SCAN_JSON" ]; then
+	if (d="$(dirname "$SCAN_JSON")"; dst="$REPO_DIR/paks/nightly/scan"; mkdir -p "$dst" || exit 1
+		for f in report.html zap.html scan.json; do
+			if [ -f "$d/$f" ]; then install -m 644 "$d/$f" "$dst/$f" || exit 1; fi
+		done); then
+		say "   scan report renewed"
+	else
+		say "   scan report not written: the previous one stays"
 	fi
 fi
 # a run never pushes work in progress along with its history: not on main, or
@@ -1723,6 +1763,6 @@ if [ -x "$PUBLISH_SH" ]; then
 else
 	say "   publish.sh yt not checked: no $PUBLISH_SH"
 fi
-say "== nightly $RESULT: $(awk -F'\t' '$1!="build"&&$1!="coverage-build"&&$1!="coverage"&&$1!="release"&&$1!="security-gate"&&$1!="publish"{p+=$2;f+=$3} END{print p+0" passed, "f+0" failed"}' "$ROWS"), $(( ($(secs) - T0) / 60 )) min${PUBLISHED_DEB:+, published $PUBLISHED_DEB}${NOTE:+ - $NOTE}"
+say "== nightly $RESULT: $(awk -F'\t' '$1!="build"&&$1!="coverage-build"&&$1!="coverage"&&$1!="yui-coverage"&&$1!="release"&&$1!="security-gate"&&$1!="publish"{p+=$2;f+=$3} END{print p+0" passed, "f+0" failed"}' "$ROWS"), $(( ($(secs) - T0) / 60 )) min${PUBLISHED_DEB:+, published $PUBLISHED_DEB}${NOTE:+ - $NOTE}"
 say "   logs: $LOGS"
 [ "$RESULT" = pass ]

@@ -78,12 +78,27 @@ logged_since() { # logged_since <unix-ts> <fixed string> -> lines of it every no
 	echo "$total"
 }
 same_everywhere() { # same_everywhere <label> <table> <digest-sql> <min rows>
-	local n
-	wait_converged 90 "$3" || true
+	local n f0
+	wait_converged 90 "$3" || echo "     $1: the nodes did not converge in 90 s"
 	for n in "${NODES[@]}"; do
 		[ "$n" = "$REF" ] && continue
+		f0="$fail"
 		check_same "$1 $n is identical to $REF" "$REF" "$n" "$3" "$4" "$2"
+		[ "$fail" = "$f0" ] || differs "$1" "$2" "$3" "$n"
 	done
+}
+# [nightly] differs <label> <table> <digest-sql> <node>: what a node that is not identical to REF
+# holds, and whether time mends it (T2's n6 once, the nightly of 2026-12-11) - told, the check stays failed
+differs() {
+	local t
+	echo "     $1 $4: $(qt "$REF" "select count(*) from $2") row(s) on $REF, $(qt "$4" "select count(*) from $2") on $4; rows not on both (< $REF, > $4):"
+	diff <(qt "$REF" "select r::text from $2 r order by 1") <(qt "$4" "select r::text from $2 r order by 1") \
+		| grep '^[<>]' | head -10 | sed 's/^/       /' || true   # set -e, pipefail: diff exits 1 on a difference
+	for t in $(seq 5 5 60); do
+		sleep 5
+		[ "$(qt "$REF" "$3")" = "$(qt "$4" "$3")" ] && { echo "     $1 $4: identical to $REF $t s after the check: late, not lost"; return 0; }
+	done
+	echo "     $1 $4: still not identical to $REF 60 s after the check"
 }
 lines() { if [ -f "$1" ]; then wc -l < "$1" | tr -d ' '; else echo 0; fi; }
 other_refusals() { # other_refusals <err file> <state...> -> refusals of any other SQLSTATE

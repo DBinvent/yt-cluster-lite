@@ -769,6 +769,19 @@ for n in "${NODES[@]}"; do
 		sleep 1
 	done
 	check "7b: $APP2.cx2_t's write from $W is on $n" "1" "$got"
+	if [ "$got" != "1" ]; then
+		# [nightly] xdb3 missed it three times (2026-11-23, 11-29, 12-11): late or lost, and what it
+		# held of the database - told, the check above stays as it is
+		late=""
+		for t in $(seq 5 5 120); do
+			sleep 5
+			[ "$(q "$n" "select count(*) from cx2_t where id = 1" "$APP2")" = "1" ] && { late="$t"; break; }
+		done
+		if [ -n "$late" ]; then echo "     7b: on $n $late s after the check: late, not lost"
+		else echo "     7b: not on $n 120 s after the check either: lost"; fi
+		echo "     7b: $n's $APP2: $(u_line "$n" "$APP2")"
+		echo "     7b: $n's $APP2.cx2_t rows: $(q "$n" "select coalesce(string_agg(id||':'||v, ','), 'none') from cx2_t" "$APP2")"
+	fi
 done
 
 # skipped by the list, written locally on every node's unsynced catalog: let go

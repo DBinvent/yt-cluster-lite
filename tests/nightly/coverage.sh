@@ -6,6 +6,15 @@
 #   nightly/coverage.sh build <deb> <out.deb>   # instrumented ytserv, ytserv-all + ytctl, and <deb> carrying them
 #   nightly/coverage.sh unit                    # the workspace's cargo tests, instrumented
 #   nightly/coverage.sh report <dir> <yaml>     # <dir>/e2e/<suite>/*.profraw + the unit profiles
+#   nightly/coverage.sh yui <dir>               # yui's: its unit tests + a web scan of it, into <dir>/yui
+#
+# yui: the web UI's lines (its checkout: YUI_SRC), the unit tests (cargo llvm-cov --bins) and
+#   what a web scan reaches: its Dockerfile's coverage target - yui instrumented - built on
+#   DOCKER_HOST and started there with a PostgreSQL, scanned by ZAP and Nuclei (infra_apt's
+#   scripts/scan-web.sh: INFRA_APT), stopped (SIGTERM: each yui process writes its counts) and
+#   its counts read in the image itself. Written: <dir>/yui/unit.lcov, e2e.lcov, scan/ (the
+#   scanners' reports, scan.json their counts by severity) and yui.yaml, which report appends to
+#   <yaml>. The scan is a report: its findings never fail this, nor the run.
 #
 # build: ytserv, ytserv-all (the test clusters run it) and ytctl, release profile,
 #   yt-pgxt's own crates compiled with
@@ -198,12 +207,146 @@ EOF
 	local rc=$?
 	# the raw profiles - 0.6 MB a process, 340 MB a run - are in the .profdata now
 	[ "$rc" -eq 0 ] && find "$dir/e2e" -name '*.profraw' -delete
+	# [yui] its lines, when this run measured them (coverage.sh yui)
+	[ "$rc" -eq 0 ] && [ -s "$dir/yui/yui.yaml" ] && cat "$dir/yui/yui.yaml" >> "$yaml"
 	return $rc
+}
+
+# [yui] the web UI's coverage and the web scan of it (the header says how)
+YUI_RUN=""
+yui_clean() {
+	[ -n "$YUI_RUN" ] || return 0
+	docker rm -f "$YUI_RUN" "$YUI_RUN-pg" >/dev/null 2>&1
+	docker network rm "$YUI_RUN" >/dev/null 2>&1
+	docker volume rm -f "$YUI_RUN-cov" "$YUI_RUN-var" >/dev/null 2>&1
+	return 0
+}
+yui() {
+	local out="${1:?usage: coverage.sh yui <dir>}/yui" root src infra tag="yt-cov/yui:latest" up="" i
+	root="$(cd "$TESTS/../.." && pwd)"
+	src="${YUI_SRC:-$root/ytcluster_ui}"
+	infra="${INFRA_APT:-$root/infra_apt}"
+	[ -f "$src/Dockerfile" ] || die "no yui checkout at $src (YUI_SRC)"
+	[ -x "$infra/scripts/scan-web.sh" ] || die "no scan step at $infra/scripts/scan-web.sh (INFRA_APT)"
+	case "${DOCKER_HOST:-}" in ssh://*|tcp://*) ;; *) die "DOCKER_HOST names no docker host (ssh:// or tcp://)" ;; esac
+	rm -rf "$out"; mkdir -p "$out/scan"
+	# 1. the unit tests, in its checkout (its own target/llvm-cov-target)
+	if (cd "$src" && cargo llvm-cov clean && cargo llvm-cov --bins --no-fail-fast --lcov --output-path "$out/unit.lcov" \
+		--ignore-filename-regex "$IGNORE") >"$out/unit.log" 2>&1; then
+		echo "  OK    yui: unit tests measured"
+	else
+		echo "  WARN  yui: unit tests not all measured ($out/unit.log)"
+	fi
+	# its test cases: every "test result:" line of the run, passed and failed summed
+	read -r yui_passed yui_failed < <(grep -oP '^test result: \w+\. \K\d+ passed; \d+ failed' "$out/unit.log" \
+		| awk '{p += $1; f += $3} END {print p + 0, f + 0}')
+	echo "  OK    yui: $yui_passed unit tests passed, $yui_failed failed"
+	echo "tests_yui=$yui_passed/$yui_failed"
+	# 2. the instrumented image, on the docker host
+	docker buildx build --pull --target coverage -t "$tag" "$src" >"$out/build.log" 2>&1 \
+		|| die "yui's coverage image did not build ($out/build.log)"
+	echo "  OK    yui: coverage image built"
+	# 3. started with a PostgreSQL in a network of its own, as its image's smoke check does
+	YUI_RUN="yui-cov-$$"; trap yui_clean EXIT
+	docker network create "$YUI_RUN" >/dev/null || die "no docker network"
+	docker run -d --name "$YUI_RUN-pg" --network "$YUI_RUN" --network-alias pg -e POSTGRES_PASSWORD=postgres \
+		"${PG_IMAGE:-postgres:16}" >/dev/null || die "no PostgreSQL"
+	for i in $(seq 60); do docker exec "$YUI_RUN-pg" pg_isready -q -h 127.0.0.1 -U postgres && break; sleep 1; done
+	docker run -d --name "$YUI_RUN" --network "$YUI_RUN" --network-alias yui -v "$YUI_RUN-cov:/cov" \
+		-v "$YUI_RUN-var:/var/yt-cluster" -e YUI_DB=postgresql://postgres:postgres@pg:5432/postgres "$tag" >/dev/null \
+		|| die "yui did not start"
+	for i in $(seq 90); do
+		docker exec "$YUI_RUN" curl -fsk -o /dev/null https://127.0.0.1:8083/health 2>/dev/null && { up=1; break; }
+		[ "$(docker inspect -f '{{.State.Running}}' "$YUI_RUN" 2>/dev/null)" = true ] || break
+		sleep 1
+	done
+	[ -n "$up" ] || { docker logs "$YUI_RUN" 2>&1 | tail -20; die "yui did not answer at /health"; }
+	echo "  OK    yui: up"
+	# 4. the scan: a report - a finding fails nothing
+	SCAN_NAME=yui "$infra/scripts/scan-web.sh" "https://yui:8083/" "$YUI_RUN" "$out/scan" || echo "  WARN  yui: the scan did not run in full"
+	# the line a message carries (nightly.sh's note, scan.sh): the test cases in all - its unit tests,
+	# ZAP's rules, Nuclei's templates - then the scan's counts; a scanner that did not run says so
+	OUT="$out/scan" PASSED="$yui_passed" FAILED="$yui_failed" python3 - <<'EOF'
+import json, os
+e = os.environ
+p, f = int(e["PASSED"] or 0), int(e["FAILED"] or 0)
+try:
+    s = json.load(open(f"{e['OUT']}/scan.json"))
+except (OSError, ValueError):
+    s = {}
+ran, checks = s.get("ran") or {}, s.get("checks") or {}
+z, n = s.get("zap") or {}, s.get("nuclei") or {}
+def part(name, k, c, what, high):
+    if not ran.get(k):
+        return f"{name} not run"
+    of = f" of {checks[k]:,} {what}" if checks.get(k) else ""
+    return f"{name} {high}/{c.get('medium', 0)}/{c.get('low', 0)}{of}"
+total = p + f + sum(int(checks.get(k, 0)) for k in ("zap", "nuclei") if ran.get(k))
+print(f"summary_yui={total:,} test cases: {p:,} unit tests passed, {f} failed; web scan high/medium/low: "
+      + part("ZAP", "zap", z, "rules", z.get("high", 0)) + ", "
+      + part("Nuclei", "nuclei", n, "templates", n.get("critical", 0) + n.get("high", 0)))
+EOF
+	# 5. stopped: SIGTERM ends yui cleanly, and so it writes its counts
+	docker stop -t 30 "$YUI_RUN" >/dev/null
+	# 6. its counts read by the image's own LLVM tools, the lines as lcov on stdout
+	if docker run --rm -v "$YUI_RUN-cov:/cov" --entrypoint sh "$tag" -c \
+		'ls /cov/*.profraw >/dev/null 2>&1 && llvm-profdata merge -sparse /cov/*.profraw -o /root/yui.profdata && llvm-cov export -format=lcov -instr-profile /root/yui.profdata -ignore-filename-regex="/\.cargo/|/rustc/|/target/" /usr/local/bin/yui' \
+		>"$out/e2e.lcov" 2>"$out/e2e.log" && [ -s "$out/e2e.lcov" ]; then
+		echo "  OK    yui: the scan's counts read"
+	else
+		echo "  WARN  yui: no counts from the scan ($out/e2e.log)"; rm -f "$out/e2e.lcov"
+	fi
+	yui_clean; YUI_RUN=""
+	# 7. the lines: the unit tests (a debug build) and the scan's (a release one) merged as lines
+	SRC="$(realpath "$src")" OUT="$out" PASSED="$yui_passed" FAILED="$yui_failed" python3 - <<'EOF'
+import os
+e = os.environ
+roots = (e["SRC"].rstrip("/") + "/", "/src/")   # its checkout here, its sources in the image
+
+def read(path):
+    """lcov -> {repo-relative file: {line: hits}}, yui's own sources only"""
+    out, cur = {}, None
+    if not os.path.exists(path):
+        return out
+    for line in open(path, errors="replace"):
+        if line.startswith("SF:"):
+            f = line[3:].strip()
+            f = os.path.realpath(f) if os.path.exists(f) else f   # a checkout reached through a link
+            rel = next((f[len(r):] for r in roots if f.startswith(r)), None)
+            cur = out.setdefault(rel, {}) if rel and rel.startswith("src/") else None
+        elif line.startswith("DA:") and cur is not None:
+            n, h = line[3:].split(",")[:2]
+            cur[int(n)] = cur.get(int(n), 0) + int(h)
+    return out
+
+unit, scan = read(f"{e['OUT']}/unit.lcov"), read(f"{e['OUT']}/e2e.lcov")
+if not unit and not scan:
+    raise SystemExit("  FAIL  yui coverage: nothing measured - no unit profile, no scan profile")
+lines = {}
+for src in (unit, scan):
+    for f, ls in src.items():
+        lines.setdefault(f, set()).update(ls)
+def hit(src, f):
+    return {n for n, h in src.get(f, {}).items() if h > 0}
+n = sum(len(v) for v in lines.values())
+def pct(c): return round(100.0 * c / n, 1) if n else 0.0
+total = pct(sum(len(hit(unit, f) | hit(scan, f)) for f in lines))
+by_unit = pct(sum(len(hit(unit, f)) for f in lines))
+by_scan = pct(sum(len(hit(scan, f)) for f in lines))
+covered = sum(len(hit(unit, f) | hit(scan, f)) for f in lines)
+with open(f"{e['OUT']}/yui.yaml", "w") as fh:
+    fh.write("# yui, the web UI: its own lines its unit tests and the web scan of it ran (coverage.sh yui)\n"
+             f"yui: {{lines: {n}, covered: {covered}, percent: {total}, unit: {by_unit}, scan: {by_scan},"
+             f" tests: {int(e['PASSED'] or 0)}, failed: {int(e['FAILED'] or 0)}}}\n")
+print(f"  OK    yui coverage {total}% of {n} lines (unit {by_unit}%, scan {by_scan}%)")
+print(f"coverage_yui={total}")
+EOF
 }
 
 case "${1:-}" in
 	build) shift; build "$@" ;;
 	unit) unit ;;
 	report) shift; report "$@" ;;
+	yui) shift; yui "$@" ;;
 	*) sed -n '2,/^set -uo/{/^set -uo/d;s/^# \{0,1\}//;p}' "$0"; exit 2 ;;
 esac

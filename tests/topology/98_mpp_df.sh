@@ -100,25 +100,37 @@ e = BallistaExecutor(); e.start()
 sys.stderr.write("executor started\n"); sys.stderr.flush()
 s.wait_for_termination()' | base64 -w0)"
 
-df_up() { # df_up - (re)start the daemon on every node and report how many answer
-	local n up=0 down="" live
-	for n in "${NODES[@]}"; do
-		rh "docker exec $n sh -c 'echo $DFD_PY | base64 -d > /tmp/dfd.py; \
-		    python3 -c \"import socket; socket.create_connection((\\\"127.0.0.1\\\",$DF_PORT),2)\" 2>/dev/null \
-		    || { rm -f /tmp/dfd.log; nohup python3 /tmp/dfd.py > /tmp/dfd.log 2>&1 & } ; sleep 1'" \
-			>/dev/null 2>&1 || true
+df_start() { # df_start <node> - start the daemon there unless its port answers
+	rh "docker exec $1 sh -c 'echo $DFD_PY | base64 -d > /tmp/dfd.py; \
+	    python3 -c \"import socket; socket.create_connection((\\\"127.0.0.1\\\",$DF_PORT),2)\" 2>/dev/null \
+	    || { rm -f /tmp/dfd.log; nohup python3 /tmp/dfd.py > /tmp/dfd.log 2>&1 & } ; sleep 1'" \
+		>/dev/null 2>&1 || true
+}
+df_live() { # df_live <node> <tries> - its port answers within <tries> x 3 s
+	local live="" i
+	for i in $(seq 1 "$2"); do
+		live="$( { rh "docker exec $1 sh -c 'python3 -c \"import socket; socket.create_connection((\\\"127.0.0.1\\\",$DF_PORT),2); print(1)\" 2>/dev/null || true'" 2>/dev/null || true; } | tr -d ' \n')"
+		[ "${live:-0}" = "1" ] && return 0
+		sleep 3
 	done
+	return 1
+}
+df_running() { # df_running <node> - its daemon's process is there, still starting or serving
+	[ "$( { rh "docker exec $1 sh -c 'grep -lsq \"[d]fd.py\" /proc/[0-9]*/cmdline && echo 1 || true'" 2>/dev/null || true; } | tr -d ' \n')" = "1" ]
+}
+df_up() { # df_up - (re)start the daemon on every node: DF_UP how many answer, DF_DOWN the others
+	local n
+	DF_UP=0; DF_DOWN=""
+	for n in "${NODES[@]}"; do df_start "$n"; done
+	# [nightly] one node of seven answered in none of 36 s once (the nightly of 2026-12-11): a slow
+	# start gets a minute more, a daemon gone is started again first
 	for n in "${NODES[@]}"; do
-		live=""
-		for _ in $(seq 1 12); do
-			live="$( { rh "docker exec $n sh -c 'python3 -c \"import socket; socket.create_connection((\\\"127.0.0.1\\\",$DF_PORT),2); print(1)\" 2>/dev/null || true'" 2>/dev/null || true; } | tr -d ' \n')"
-			[ "${live:-0}" = "1" ] && break
-			sleep 3
-		done
-		if [ "${live:-0}" = "1" ]; then up=$((up + 1)); else down="$down $n"; fi
+		if df_live "$n" 12 || { df_running "$n" || df_start "$n"; df_live "$n" 20; }; then
+			DF_UP=$((DF_UP + 1))
+		else
+			DF_DOWN="$DF_DOWN $n"
+		fi
 	done
-	DF_DOWN="$down"
-	echo "$up"
 }
 
 # ── 3. point the cluster at it ─────────────────────────────────────────────
@@ -196,11 +208,17 @@ sleep 10
 
 # ── 4. the scheduler, now that the containers have stopped moving ──────────
 echo "  starting a Ballista scheduler + executor on ${#NODES[@]} nodes..."
-DF_DOWN=""
-dfup="$(df_up)"
-[ "$dfup" = "${#NODES[@]}" ] \
-	&& ok "a Ballista scheduler is listening on :$DF_PORT on all ${#NODES[@]} nodes" \
-	|| bad "no scheduler on:$DF_DOWN ($dfup of ${#NODES[@]})"
+# not in $( ): DF_DOWN is set in this shell, for the message
+df_up
+if [ "$DF_UP" = "${#NODES[@]}" ]; then
+	ok "a Ballista scheduler is listening on :$DF_PORT on all ${#NODES[@]} nodes"
+else
+	bad "no scheduler on:$DF_DOWN ($DF_UP of ${#NODES[@]})"
+	for n in $DF_DOWN; do
+		echo "     $n /tmp/dfd.log:"
+		rh "docker exec $n tail -5 /tmp/dfd.log" 2>/dev/null | sed 's/^/       /' || true
+	done
+fi
 
 # DataFusion answers, out of band - the equivalent of 94's "ClickHouse answers
 # SELECT 1". If this fails nothing downstream is about ytserv.
