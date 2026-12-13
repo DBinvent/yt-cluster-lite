@@ -220,6 +220,8 @@ until_ge 30 1 sum "select count(*) from sh_seen where body->>'kind'='backlog' an
 until_ge 30 1 sum "select count(*) from sh_seen where body->>'kind'='backlog' and body->>'state'='under'" \
 	&& ok "D4 ...and one 'under' once it drained" || { bad "D4 no backlog 'under' notice"; diag; }
 over="$(sum "select count(*) from sh_seen where body->>'kind'='backlog' and body->>'state'='over'")"
+# each node that went over says 'under' once its own backlog drained: the first is not the last
+until_ge 30 "${over:-1}" sum "select count(*) from sh_seen where body->>'kind'='backlog' and body->>'state'='under'" || true
 under="$(sum "select count(*) from sh_seen where body->>'kind'='backlog' and body->>'state'='under'")"
 check "D4 as many 'under' as 'over' notices - one each per node that went over" "$over" "$under"
 

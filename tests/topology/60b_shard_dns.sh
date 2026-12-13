@@ -150,31 +150,39 @@ check "R3 the refused row is not on top" "0" "$(q n1 "select count(*) from wz_t 
 check "R3 what top writes reaches east" "from-top" "$(q n3 "select v from wz_t where id=2")"
 
 # P - ytproxy sends the write to its shard itself (ytproxy design.md "A client sent to its
-# shard"). Built here (as the labac suite builds it, so the two share the binary), placed into
-# n3 as 93_etcd.sh places its tool - not into the image. The nodes' PostgreSQL listens on its
-# socket only: a relay on each node takes the proxy's connections to it (peer, as postgres).
-YTPROXY_ROOT="${YTPROXY:-$(cd "$TESTS_ROOT/../.." && pwd)/ytproxy}"
-YTPROXY_BIN="$YTPROXY_ROOT/target/release/ytproxy"
+# shard"). The deb's ytproxy, the build under test, is in every node already. Only on a node
+# without it (an older deb): built here from YTPROXY's checkout (as the labac suite builds it),
+# placed into n3 as 93_etcd.sh places its tool. The nodes' PostgreSQL listens on its socket
+# only: a relay on each node takes the proxy's connections to it (peer, as postgres).
 PX=n3; PX_PW=px-shard-pw; RELAY_PORT=6543
-if [ -f "$YTPROXY_ROOT/Cargo.toml" ]; then
-	echo "  building ytproxy in $YTPROXY_ROOT ..."
-	( cd "$YTPROXY_ROOT" && cargo build --release --features labac 2>&1 | tail -1 )
-fi
-if [ ! -x "$YTPROXY_BIN" ]; then
-	bad "P no ytproxy binary at $YTPROXY_BIN - set YTPROXY to its checkout"
-	summary
-fi
+DEB_PXBIN=/usr/local/bin/yt-cluster/ytproxy
 to_file() { # to_file <node> <path> - stdin into a file in the node
 	if [ "$YX_HOST" = "local" ]; then docker exec -i "$1" sh -c "cat > $2"
 	else "${YX_SSH[@]}" "$YX_HOST" "docker exec -i $1 sh -c 'cat > $2'"; fi
 }
-STAGE=/tmp/ytproxy-stage
-if [ "$YX_HOST" = "local" ]; then
-	cp "$YTPROXY_BIN" "$STAGE"
+if rh "docker exec $PX test -x $DEB_PXBIN"; then
+	PXBIN=$DEB_PXBIN
+	echo "  ytproxy: the deb's, $DEB_PXBIN in $PX"
 else
-	scp -q "$YTPROXY_BIN" "$YX_HOST:$STAGE" || { bad "P could not stage ytproxy on $YX_HOST"; summary; }
+	YTPROXY_ROOT="${YTPROXY:-$(cd "$TESTS_ROOT/../.." && pwd)/ytproxy}"
+	YTPROXY_BIN="$YTPROXY_ROOT/target/release/ytproxy"
+	if [ -f "$YTPROXY_ROOT/Cargo.toml" ]; then
+		echo "  no ytproxy in the deb: building it in $YTPROXY_ROOT ..."
+		( cd "$YTPROXY_ROOT" && cargo build --release --features labac 2>&1 | tail -1 )
+	fi
+	if [ ! -x "$YTPROXY_BIN" ]; then
+		bad "P no ytproxy: none in the deb ($DEB_PXBIN in $PX), none built at $YTPROXY_BIN - set YTPROXY to its checkout"
+		summary
+	fi
+	STAGE=/tmp/ytproxy-stage
+	if [ "$YX_HOST" = "local" ]; then
+		cp "$YTPROXY_BIN" "$STAGE"
+	else
+		scp -q "$YTPROXY_BIN" "$YX_HOST:$STAGE" || { bad "P could not stage ytproxy on $YX_HOST"; summary; }
+	fi
+	rh "docker cp $STAGE $PX:/usr/local/bin/ytproxy" >/dev/null 2>&1 || bad "P ytproxy placed into $PX"
+	PXBIN=/usr/local/bin/ytproxy
 fi
-rh "docker cp $STAGE $PX:/usr/local/bin/ytproxy" >/dev/null 2>&1 || bad "P ytproxy placed into $PX"
 RELAY_PY='
 import asyncio, os, sys
 async def pipe(r, w):
@@ -212,7 +220,7 @@ for n in "${NODES[@]}"; do
 	rh "docker exec -d -u postgres $n python3 /tmp/ytp-relay.py $RELAY_PORT"
 	roster="$roster${roster:+, }\"$n:$RELAY_PORT\""
 done
-verifier="$("$YTPROXY_BIN" --hash "$PX_PW")"
+verifier="$(rh "docker exec $PX $PXBIN --hash $PX_PW")"
 cat <<TOML | to_file "$PX" /tmp/ytp.toml
 listen = "127.0.0.1:6433"
 admin_listen = "127.0.0.1:6434"
@@ -231,7 +239,7 @@ password = "peer"
 [local_check]
 conninfo = "host=/var/run/postgresql user=postgres dbname=$YX_DB"
 TOML
-rh "docker exec -d -u postgres $PX sh -c 'echo \$\$ > /tmp/ytp.pid; exec /usr/local/bin/ytproxy --config /tmp/ytp.toml > /tmp/ytp.log 2>&1'"
+rh "docker exec -d -u postgres $PX sh -c 'echo \$\$ > /tmp/ytp.pid; exec $PXBIN --config /tmp/ytp.toml > /tmp/ytp.log 2>&1'"
 # psql through the proxy, its errors in the output (VERBOSITY verbose: "ERROR:  25006: ...")
 pq() { # pq <sql>
 	local cmd="docker exec -i -u postgres -e PGPASSWORD=$PX_PW $PX psql -h 127.0.0.1 -p 6433 -U postgres -d $YX_DB -tAq"

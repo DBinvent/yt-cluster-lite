@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:4f95102b-0da3-4ed3-a3ea-35fe2625fd6a",
+  "serialNumber": "urn:uuid:50802a79-0fe2-4b1e-8713-4972067d1240",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-12T21:18:04+00:00",
+    "timestamp": "2026-12-13T13:53:31+00:00",
     "tools": {
       "components": [
         {
@@ -20,7 +20,7 @@
       ]
     },
     "component": {
-      "bom-ref": "86ebc90c-5db8-4cd3-9fed-a13a350d1121",
+      "bom-ref": "b88502d3-7864-41cd-a9f6-c6bab391c2e4",
       "type": "application",
       "name": "/src",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "86672be3-d0af-497b-89f9-573697ac06b8",
+      "bom-ref": "366e54c3-6913-4863-bf17-147171872fd9",
       "type": "application",
       "name": "Cargo.lock",
       "properties": [
@@ -388,6 +388,278 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/arrayvec@0.7.9",
+      "type": "library",
+      "name": "arrayvec",
+      "version": "0.7.9",
+      "purl": "pkg:cargo/arrayvec@0.7.9",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrayvec@0.7.9"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-arith@60.2.0",
+      "type": "library",
+      "name": "arrow-arith",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-arith@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-arith@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-array@60.2.0",
+      "type": "library",
+      "name": "arrow-array",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-array@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-array@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-buffer@60.2.0",
+      "type": "library",
+      "name": "arrow-buffer",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-buffer@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-buffer@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-cast@60.2.0",
+      "type": "library",
+      "name": "arrow-cast",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-cast@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-cast@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-cmp@60.2.0",
+      "type": "library",
+      "name": "arrow-cmp",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-cmp@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-cmp@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-csv@60.2.0",
+      "type": "library",
+      "name": "arrow-csv",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-csv@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-csv@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-data@60.2.0",
+      "type": "library",
+      "name": "arrow-data",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-data@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-data@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-ipc@60.2.0",
+      "type": "library",
+      "name": "arrow-ipc",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-ipc@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-ipc@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-json@60.2.0",
+      "type": "library",
+      "name": "arrow-json",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-json@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-json@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-ord@60.2.0",
+      "type": "library",
+      "name": "arrow-ord",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-ord@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-ord@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-row@60.2.0",
+      "type": "library",
+      "name": "arrow-row",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-row@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-row@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-schema@60.2.0",
+      "type": "library",
+      "name": "arrow-schema",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-schema@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-schema@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-select@60.2.0",
+      "type": "library",
+      "name": "arrow-select",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-select@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-select@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow-string@60.2.0",
+      "type": "library",
+      "name": "arrow-string",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow-string@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow-string@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/arrow@60.2.0",
+      "type": "library",
+      "name": "arrow",
+      "version": "60.2.0",
+      "purl": "pkg:cargo/arrow@60.2.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "arrow@60.2.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/async-trait@0.1.92",
       "type": "library",
       "name": "async-trait",
@@ -414,6 +686,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "atoi@2.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/atoi@3.1.1",
+      "type": "library",
+      "name": "atoi",
+      "version": "3.1.1",
+      "purl": "pkg:cargo/atoi@3.1.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "atoi@3.1.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -677,6 +966,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/bigdecimal@0.4.11",
+      "type": "library",
+      "name": "bigdecimal",
+      "version": "0.4.11",
+      "purl": "pkg:cargo/bigdecimal@0.4.11",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "bigdecimal@0.4.11"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/bit-set@0.5.3",
       "type": "library",
       "name": "bit-set",
@@ -771,6 +1077,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "blake2@0.11.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/blake3@1.8.9",
+      "type": "library",
+      "name": "blake3",
+      "version": "1.8.9",
+      "purl": "pkg:cargo/blake3@1.8.9",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "blake3@1.8.9"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -1068,6 +1391,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/chrono-tz@0.10.4",
+      "type": "library",
+      "name": "chrono-tz",
+      "version": "0.10.4",
+      "purl": "pkg:cargo/chrono-tz@0.10.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "chrono-tz@0.10.4"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/chrono@0.4.45",
       "type": "library",
       "name": "chrono",
@@ -1238,6 +1578,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/comfy-table@8.0.1",
+      "type": "library",
+      "name": "comfy-table",
+      "version": "8.0.1",
+      "purl": "pkg:cargo/comfy-table@8.0.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "comfy-table@8.0.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/compact_str@0.9.1",
       "type": "library",
       "name": "compact_str",
@@ -1264,6 +1621,57 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "const-oid@0.10.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/const-random-macro@0.1.18",
+      "type": "library",
+      "name": "const-random-macro",
+      "version": "0.1.18",
+      "purl": "pkg:cargo/const-random-macro@0.1.18",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "const-random-macro@0.1.18"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/const-random@0.1.20",
+      "type": "library",
+      "name": "const-random",
+      "version": "0.1.20",
+      "purl": "pkg:cargo/const-random@0.1.20",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "const-random@0.1.20"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/constant_time_eq@0.6.2",
+      "type": "library",
+      "name": "constant_time_eq",
+      "version": "0.6.2",
+      "purl": "pkg:cargo/constant_time_eq@0.6.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "constant_time_eq@0.6.2"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -1629,6 +2037,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/crunchy@0.2.4",
+      "type": "library",
+      "name": "crunchy",
+      "version": "0.2.4",
+      "purl": "pkg:cargo/crunchy@0.2.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "crunchy@0.2.4"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/crypto-bigint@0.7.10",
       "type": "library",
       "name": "crypto-bigint",
@@ -1918,6 +2343,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/dashmap@6.2.1",
+      "type": "library",
+      "name": "dashmap",
+      "version": "6.2.1",
+      "purl": "pkg:cargo/dashmap@6.2.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "dashmap@6.2.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/data-encoding@2.11.1",
       "type": "library",
       "name": "data-encoding",
@@ -1927,6 +2369,567 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "data-encoding@2.11.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-catalog-listing@56.0.0",
+      "type": "library",
+      "name": "datafusion-catalog-listing",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-catalog-listing@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-catalog-listing@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-catalog@56.0.0",
+      "type": "library",
+      "name": "datafusion-catalog",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-catalog@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-catalog@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-common-runtime@56.0.0",
+      "type": "library",
+      "name": "datafusion-common-runtime",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-common-runtime@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-common-runtime@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-common@56.0.0",
+      "type": "library",
+      "name": "datafusion-common",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-common@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-common@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-datasource-arrow@56.0.0",
+      "type": "library",
+      "name": "datafusion-datasource-arrow",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-datasource-arrow@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-datasource-arrow@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-datasource-csv@56.0.0",
+      "type": "library",
+      "name": "datafusion-datasource-csv",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-datasource-csv@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-datasource-csv@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-datasource-json@56.0.0",
+      "type": "library",
+      "name": "datafusion-datasource-json",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-datasource-json@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-datasource-json@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-datasource@56.0.0",
+      "type": "library",
+      "name": "datafusion-datasource",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-datasource@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-datasource@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-doc@56.0.0",
+      "type": "library",
+      "name": "datafusion-doc",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-doc@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-doc@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-execution@56.0.0",
+      "type": "library",
+      "name": "datafusion-execution",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-execution@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-execution@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-expr-common@56.0.0",
+      "type": "library",
+      "name": "datafusion-expr-common",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-expr-common@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-expr-common@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-expr@56.0.0",
+      "type": "library",
+      "name": "datafusion-expr",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-expr@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-expr@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-functions-aggregate-common@56.0.0",
+      "type": "library",
+      "name": "datafusion-functions-aggregate-common",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-functions-aggregate-common@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-functions-aggregate-common@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-functions-aggregate@56.0.0",
+      "type": "library",
+      "name": "datafusion-functions-aggregate",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-functions-aggregate@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-functions-aggregate@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-functions-nested@56.0.0",
+      "type": "library",
+      "name": "datafusion-functions-nested",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-functions-nested@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-functions-nested@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-functions-table@56.0.0",
+      "type": "library",
+      "name": "datafusion-functions-table",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-functions-table@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-functions-table@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-functions-window-common@56.0.0",
+      "type": "library",
+      "name": "datafusion-functions-window-common",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-functions-window-common@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-functions-window-common@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-functions-window@56.0.0",
+      "type": "library",
+      "name": "datafusion-functions-window",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-functions-window@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-functions-window@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-functions@56.0.0",
+      "type": "library",
+      "name": "datafusion-functions",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-functions@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-functions@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-macros@56.0.0",
+      "type": "library",
+      "name": "datafusion-macros",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-macros@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-macros@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-optimizer@56.0.0",
+      "type": "library",
+      "name": "datafusion-optimizer",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-optimizer@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-optimizer@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-physical-expr-adapter@56.0.0",
+      "type": "library",
+      "name": "datafusion-physical-expr-adapter",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-physical-expr-adapter@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-physical-expr-adapter@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+      "type": "library",
+      "name": "datafusion-physical-expr-common",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-physical-expr-common@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-physical-expr@56.0.0",
+      "type": "library",
+      "name": "datafusion-physical-expr",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-physical-expr@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-physical-expr@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-physical-optimizer@56.0.0",
+      "type": "library",
+      "name": "datafusion-physical-optimizer",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-physical-optimizer@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-physical-optimizer@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-physical-plan@56.0.0",
+      "type": "library",
+      "name": "datafusion-physical-plan",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-physical-plan@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-physical-plan@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-proto-common@56.0.0",
+      "type": "library",
+      "name": "datafusion-proto-common",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-proto-common@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-proto-common@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-proto-models@56.0.0",
+      "type": "library",
+      "name": "datafusion-proto-models",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-proto-models@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-proto-models@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-proto@56.0.0",
+      "type": "library",
+      "name": "datafusion-proto",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-proto@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-proto@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-pruning@56.0.0",
+      "type": "library",
+      "name": "datafusion-pruning",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-pruning@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-pruning@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-session@56.0.0",
+      "type": "library",
+      "name": "datafusion-session",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-session@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-session@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion-sql@56.0.0",
+      "type": "library",
+      "name": "datafusion-sql",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion-sql@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion-sql@56.0.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/datafusion@56.0.0",
+      "type": "library",
+      "name": "datafusion",
+      "version": "56.0.0",
+      "purl": "pkg:cargo/datafusion@56.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "datafusion@56.0.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -2768,6 +3771,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/flatbuffers@25.12.19",
+      "type": "library",
+      "name": "flatbuffers",
+      "version": "25.12.19",
+      "purl": "pkg:cargo/flatbuffers@25.12.19",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "flatbuffers@25.12.19"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/flate2@1.1.10",
       "type": "library",
       "name": "flate2",
@@ -3363,6 +4383,40 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/half@2.7.1",
+      "type": "library",
+      "name": "half",
+      "version": "2.7.1",
+      "purl": "pkg:cargo/half@2.7.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "half@2.7.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/hashbrown@0.14.5",
+      "type": "library",
+      "name": "hashbrown",
+      "version": "0.14.5",
+      "purl": "pkg:cargo/hashbrown@0.14.5",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "hashbrown@0.14.5"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/hashbrown@0.15.5",
       "type": "library",
       "name": "hashbrown",
@@ -3695,6 +4749,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "httpdate@1.0.3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/humantime@2.4.0",
+      "type": "library",
+      "name": "humantime",
+      "version": "2.4.0",
+      "purl": "pkg:cargo/humantime@2.4.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "humantime@2.4.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -4179,6 +5250,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/itertools@0.15.0",
+      "type": "library",
+      "name": "itertools",
+      "version": "0.15.0",
+      "purl": "pkg:cargo/itertools@0.15.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "itertools@0.15.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/itoa@1.0.18",
       "type": "library",
       "name": "itoa",
@@ -4451,6 +5539,108 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/lexical-core@1.0.6",
+      "type": "library",
+      "name": "lexical-core",
+      "version": "1.0.6",
+      "purl": "pkg:cargo/lexical-core@1.0.6",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "lexical-core@1.0.6"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/lexical-parse-float@1.0.6",
+      "type": "library",
+      "name": "lexical-parse-float",
+      "version": "1.0.6",
+      "purl": "pkg:cargo/lexical-parse-float@1.0.6",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "lexical-parse-float@1.0.6"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/lexical-parse-integer@1.0.6",
+      "type": "library",
+      "name": "lexical-parse-integer",
+      "version": "1.0.6",
+      "purl": "pkg:cargo/lexical-parse-integer@1.0.6",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "lexical-parse-integer@1.0.6"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/lexical-util@1.0.7",
+      "type": "library",
+      "name": "lexical-util",
+      "version": "1.0.7",
+      "purl": "pkg:cargo/lexical-util@1.0.7",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "lexical-util@1.0.7"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/lexical-write-float@1.0.6",
+      "type": "library",
+      "name": "lexical-write-float",
+      "version": "1.0.6",
+      "purl": "pkg:cargo/lexical-write-float@1.0.6",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "lexical-write-float@1.0.6"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/lexical-write-integer@1.0.6",
+      "type": "library",
+      "name": "lexical-write-integer",
+      "version": "1.0.6",
+      "purl": "pkg:cargo/lexical-write-integer@1.0.6",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "lexical-write-integer@1.0.6"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/libc@0.2.191",
       "type": "library",
       "name": "libc",
@@ -4672,6 +5862,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/lock_api@0.5.0",
+      "type": "library",
+      "name": "lock_api",
+      "version": "0.5.0",
+      "purl": "pkg:cargo/lock_api@0.5.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "lock_api@0.5.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/log@0.4.34",
       "type": "library",
       "name": "log",
@@ -4698,6 +5905,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "lru@0.18.5"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/lz4_flex@0.14.2",
+      "type": "library",
+      "name": "lz4_flex",
+      "version": "0.14.2",
+      "purl": "pkg:cargo/lz4_flex@0.14.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "lz4_flex@0.14.2"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -5165,6 +6389,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/num-bigint@0.4.8",
+      "type": "library",
+      "name": "num-bigint",
+      "version": "0.4.8",
+      "purl": "pkg:cargo/num-bigint@0.4.8",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "num-bigint@0.4.8"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/num-bigint@0.5.1",
       "type": "library",
       "name": "num-bigint",
@@ -5174,6 +6415,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "num-bigint@0.5.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/num-complex@0.4.6",
+      "type": "library",
+      "name": "num-complex",
+      "version": "0.4.6",
+      "purl": "pkg:cargo/num-complex@0.4.6",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "num-complex@0.4.6"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -5293,6 +6551,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "objc2-system-configuration@0.3.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/object_store@0.14.2",
+      "type": "library",
+      "name": "object_store",
+      "version": "0.14.2",
+      "purl": "pkg:cargo/object_store@0.14.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "object_store@0.14.2"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -5675,6 +6950,40 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/parking_lot@0.13.0",
+      "type": "library",
+      "name": "parking_lot",
+      "version": "0.13.0",
+      "purl": "pkg:cargo/parking_lot@0.13.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "parking_lot@0.13.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/parking_lot_core@0.10.0",
+      "type": "library",
+      "name": "parking_lot_core",
+      "version": "0.10.0",
+      "purl": "pkg:cargo/parking_lot_core@0.10.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "parking_lot_core@0.10.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/parking_lot_core@0.9.12",
       "type": "library",
       "name": "parking_lot_core",
@@ -5913,6 +7222,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/phf@0.12.1",
+      "type": "library",
+      "name": "phf",
+      "version": "0.12.1",
+      "purl": "pkg:cargo/phf@0.12.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "phf@0.12.1"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/phf@0.13.1",
       "type": "library",
       "name": "phf",
@@ -5990,6 +7316,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "phf_shared@0.11.3"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/phf_shared@0.12.1",
+      "type": "library",
+      "name": "phf_shared",
+      "version": "0.12.1",
+      "purl": "pkg:cargo/phf_shared@0.12.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "phf_shared@0.12.1"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -6925,6 +8268,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "redox_syscall@0.5.18"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/redox_syscall@0.9.5",
+      "type": "library",
+      "name": "redox_syscall",
+      "version": "0.9.5",
+      "purl": "pkg:cargo/redox_syscall@0.9.5",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "redox_syscall@0.9.5"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -9194,6 +10554,23 @@
       ]
     },
     {
+      "bom-ref": "pkg:cargo/tiny-keccak@2.0.2",
+      "type": "library",
+      "name": "tiny-keccak",
+      "version": "2.0.2",
+      "purl": "pkg:cargo/tiny-keccak@2.0.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "tiny-keccak@2.0.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
       "bom-ref": "pkg:cargo/tinystr@0.8.4",
       "type": "library",
       "name": "tinystr",
@@ -9815,6 +11192,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "tui-textarea-2@0.13.2"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/twox-hash@2.1.5",
+      "type": "library",
+      "name": "twox-hash",
+      "version": "2.1.5",
+      "purl": "pkg:cargo/twox-hash@2.1.5",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "twox-hash@2.1.5"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -10495,6 +11889,23 @@
         {
           "name": "aquasecurity:trivy:PkgID",
           "value": "web-sys@0.3.106"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/web-time@1.1.0",
+      "type": "library",
+      "name": "web-time",
+      "version": "1.1.0",
+      "purl": "pkg:cargo/web-time@1.1.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "web-time@1.1.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11302,15 +12713,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytctl@1.21.15",
+      "bom-ref": "pkg:cargo/ytctl@1.21.16",
       "type": "library",
       "name": "ytctl",
-      "version": "1.21.15",
-      "purl": "pkg:cargo/ytctl@1.21.15",
+      "version": "1.21.16",
+      "purl": "pkg:cargo/ytctl@1.21.16",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytctl@1.21.15"
+          "value": "ytctl@1.21.16"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11319,15 +12730,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytserv@1.21.15",
+      "bom-ref": "pkg:cargo/ytserv@1.21.16",
       "type": "library",
       "name": "ytserv",
-      "version": "1.21.15",
-      "purl": "pkg:cargo/ytserv@1.21.15",
+      "version": "1.21.16",
+      "purl": "pkg:cargo/ytserv@1.21.16",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytserv@1.21.15"
+          "value": "ytserv@1.21.16"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11521,20 +12932,71 @@
           "value": "cargo"
         }
       ]
+    },
+    {
+      "bom-ref": "pkg:cargo/zstd-safe@8.4.0",
+      "type": "library",
+      "name": "zstd-safe",
+      "version": "8.4.0",
+      "purl": "pkg:cargo/zstd-safe@8.4.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "zstd-safe@8.4.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/zstd-sys@2.2.0%2Bzstd.1.6.0",
+      "type": "library",
+      "name": "zstd-sys",
+      "version": "2.2.0+zstd.1.6.0",
+      "purl": "pkg:cargo/zstd-sys@2.2.0%2Bzstd.1.6.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "zstd-sys@2.2.0+zstd.1.6.0"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/zstd@0.14.5",
+      "type": "library",
+      "name": "zstd",
+      "version": "0.14.5",
+      "purl": "pkg:cargo/zstd@0.14.5",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgID",
+          "value": "zstd@0.14.5"
+        },
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "cargo"
+        }
+      ]
     }
   ],
   "dependencies": [
     {
-      "ref": "86672be3-d0af-497b-89f9-573697ac06b8",
+      "ref": "366e54c3-6913-4863-bf17-147171872fd9",
       "dependsOn": [
-        "pkg:cargo/ytctl@1.21.15",
-        "pkg:cargo/ytserv@1.21.15"
+        "pkg:cargo/ytctl@1.21.16",
+        "pkg:cargo/ytserv@1.21.16"
       ]
     },
     {
-      "ref": "86ebc90c-5db8-4cd3-9fed-a13a350d1121",
+      "ref": "b88502d3-7864-41cd-a9f6-c6bab391c2e4",
       "dependsOn": [
-        "86672be3-d0af-497b-89f9-573697ac06b8"
+        "366e54c3-6913-4863-bf17-147171872fd9"
       ]
     },
     {
@@ -11577,6 +13039,7 @@
       "ref": "pkg:cargo/ahash@0.8.12",
       "dependsOn": [
         "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/const-random@0.1.20",
         "pkg:cargo/getrandom@0.3.4",
         "pkg:cargo/once_cell@1.21.4",
         "pkg:cargo/version_check@0.9.5",
@@ -11673,6 +13136,202 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/arrayvec@0.7.9",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/arrow-arith@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-data@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/num-traits@0.2.19"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-array@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/ahash@0.8.12",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-data@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/chrono-tz@0.10.4",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/half@2.7.1",
+        "pkg:cargo/hashbrown@0.17.1",
+        "pkg:cargo/num-complex@0.4.6",
+        "pkg:cargo/num-integer@0.1.47",
+        "pkg:cargo/num-traits@0.2.19"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-buffer@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/half@2.7.1",
+        "pkg:cargo/num-bigint@0.5.1",
+        "pkg:cargo/num-traits@0.2.19"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-cast@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-data@60.2.0",
+        "pkg:cargo/arrow-ord@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow-select@60.2.0",
+        "pkg:cargo/atoi@3.1.1",
+        "pkg:cargo/base64@0.23.1",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/comfy-table@8.0.1",
+        "pkg:cargo/half@2.7.1",
+        "pkg:cargo/lexical-core@1.0.6",
+        "pkg:cargo/num-traits@0.2.19",
+        "pkg:cargo/ryu@1.0.23"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-cmp@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-csv@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-cast@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/csv-core@0.1.13",
+        "pkg:cargo/csv@1.4.0",
+        "pkg:cargo/regex@1.13.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-data@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/half@2.7.1",
+        "pkg:cargo/num-integer@0.1.47",
+        "pkg:cargo/num-traits@0.2.19"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-ipc@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-data@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow-select@60.2.0",
+        "pkg:cargo/flatbuffers@25.12.19",
+        "pkg:cargo/lz4_flex@0.14.2",
+        "pkg:cargo/zstd@0.14.5"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-json@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-cast@60.2.0",
+        "pkg:cargo/arrow-ord@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow-select@60.2.0",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/half@2.7.1",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/itoa@1.0.18",
+        "pkg:cargo/lexical-core@1.0.6",
+        "pkg:cargo/memchr@2.8.3",
+        "pkg:cargo/num-traits@0.2.19",
+        "pkg:cargo/ryu@1.0.23",
+        "pkg:cargo/serde_core@1.0.229",
+        "pkg:cargo/serde_json@1.0.157",
+        "pkg:cargo/simdutf8@0.1.5"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-ord@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-cmp@60.2.0",
+        "pkg:cargo/arrow-data@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow-select@60.2.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-row@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-data@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/half@2.7.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-schema@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/serde_core@1.0.229",
+        "pkg:cargo/serde_json@1.0.157"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-select@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/ahash@0.8.12",
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-cmp@60.2.0",
+        "pkg:cargo/arrow-data@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/num-traits@0.2.19"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow-string@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-data@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow-select@60.2.0",
+        "pkg:cargo/memchr@2.8.3",
+        "pkg:cargo/num-traits@0.2.19",
+        "pkg:cargo/regex-syntax@0.8.11",
+        "pkg:cargo/regex@1.13.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/arrow@60.2.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-arith@60.2.0",
+        "pkg:cargo/arrow-array@60.2.0",
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-cast@60.2.0",
+        "pkg:cargo/arrow-csv@60.2.0",
+        "pkg:cargo/arrow-data@60.2.0",
+        "pkg:cargo/arrow-ipc@60.2.0",
+        "pkg:cargo/arrow-json@60.2.0",
+        "pkg:cargo/arrow-ord@60.2.0",
+        "pkg:cargo/arrow-row@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow-select@60.2.0",
+        "pkg:cargo/arrow-string@60.2.0"
+      ]
+    },
+    {
       "ref": "pkg:cargo/async-trait@0.1.92",
       "dependsOn": [
         "pkg:cargo/proc-macro2@1.0.107",
@@ -11682,6 +13341,12 @@
     },
     {
       "ref": "pkg:cargo/atoi@2.0.0",
+      "dependsOn": [
+        "pkg:cargo/num-traits@0.2.19"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/atoi@3.1.1",
       "dependsOn": [
         "pkg:cargo/num-traits@0.2.19"
       ]
@@ -11800,6 +13465,16 @@
       ]
     },
     {
+      "ref": "pkg:cargo/bigdecimal@0.4.11",
+      "dependsOn": [
+        "pkg:cargo/autocfg@1.5.1",
+        "pkg:cargo/libm@0.2.16",
+        "pkg:cargo/num-bigint@0.4.8",
+        "pkg:cargo/num-integer@0.1.47",
+        "pkg:cargo/num-traits@0.2.19"
+      ]
+    },
+    {
       "ref": "pkg:cargo/bit-set@0.5.3",
       "dependsOn": [
         "pkg:cargo/bit-vec@0.6.3"
@@ -11832,6 +13507,16 @@
       "ref": "pkg:cargo/blake2@0.11.0",
       "dependsOn": [
         "pkg:cargo/digest@0.11.3"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/blake3@1.8.9",
+      "dependsOn": [
+        "pkg:cargo/arrayvec@0.7.9",
+        "pkg:cargo/cc@1.9.0",
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/constant_time_eq@0.6.2",
+        "pkg:cargo/cpufeatures@0.3.1"
       ]
     },
     {
@@ -11947,6 +13632,13 @@
       ]
     },
     {
+      "ref": "pkg:cargo/chrono-tz@0.10.4",
+      "dependsOn": [
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/phf@0.12.1"
+      ]
+    },
+    {
       "ref": "pkg:cargo/chrono@0.4.45",
       "dependsOn": [
         "pkg:cargo/iana-time-zone@0.1.65",
@@ -12017,6 +13709,13 @@
       ]
     },
     {
+      "ref": "pkg:cargo/comfy-table@8.0.1",
+      "dependsOn": [
+        "pkg:cargo/unicode-segmentation@1.13.3",
+        "pkg:cargo/unicode-width@0.2.2"
+      ]
+    },
+    {
       "ref": "pkg:cargo/compact_str@0.9.1",
       "dependsOn": [
         "pkg:cargo/castaway@0.2.4",
@@ -12030,6 +13729,25 @@
     {
       "ref": "pkg:cargo/const-oid@0.10.2",
       "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/const-random-macro@0.1.18",
+      "dependsOn": [
+        "pkg:cargo/getrandom@0.4.3",
+        "pkg:cargo/tiny-keccak@2.0.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/const-random@0.1.20",
+      "dependsOn": [
+        "pkg:cargo/const-random-macro@0.1.18"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/constant_time_eq@0.6.2",
+      "dependsOn": [
+        "pkg:cargo/rustversion@1.0.23"
+      ]
     },
     {
       "ref": "pkg:cargo/convert_case@0.10.0",
@@ -12155,6 +13873,10 @@
       "dependsOn": [
         "pkg:cargo/winapi@0.3.9"
       ]
+    },
+    {
+      "ref": "pkg:cargo/crunchy@0.2.4",
+      "dependsOn": []
     },
     {
       "ref": "pkg:cargo/crypto-bigint@0.7.10",
@@ -12298,8 +14020,612 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/dashmap@6.2.1",
+      "dependsOn": [
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/crossbeam-utils@0.8.23",
+        "pkg:cargo/hashbrown@0.14.5",
+        "pkg:cargo/lock_api@0.4.14",
+        "pkg:cargo/once_cell@1.21.4",
+        "pkg:cargo/parking_lot_core@0.9.12"
+      ]
+    },
+    {
       "ref": "pkg:cargo/data-encoding@2.11.1",
       "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/datafusion-catalog-listing@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/datafusion-catalog@56.0.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-datasource@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-adapter@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/object_store@0.14.2",
+        "pkg:cargo/percent-encoding@2.3.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-catalog@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/dashmap@6.2.1",
+        "pkg:cargo/datafusion-common-runtime@56.0.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-datasource@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/datafusion-session@56.0.0",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/object_store@0.14.2",
+        "pkg:cargo/parking_lot@0.13.0",
+        "pkg:cargo/tokio@1.54.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-common-runtime@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/tokio@1.54.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-common@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-ipc@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/foldhash@0.2.0",
+        "pkg:cargo/half@2.7.1",
+        "pkg:cargo/hashbrown@0.17.1",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/libc@0.2.191",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/num-traits@0.2.19",
+        "pkg:cargo/object_store@0.14.2",
+        "pkg:cargo/sqlparser@0.63.0",
+        "pkg:cargo/tokio@1.54.1",
+        "pkg:cargo/uuid@1.28.0",
+        "pkg:cargo/web-time@1.1.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-datasource-arrow@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-ipc@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/datafusion-common-runtime@56.0.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-datasource@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/datafusion-proto-models@56.0.0",
+        "pkg:cargo/datafusion-session@56.0.0",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/object_store@0.14.2",
+        "pkg:cargo/tokio@1.54.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-datasource-csv@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/datafusion-common-runtime@56.0.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-datasource@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/datafusion-proto-models@56.0.0",
+        "pkg:cargo/datafusion-session@56.0.0",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/object_store@0.14.2",
+        "pkg:cargo/regex@1.13.1",
+        "pkg:cargo/tokio@1.54.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-datasource-json@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/datafusion-common-runtime@56.0.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-datasource@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/datafusion-proto-models@56.0.0",
+        "pkg:cargo/datafusion-session@56.0.0",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/object_store@0.14.2",
+        "pkg:cargo/tokio-stream@0.1.19",
+        "pkg:cargo/tokio@1.54.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-datasource@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/datafusion-common-runtime@56.0.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-adapter@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/datafusion-proto-models@56.0.0",
+        "pkg:cargo/datafusion-session@56.0.0",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/glob@0.3.4",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/object_store@0.14.2",
+        "pkg:cargo/parking_lot@0.13.0",
+        "pkg:cargo/pin-project-lite@0.2.17",
+        "pkg:cargo/rand@0.9.5",
+        "pkg:cargo/tokio@1.54.1",
+        "pkg:cargo/url@2.5.9"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-doc@56.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/datafusion-execution@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/dashmap@6.2.1",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/object_store@0.14.2",
+        "pkg:cargo/parking_lot@0.13.0",
+        "pkg:cargo/pin-project-lite@0.2.17",
+        "pkg:cargo/rand@0.9.5",
+        "pkg:cargo/tempfile@3.27.0",
+        "pkg:cargo/tokio-util@0.7.20",
+        "pkg:cargo/tokio@1.54.1",
+        "pkg:cargo/url@2.5.9"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-expr-common@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/itertools@0.15.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-expr@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-doc@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-functions-aggregate-common@56.0.0",
+        "pkg:cargo/datafusion-functions-window-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-proto-common@56.0.0",
+        "pkg:cargo/datafusion-proto-models@56.0.0",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/serde@1.0.229",
+        "pkg:cargo/serde_json@1.0.157",
+        "pkg:cargo/sqlparser@0.63.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-functions-aggregate-common@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-functions-aggregate@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-select@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-doc@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-functions-aggregate-common@56.0.0",
+        "pkg:cargo/datafusion-macros@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/half@2.7.1",
+        "pkg:cargo/hashbrown@0.17.1",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/num-traits@0.2.19"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-functions-nested@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-ord@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-doc@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-functions-aggregate-common@56.0.0",
+        "pkg:cargo/datafusion-functions-aggregate@56.0.0",
+        "pkg:cargo/datafusion-functions@56.0.0",
+        "pkg:cargo/datafusion-macros@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/hashbrown@0.17.1",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/itoa@1.0.18",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/memchr@2.8.3"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-functions-table@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/datafusion-catalog@56.0.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/datafusion-proto-common@56.0.0",
+        "pkg:cargo/datafusion-proto-models@56.0.0",
+        "pkg:cargo/parking_lot@0.13.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-functions-window-common@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-functions-window@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-doc@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-functions-window-common@56.0.0",
+        "pkg:cargo/datafusion-macros@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/log@0.4.34"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-functions@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-buffer@60.2.0",
+        "pkg:cargo/arrow-select@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/base64@0.23.1",
+        "pkg:cargo/blake2@0.11.0",
+        "pkg:cargo/blake3@1.8.9",
+        "pkg:cargo/chrono-tz@0.10.4",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-doc@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-macros@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/hex@0.4.3",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/md-5@0.11.0",
+        "pkg:cargo/memchr@2.8.3",
+        "pkg:cargo/num-traits@0.2.19",
+        "pkg:cargo/rand@0.9.5",
+        "pkg:cargo/regex@1.13.1",
+        "pkg:cargo/sha2@0.11.1",
+        "pkg:cargo/uuid@1.28.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-macros@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/datafusion-doc@56.0.0",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/syn@3.0.9"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-optimizer@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/regex-syntax@0.8.11",
+        "pkg:cargo/regex@1.13.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-physical-expr-adapter@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-functions@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/itertools@0.15.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-proto-models@56.0.0",
+        "pkg:cargo/hashbrown@0.17.1",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/parking_lot@0.13.0",
+        "pkg:cargo/pin-project@1.1.13",
+        "pkg:cargo/regex@1.13.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-physical-expr@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-functions-aggregate-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-proto-models@56.0.0",
+        "pkg:cargo/half@2.7.1",
+        "pkg:cargo/hashbrown@0.17.1",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/parking_lot@0.13.0",
+        "pkg:cargo/petgraph@0.8.3",
+        "pkg:cargo/regex@1.13.1",
+        "pkg:cargo/tokio@1.54.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-physical-optimizer@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-functions-window@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/datafusion-pruning@56.0.0",
+        "pkg:cargo/datafusion-session@56.0.0",
+        "pkg:cargo/itertools@0.15.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-physical-plan@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-data@60.2.0",
+        "pkg:cargo/arrow-ipc@60.2.0",
+        "pkg:cargo/arrow-ord@60.2.0",
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow-select@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/datafusion-common-runtime@56.0.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-functions-aggregate-common@56.0.0",
+        "pkg:cargo/datafusion-functions-window-common@56.0.0",
+        "pkg:cargo/datafusion-functions@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/datafusion-proto-common@56.0.0",
+        "pkg:cargo/datafusion-proto-models@56.0.0",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/half@2.7.1",
+        "pkg:cargo/hashbrown@0.17.1",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/num-traits@0.2.19",
+        "pkg:cargo/parking_lot@0.13.0",
+        "pkg:cargo/pin-project-lite@0.2.17",
+        "pkg:cargo/serde@1.0.229",
+        "pkg:cargo/serde_json@1.0.157",
+        "pkg:cargo/tokio@1.54.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-proto-common@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/prost@0.14.4"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-proto-models@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-proto-common@56.0.0",
+        "pkg:cargo/prost@0.14.4"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-proto@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-catalog-listing@56.0.0",
+        "pkg:cargo/datafusion-catalog@56.0.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-datasource-arrow@56.0.0",
+        "pkg:cargo/datafusion-datasource-csv@56.0.0",
+        "pkg:cargo/datafusion-datasource-json@56.0.0",
+        "pkg:cargo/datafusion-datasource@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-functions-table@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/datafusion-proto-common@56.0.0",
+        "pkg:cargo/datafusion-proto-models@56.0.0",
+        "pkg:cargo/object_store@0.14.2",
+        "pkg:cargo/prost@0.14.4"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-pruning@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-datasource@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/log@0.4.34"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-session@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/parking_lot@0.13.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion-sql@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/bigdecimal@0.4.11",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-functions-nested@56.0.0",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/regex@1.13.1",
+        "pkg:cargo/sqlparser@0.63.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/datafusion@56.0.0",
+      "dependsOn": [
+        "pkg:cargo/arrow-schema@60.2.0",
+        "pkg:cargo/arrow@60.2.0",
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/datafusion-catalog-listing@56.0.0",
+        "pkg:cargo/datafusion-catalog@56.0.0",
+        "pkg:cargo/datafusion-common-runtime@56.0.0",
+        "pkg:cargo/datafusion-common@56.0.0",
+        "pkg:cargo/datafusion-datasource-arrow@56.0.0",
+        "pkg:cargo/datafusion-datasource-csv@56.0.0",
+        "pkg:cargo/datafusion-datasource-json@56.0.0",
+        "pkg:cargo/datafusion-datasource@56.0.0",
+        "pkg:cargo/datafusion-execution@56.0.0",
+        "pkg:cargo/datafusion-expr-common@56.0.0",
+        "pkg:cargo/datafusion-expr@56.0.0",
+        "pkg:cargo/datafusion-functions-aggregate@56.0.0",
+        "pkg:cargo/datafusion-functions-nested@56.0.0",
+        "pkg:cargo/datafusion-functions-table@56.0.0",
+        "pkg:cargo/datafusion-functions-window@56.0.0",
+        "pkg:cargo/datafusion-functions@56.0.0",
+        "pkg:cargo/datafusion-optimizer@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-adapter@56.0.0",
+        "pkg:cargo/datafusion-physical-expr-common@56.0.0",
+        "pkg:cargo/datafusion-physical-expr@56.0.0",
+        "pkg:cargo/datafusion-physical-optimizer@56.0.0",
+        "pkg:cargo/datafusion-physical-plan@56.0.0",
+        "pkg:cargo/datafusion-session@56.0.0",
+        "pkg:cargo/datafusion-sql@56.0.0",
+        "pkg:cargo/futures@0.3.34",
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/log@0.4.34",
+        "pkg:cargo/object_store@0.14.2",
+        "pkg:cargo/parking_lot@0.13.0",
+        "pkg:cargo/sqlparser@0.63.0",
+        "pkg:cargo/tempfile@3.27.0",
+        "pkg:cargo/tokio@1.54.1",
+        "pkg:cargo/url@2.5.9",
+        "pkg:cargo/uuid@1.28.0"
+      ]
     },
     {
       "ref": "pkg:cargo/delegate@0.13.5",
@@ -12713,6 +15039,13 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/flatbuffers@25.12.19",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2",
+        "pkg:cargo/rustc_version@0.4.1"
+      ]
+    },
+    {
       "ref": "pkg:cargo/flate2@1.1.10",
       "dependsOn": [
         "pkg:cargo/crc32fast@1.5.2",
@@ -12966,6 +15299,19 @@
       ]
     },
     {
+      "ref": "pkg:cargo/half@2.7.1",
+      "dependsOn": [
+        "pkg:cargo/cfg-if@1.0.5",
+        "pkg:cargo/crunchy@0.2.4",
+        "pkg:cargo/num-traits@0.2.19",
+        "pkg:cargo/zerocopy@0.8.63"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/hashbrown@0.14.5",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/hashbrown@0.15.5",
       "dependsOn": [
         "pkg:cargo/foldhash@0.1.5"
@@ -13121,6 +15467,10 @@
     },
     {
       "ref": "pkg:cargo/httpdate@1.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/humantime@2.4.0",
       "dependsOn": []
     },
     {
@@ -13376,6 +15726,12 @@
       ]
     },
     {
+      "ref": "pkg:cargo/itertools@0.15.0",
+      "dependsOn": [
+        "pkg:cargo/either@1.19.0"
+      ]
+    },
+    {
       "ref": "pkg:cargo/itoa@1.0.18",
       "dependsOn": []
     },
@@ -13499,6 +15855,46 @@
       "dependsOn": []
     },
     {
+      "ref": "pkg:cargo/lexical-core@1.0.6",
+      "dependsOn": [
+        "pkg:cargo/lexical-parse-float@1.0.6",
+        "pkg:cargo/lexical-parse-integer@1.0.6",
+        "pkg:cargo/lexical-util@1.0.7",
+        "pkg:cargo/lexical-write-float@1.0.6",
+        "pkg:cargo/lexical-write-integer@1.0.6"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/lexical-parse-float@1.0.6",
+      "dependsOn": [
+        "pkg:cargo/lexical-parse-integer@1.0.6",
+        "pkg:cargo/lexical-util@1.0.7"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/lexical-parse-integer@1.0.6",
+      "dependsOn": [
+        "pkg:cargo/lexical-util@1.0.7"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/lexical-util@1.0.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/lexical-write-float@1.0.6",
+      "dependsOn": [
+        "pkg:cargo/lexical-util@1.0.7",
+        "pkg:cargo/lexical-write-integer@1.0.6"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/lexical-write-integer@1.0.6",
+      "dependsOn": [
+        "pkg:cargo/lexical-util@1.0.7"
+      ]
+    },
+    {
       "ref": "pkg:cargo/libc@0.2.191",
       "dependsOn": []
     },
@@ -13574,6 +15970,12 @@
       ]
     },
     {
+      "ref": "pkg:cargo/lock_api@0.5.0",
+      "dependsOn": [
+        "pkg:cargo/scopeguard@1.2.0"
+      ]
+    },
+    {
       "ref": "pkg:cargo/log@0.4.34",
       "dependsOn": []
     },
@@ -13581,6 +15983,12 @@
       "ref": "pkg:cargo/lru@0.18.5",
       "dependsOn": [
         "pkg:cargo/hashbrown@0.17.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/lz4_flex@0.14.2",
+      "dependsOn": [
+        "pkg:cargo/twox-hash@2.1.5"
       ]
     },
     {
@@ -13771,12 +16179,25 @@
       ]
     },
     {
+      "ref": "pkg:cargo/num-bigint@0.4.8",
+      "dependsOn": [
+        "pkg:cargo/num-integer@0.1.47",
+        "pkg:cargo/num-traits@0.2.19"
+      ]
+    },
+    {
       "ref": "pkg:cargo/num-bigint@0.5.1",
       "dependsOn": [
         "pkg:cargo/num-integer@0.1.47",
         "pkg:cargo/num-traits@0.2.19",
         "pkg:cargo/rand@0.10.3",
         "pkg:cargo/rand_core@0.10.1"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/num-complex@0.4.6",
+      "dependsOn": [
+        "pkg:cargo/num-traits@0.2.19"
       ]
     },
     {
@@ -13800,7 +16221,8 @@
     {
       "ref": "pkg:cargo/num-traits@0.2.19",
       "dependsOn": [
-        "pkg:cargo/autocfg@1.5.1"
+        "pkg:cargo/autocfg@1.5.1",
+        "pkg:cargo/libm@0.2.16"
       ]
     },
     {
@@ -13819,6 +16241,31 @@
       "ref": "pkg:cargo/objc2-system-configuration@0.3.2",
       "dependsOn": [
         "pkg:cargo/objc2-core-foundation@0.3.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/object_store@0.14.2",
+      "dependsOn": [
+        "pkg:cargo/async-trait@0.1.92",
+        "pkg:cargo/bytes@1.12.1",
+        "pkg:cargo/chrono@0.4.45",
+        "pkg:cargo/futures-channel@0.3.34",
+        "pkg:cargo/futures-core@0.3.34",
+        "pkg:cargo/futures-util@0.3.34",
+        "pkg:cargo/http@1.5.0",
+        "pkg:cargo/humantime@2.4.0",
+        "pkg:cargo/itertools@0.15.0",
+        "pkg:cargo/nix@0.31.3",
+        "pkg:cargo/parking_lot@0.12.5",
+        "pkg:cargo/percent-encoding@2.3.2",
+        "pkg:cargo/thiserror@2.0.21",
+        "pkg:cargo/tokio@1.54.1",
+        "pkg:cargo/tracing@0.1.44",
+        "pkg:cargo/url@2.5.9",
+        "pkg:cargo/walkdir@2.5.0",
+        "pkg:cargo/wasm-bindgen-futures@0.4.79",
+        "pkg:cargo/web-time@1.1.0",
+        "pkg:cargo/windows-sys@0.61.2"
       ]
     },
     {
@@ -14026,6 +16473,22 @@
       ]
     },
     {
+      "ref": "pkg:cargo/parking_lot@0.13.0",
+      "dependsOn": [
+        "pkg:cargo/lock_api@0.5.0",
+        "pkg:cargo/parking_lot_core@0.10.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/parking_lot_core@0.10.0",
+      "dependsOn": [
+        "pkg:cargo/libc@0.2.191",
+        "pkg:cargo/redox_syscall@0.9.5",
+        "pkg:cargo/smallvec@1.16.3",
+        "pkg:cargo/windows-link@0.2.1"
+      ]
+    },
+    {
       "ref": "pkg:cargo/parking_lot_core@0.9.12",
       "dependsOn": [
         "pkg:cargo/cfg-if@1.0.5",
@@ -14108,7 +16571,8 @@
       "dependsOn": [
         "pkg:cargo/fixedbitset@0.5.7",
         "pkg:cargo/hashbrown@0.15.5",
-        "pkg:cargo/indexmap@2.14.2"
+        "pkg:cargo/indexmap@2.14.2",
+        "pkg:cargo/serde@1.0.229"
       ]
     },
     {
@@ -14123,6 +16587,12 @@
       "dependsOn": [
         "pkg:cargo/phf_macros@0.11.3",
         "pkg:cargo/phf_shared@0.11.3"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/phf@0.12.1",
+      "dependsOn": [
+        "pkg:cargo/phf_shared@0.12.1"
       ]
     },
     {
@@ -14158,6 +16628,12 @@
     },
     {
       "ref": "pkg:cargo/phf_shared@0.11.3",
+      "dependsOn": [
+        "pkg:cargo/siphasher@1.0.4"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/phf_shared@0.12.1",
       "dependsOn": [
         "pkg:cargo/siphasher@1.0.4"
       ]
@@ -14593,6 +17069,12 @@
     },
     {
       "ref": "pkg:cargo/redox_syscall@0.5.18",
+      "dependsOn": [
+        "pkg:cargo/bitflags@2.13.2"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/redox_syscall@0.9.5",
       "dependsOn": [
         "pkg:cargo/bitflags@2.13.2"
       ]
@@ -15953,6 +18435,12 @@
       ]
     },
     {
+      "ref": "pkg:cargo/tiny-keccak@2.0.2",
+      "dependsOn": [
+        "pkg:cargo/crunchy@0.2.4"
+      ]
+    },
+    {
       "ref": "pkg:cargo/tinystr@0.8.4",
       "dependsOn": [
         "pkg:cargo/displaydoc@0.2.7",
@@ -16298,6 +18786,10 @@
       ]
     },
     {
+      "ref": "pkg:cargo/twox-hash@2.1.5",
+      "dependsOn": []
+    },
+    {
       "ref": "pkg:cargo/typed-path@0.13.0",
       "dependsOn": []
     },
@@ -16526,6 +19018,13 @@
     },
     {
       "ref": "pkg:cargo/web-sys@0.3.106",
+      "dependsOn": [
+        "pkg:cargo/js-sys@0.3.106",
+        "pkg:cargo/wasm-bindgen@0.2.129"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/web-time@1.1.0",
       "dependsOn": [
         "pkg:cargo/js-sys@0.3.106",
         "pkg:cargo/wasm-bindgen@0.2.129"
@@ -16861,7 +19360,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytctl@1.21.15",
+      "ref": "pkg:cargo/ytctl@1.21.16",
       "dependsOn": [
         "pkg:cargo/aes-gcm@0.11.1",
         "pkg:cargo/aes@0.9.3",
@@ -16897,14 +19396,17 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytserv@1.21.15",
+      "ref": "pkg:cargo/ytserv@1.21.16",
       "dependsOn": [
+        "pkg:cargo/arrow@60.2.0",
         "pkg:cargo/async-trait@0.1.92",
         "pkg:cargo/base64@0.23.1",
         "pkg:cargo/bb8-postgres@0.9.0",
         "pkg:cargo/bytes@1.12.1",
         "pkg:cargo/chrono@0.4.45",
         "pkg:cargo/crc32fast@1.5.2",
+        "pkg:cargo/datafusion-proto@56.0.0",
+        "pkg:cargo/datafusion@56.0.0",
         "pkg:cargo/diff_data@0.4.1",
         "pkg:cargo/diff_doc@1.2.0",
         "pkg:cargo/dns-lookup@4.0.2",
@@ -16930,6 +19432,7 @@
         "pkg:cargo/postgres-types@0.2.14",
         "pkg:cargo/pretty-hex@0.4.2",
         "pkg:cargo/rand@0.10.3",
+        "pkg:cargo/regex@1.13.1",
         "pkg:cargo/reqwest@0.13.5",
         "pkg:cargo/rmcp@3.13.0",
         "pkg:cargo/ron@0.12.2",
@@ -17040,6 +19543,25 @@
     {
       "ref": "pkg:cargo/zmij@1.0.23",
       "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/zstd-safe@8.4.0",
+      "dependsOn": [
+        "pkg:cargo/zstd-sys@2.2.0%2Bzstd.1.6.0"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/zstd-sys@2.2.0%2Bzstd.1.6.0",
+      "dependsOn": [
+        "pkg:cargo/cc@1.9.0",
+        "pkg:cargo/pkg-config@0.3.34"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/zstd@0.14.5",
+      "dependsOn": [
+        "pkg:cargo/zstd-safe@8.4.0"
+      ]
     }
   ],
   "vulnerabilities": []

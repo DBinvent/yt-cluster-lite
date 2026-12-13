@@ -189,7 +189,14 @@ cfg_put_s3() {
 		values="${values:+$values,}('$k','B','$v')"
 	done
 	IFS="$old"
-	cw "$L" "delete from $YX_CFG where module='B'; insert into $YX_CFG (name,module,value) values $values"
+	# a 40001 "behind on this node - catching up, retry" is the node asking for the retry a driver
+	# makes: made here too, for up to 30 s; any other answer is the caller's to check
+	local e i
+	for ((i = 0; i < 15; i++)); do
+		e="$(cw "$L" "delete from $YX_CFG where module='B'; insert into $YX_CFG (name,module,value) values $values")"
+		case "$e" in *"catching up, retry"*) sleep 2 ;; *) break ;; esac
+	done
+	printf '%s' "$e"
 	sleep 3
 }
 # secret_wait <secret> <label>: until every node's module B names that secret (60 s); the seconds it
