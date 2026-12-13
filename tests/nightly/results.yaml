@@ -3404,3 +3404,40 @@
   published: {deb: "1.21", rpm: "1.21.14", tgz: "1.21.14", image: "dbinvent/yt:1.21.14"}
   ab: "base cw 21.0/s ok, cwc 21.2/s ok, one-node 21.7/s ok | peer_stream cw 20.6/s ok, cwc 21.1/s ok | one_pc one-node 22.2/s ok, kill ok (row on every voter)"
   note: "rerun of 20261211-052953's failed suites (topology-4 topology-py), the others carried from it"
+- run: "20261212-142144"
+  started: "2026-12-12T14:21:44Z"
+  finished: "2026-12-12T21:18:03Z"
+  minutes: 416
+  trigger: changes
+  changed: ["yt-cluster-lite", "ytcluster_ui"]
+  sources: {"diff-data": "c4b6813", "diff-doc-rs": "093ee16", "etcd": "38c7d61", "infra_apt": "3f5b4c2", "marg": "3390e37", "rppd": "2a8e0b1", "schema_guard": "d56ccbd", "sge": "4af3ab0", "shim": "ad91912", "signon": "d240851", "yt-cluster": "db7537e+dirty", "yt-cluster-lite": "57c4284", "ytcluster_dist": "70b1641", "ytcluster_ui": "3d10119+dirty", "ytproxy": "5e8d811"}
+  version: {deb: "1.21.15", ytserv: "1.21.15", bumped: true}
+  steps:
+    - {name: build, result: pass, minutes: 46}
+    - {name: release, result: pass, minutes: 222}
+    - {name: security-gate, result: pass, minutes: 4}
+    - {name: publish, result: pass, minutes: 5}
+  suites:
+    - {name: "lxc", passed: 99, failed: 0, minutes: 2, result: pass}
+    - {name: "unit", passed: 2787, failed: 0, minutes: 26, result: pass}
+    - {name: "deps", passed: 407, failed: 0, minutes: 1, result: pass}
+    - {name: "migrate", passed: 145, failed: 0, minutes: 32, result: pass}
+    - {name: "llm", passed: 101, failed: 0, minutes: 10, result: pass}
+    - {name: "topology-3", passed: 473, failed: 0, minutes: 38, result: pass}
+    - {name: "topology-2", passed: 399, failed: 0, minutes: 44, result: pass}
+    - {name: "topology-4", passed: 408, failed: 0, minutes: 45, result: pass}
+    - {name: "topology-1", passed: 308, failed: 0, minutes: 28, result: pass}
+    - {name: "rmc", passed: 1006, failed: 0, minutes: 36, result: pass}
+    - {name: "topology-py", passed: 347, failed: 0, minutes: 42, result: pass}
+    - {name: "topo-membership", passed: 129, failed: 0, minutes: 9, result: pass}
+    - {name: "hier", passed: 111, failed: 0, minutes: 9, result: pass}
+    - {name: "topo", passed: 474, failed: 0, minutes: 33, result: pass}
+    - {name: "topo-faults", passed: 200, failed: 0, minutes: 16, result: pass}
+    - {name: "jepsen-1", passed: 14, failed: 0, minutes: 33, result: pass}
+    - {name: "jepsen-2", passed: 3, failed: 0, minutes: 15, result: pass}
+    - {name: "pgbench-m2m", passed: 5, failed: 0, minutes: 45, result: pass}
+    - {name: "codes", passed: 2, failed: 0, minutes: 0, result: pass}
+  totals: {passed: 7418, failed: 0}
+  result: pass
+  published: {deb: "1.21", rpm: "1.21.15", tgz: "1.21.15", image: "dbinvent/yt:1.21.15"}
+  ab: "base cw 26.4/s ok, cwc 27.1/s ok, one-node 28.0/s ok | peer_stream cw 27.1/s ok, cwc 26.6/s ok | one_pc one-node 28.7/s ok, kill ok (row on every voter)"

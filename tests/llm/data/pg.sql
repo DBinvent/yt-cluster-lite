@@ -10,8 +10,8 @@
 -- routing questions are about. YT Cluster has two kinds of shard, and yt_llm treats
 -- them differently:
 --   pinned (module A shard=owner; outer=pin: the owner column names the node)
---     shop.web_events   also in ClickHouse: answered from there, and it says so
---     shop.clicks       only here: refused - DataFusion over shards is not built
+--     shop.web_events   also in ClickHouse: read by the nodes that hold it (MPP)
+--     shop.clicks       only here: read by the nodes that hold it (MPP)
 --   ring hash (module A shard=id; outer=reject: owners follow the live ring)
 --     shop.sessions     also in ClickHouse: left off yt_llm's lists, so the
 --                       ClickHouse copy answers as a table of its own

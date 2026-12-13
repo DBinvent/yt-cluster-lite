@@ -53,6 +53,7 @@ tests, each with its write-up:
 | | |
 |---|---|
 | [llm/](llm/README.md) | `yt_llm`: questions in plain language, answered by PostgreSQL, DataFusion or ClickHouse, on a docker cluster of three YT Cluster and three ClickHouse nodes. The article: [llm/report.md](llm/report.md); the run: [llm/results.md](llm/results.md) |
+| [mpp/](mpp/README.md) | MPP: statements over the nodes that hold the tables, each node reading its part in a snapshot of its own as the caller, checked row for row against the whole tables; refusals, a role, a cancel, a holder down - a round without the model service and one with it, on a docker cluster of three YT Cluster nodes |
 | [rmc/](rmc/README.md) | resilience and membership under change: three linked clusters (one above two) keep every acknowledged write and their boundaries while nodes are added at runtime on every level, leadership moves, nodes restart, and a whole cluster is replaced one node at a time. The plan: [rmc/plan.md](rmc/plan.md); the run: [rmc/results.md](rmc/results.md) |
 | [cluster-test1.md](cluster-test1.md) | where the time goes in a 3-node cluster, against PostgreSQL's own synchronous replication; harness [cluster-test1-matrix.sh](cluster-test1-matrix.sh) |
 | [cluster-test2.md](cluster-test2.md) | HPC: subterm leases against the per-statement checkin round trip |
@@ -92,7 +93,7 @@ rmc/ and llm/ keep their own `.env`.
 3. builds the extension for every PostgreSQL major and the PostgreSQL 18 package,
    and runs unit (the workspace's unit tests, ytctl's TUI among them), topology (on the regular ytserv), topology-py (fixture A's
    server-function scripts, on ytserv-all, the build with Python functions), hier,
-   lxc, migrate (a running database into a cluster), llm, topo (t0-t4, t6), topo
+   lxc, migrate (a running database into a cluster), llm, mpp, topo (t0-t4, t6), topo
    faults (t5), topo membership (t7) and rmc;
 4. when every suite passed - a test of a known gap fails until the gap is fixed,
    so it blocks too - builds the release (every glibc target, EL9, musl) and

@@ -53,12 +53,16 @@ BEGIN
         RAISE NOTICE '%', format('%s %s.note: %s', CASE WHEN coalesce(s->>'notes', '') LIKE '%' || note || '%'
             THEN 'PASS' ELSE 'FAIL' END, label, 'the answer says: ' || note);
     END IF;
+    -- a table whole here: rppd's script registers it; one the nodes hold (mpp): the plan by holder
     IF engine = 'df' THEN
-        RAISE NOTICE '%', format('%s %s.plan: %s table(s), %s partition(s), the script %s',
-            CASE WHEN s->>'script' LIKE '%CREATE EXTERNAL TABLE%' AND json_array_length(s->'plan'->'tables') > 0
+        RAISE NOTICE '%', format('%s %s.plan: %s table(s), %s partition(s), %s',
+            CASE WHEN (s->>'script' LIKE '%CREATE EXTERNAL TABLE%' OR s->'plan'->>'engine' = 'mpp')
+                      AND json_array_length(s->'plan'->'tables') > 0
                  THEN 'PASS' ELSE 'FAIL' END, label, json_array_length(s->'plan'->'tables'),
             (SELECT sum(json_array_length(t->'parts')) FROM json_array_elements(s->'plan'->'tables') t),
-            CASE WHEN s->>'script' LIKE '%CREATE EXTERNAL TABLE%' THEN 'registers them' ELSE 'is missing' END);
+            CASE WHEN s->>'script' LIKE '%CREATE EXTERNAL TABLE%' THEN 'the script registers them'
+                 WHEN s->'plan'->>'engine' = 'mpp' THEN 'read by the nodes that hold them'
+                 ELSE 'the script is missing' END);
     END IF;
 
     t0 := clock_timestamp();
@@ -111,4 +115,53 @@ EXCEPTION WHEN query_canceled OR others THEN
     secs := round(extract(epoch FROM clock_timestamp() - t0)::numeric, 1);
     RAISE NOTICE '%', format('%s %s.refused: in %s s: %s', CASE WHEN SQLERRM LIKE '%' || expect || '%'
         THEN 'PASS' ELSE 'FAIL' END, label, secs, SQLERRM);
+END $f$;
+
+-- [mpp] A statement run as written over the nodes ('sql: <statement>', no model
+-- asked): the statement answer is df, and a page of its rows - read by the nodes
+-- that hold the tables - is `want`. `note`, when given, must be in its notes.
+CREATE FUNCTION pg_temp.run_sql(label text, stmt text, want text[], note text DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql AS $f$
+DECLARE
+    t0   timestamptz := clock_timestamp();
+    s    json;
+    d    json;
+    got  text[];
+    secs numeric;
+BEGIN
+    BEGIN
+        s := yt_llm_query('sql: ' || stmt);
+    EXCEPTION WHEN query_canceled OR others THEN
+        RAISE NOTICE 'FAIL %.type: %', label, SQLERRM;
+        RETURN;
+    END;
+    RAISE NOTICE '%', format('%s %s.type: %s, as written: %s, the plan %s', CASE WHEN s->>'type' = 'df' AND s->>'sql' = stmt
+        AND s->'plan'->>'engine' = 'mpp' THEN 'PASS' ELSE 'FAIL' END, label, s->>'type', s->>'sql',
+        CASE WHEN s->'plan'->>'engine' = 'mpp' THEN 'by the nodes' ELSE 'not by the nodes' END);
+    IF s->'plan' IS NOT NULL THEN
+        RAISE NOTICE 'INFO %.plan: %', label, s->'plan';
+    END IF;
+    t0 := clock_timestamp();
+    BEGIN
+        d := yt_llm_query('sql: ' || stmt, 0, 1000);
+        SELECT array_agg(x ORDER BY x) INTO got
+          FROM (SELECT (SELECT string_agg(v, '|' ORDER BY v) FROM json_each_text(r) e(k, v)) AS x
+                  FROM json_array_elements(d->'data') r) a;
+        secs := round(extract(epoch FROM clock_timestamp() - t0)::numeric, 1);
+        IF d->'notes' IS NOT NULL THEN
+            RAISE NOTICE 'INFO %.notes: %', label, d->'notes';
+        END IF;
+        IF d->>'type' = 'data' AND d->>'engine' = 'df' AND got IS NOT DISTINCT FROM want THEN
+            RAISE NOTICE 'PASS %.data: % rows read by the nodes, the same as by hand, % s', label, d->>'total_rows', secs;
+        ELSE
+            RAISE NOTICE 'FAIL %.data: engine %, % s: got % want %', label, d->>'engine', secs, got, want;
+            RETURN;
+        END IF;
+        IF note IS NOT NULL THEN
+            RAISE NOTICE '%', format('%s %s.note: %s', CASE WHEN coalesce(d->>'notes', '') LIKE '%' || note || '%'
+                THEN 'PASS' ELSE 'FAIL' END, label, 'the answer says: ' || note);
+        END IF;
+    EXCEPTION WHEN query_canceled OR others THEN
+        RAISE NOTICE 'FAIL %.data: %', label, SQLERRM;
+    END;
 END $f$;

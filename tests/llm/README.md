@@ -115,8 +115,10 @@ pinned row names that node as its owner. ClickHouse holds all the rows of
 
 **yt_llm treats the two kinds of shard differently.** A pinned table is on the
 DataFusion list as "sharded: each holder has only its own rows". A question over
-it goes to ClickHouse when ClickHouse has the table, and the answer says so.
-Otherwise it is refused. A ring-hash table is left off every list, because its
+it is read by the nodes that hold it - ytserv's MPP (yt-cluster `mpp.md`): each
+holder reads its own rows, each row counted once - even when ClickHouse has the
+table too, as the live rows; ClickHouse answers when the nodes cannot. The answer
+says it was read on 3 nodes. A ring-hash table is left off every list, because its
 owners follow the live ring and there is no stable split (yt-pgxt `df-todo.md`
 §0.3). So ClickHouse's table of the same name answers as a table of its own, and
 a question needing the PostgreSQL one is refused.
@@ -131,17 +133,19 @@ a question needing the PostgreSQL one is refused.
 | D2 | What is the total quantity ordered for each product category? | DataFusion | a join in PostgreSQL |
 | C1 | How many page views came from each country? | ClickHouse | ClickHouse by hand |
 | C2 | What is the total view duration in milliseconds for each device type? | ClickHouse | ClickHouse by hand |
-| R1 | How many web events of each type are there? | ClickHouse, for a pinned shard | ClickHouse by hand; the answer must say "not whole on this node" |
-| R2 | How many times was each button clicked? | nobody: a pinned shard ClickHouse does not have | the refusal names P4/P5 |
+| R1 | How many web events of each type are there? | the nodes that hold the pinned shard (MPP), though ClickHouse has it too | ClickHouse by hand; the answer must say "read on 3 nodes" |
+| R2 | How many times was each button clicked? | the nodes that hold the pinned shard (MPP) | the rows' generator in PostgreSQL; the answer must say "read on 3 nodes" |
 | R3 | How many sessions came from each channel? | ClickHouse's own table: the ring-hash shard is off the lists | ClickHouse by hand |
 | R4 | What is the total refund amount for each reason? | nobody: a ring-hash shard ClickHouse does not have | a refusal ("no target here answers") |
+| M1-M7 | `sql: <statement>`, no model asked: the pinned shards grouped, joined, top-N and counted; the whole `shop.customers` split over the nodes; `shop.refunds` (ring hash) | the nodes (MPP) | the rows' generators in PostgreSQL; M7 a refusal naming RING_HASH |
 
 For each answered question, the test checks:
 - the engine that answered;
 - the rows of a page (`yt_llm_query`);
 - the rows of `yt_llm()`, compared as sets of values.
 
-A df answer's plan and script are checked too.
+A df answer's plan is checked too: a script that registers the tables (whole
+here, rppd's), or the plan by holder (read by the nodes).
 
 **Not built, so tested as a refusal:** DataFusion over a table no node holds whole
 (yt-pgxt `llm/llm2.md` P4, P5). A question over such a table is answered from

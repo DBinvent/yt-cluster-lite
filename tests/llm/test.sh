@@ -10,12 +10,17 @@
 #        D*  DataFusion - tables named in C llm_df_tables, read by ytserv
 #        C*  ClickHouse - tables only ClickHouse has, over three shards
 #        R1  a table pinned-sharded over the YT Cluster nodes that ClickHouse also
-#            has: answered from ClickHouse, and the answer says why
-#        R2  a pinned-sharded table ClickHouse does not have: refused -
-#            DataFusion over shards is not built (yt-pgxt llm/llm2.md P4, P5)
+#            has: read by the nodes that hold it (ytserv's MPP, yt-cluster mpp.md),
+#            the live rows rather than ClickHouse's copy, and the answer says so
+#        R2  a pinned-sharded table ClickHouse does not have: read by the nodes
+#            that hold it, and the answer says so
 #        R3  a ring-hash-sharded table ClickHouse also has: left off yt_llm's
 #            lists, so ClickHouse's copy answers as a table of its own
 #        R4  a ring-hash-sharded table ClickHouse does not have: refused
+#        M*  [mpp] 'sql: <statement>', run as written over the nodes (no model):
+#            the pinned shards read where they are, each row counted once, a
+#            join and a top-N over them, a count, the whole tables split over
+#            the three nodes; a ring-hash table refused
 # Output: results/run-<UTC time>.log. Exit status 0 when nothing FAILed, 77
 # when the model service does not answer (probe.sh) and nothing was tested.
 . "$(dirname "$0")/lib.sh"
@@ -86,14 +91,32 @@ SELECT pg_temp.ask('$1.C1', \$q\$How many page views came from each country?\$q\
     pg_temp.want_tsv(\$t\$$W_C1\$t\$));
 SELECT pg_temp.ask('$1.C2', \$q\$What is the total view duration in milliseconds for each device type?\$q\$, 'ch',
     pg_temp.want_tsv(\$t\$$W_C2\$t\$));
-SELECT pg_temp.ask('$1.R1', \$q\$How many web events of each type are there?\$q\$, 'ch',
-    pg_temp.want_tsv(\$t\$$W_R1\$t\$), 'not whole on this node');
-SELECT pg_temp.refused('$1.R2', \$q\$How many times was each button clicked?\$q\$,
-    'DataFusion on another holder or over shards is not built yet');
+SELECT pg_temp.ask('$1.R1', \$q\$How many web events of each type are there?\$q\$, 'df',
+    pg_temp.want_tsv(\$t\$$W_R1\$t\$), 'read on 3 nodes');
+SELECT pg_temp.ask('$1.R2', \$q\$How many times was each button clicked?\$q\$, 'df',
+    pg_temp.want_sql(\$r\$select b, count(*) from (select (array['buy','buy','add','add','add','share'])[g % 6 + 1] b
+                           from generate_series(1, 600) g) x group by b\$r\$), 'read on 3 nodes');
 SELECT pg_temp.ask('$1.R3', \$q\$How many sessions came from each channel?\$q\$, 'ch',
     pg_temp.want_tsv(\$t\$$W_R3\$t\$));
 SELECT pg_temp.refused('$1.R4', \$q\$What is the total refund amount for each reason?\$q\$,
     'no target here answers');
+SELECT pg_temp.run_sql('$1.M1', \$s\$SELECT button, count(*) AS n FROM shop.clicks GROUP BY button\$s\$,
+    pg_temp.want_sql(\$r\$select b, count(*) from (select (array['buy','buy','add','add','add','share'])[g % 6 + 1] b
+                           from generate_series(1, 600) g) x group by b\$r\$), 'read on 3 nodes');
+SELECT pg_temp.run_sql('$1.M2', \$s\$SELECT event_type, count(*) AS n, sum(amount) AS total FROM shop.web_events GROUP BY event_type\$s\$,
+    pg_temp.want_sql(\$r\$select e, count(*), sum(a) from (select (array['view','view','view','click','click','cart','buy'])[g % 7 + 1] e,
+                           (g * 7) % 100 a from generate_series(1, 900) g) x group by e\$r\$), 'read on 3 nodes');
+SELECT pg_temp.run_sql('$1.M3', \$s\$SELECT c.button, count(*) AS n FROM shop.clicks c JOIN shop.web_events w ON w.id = c.id WHERE w.event_type = 'view' GROUP BY c.button\$s\$,
+    pg_temp.want_sql(\$r\$select (array['buy','buy','add','add','add','share'])[g % 6 + 1] b, count(*)
+                           from generate_series(1, 600) g where (array['view','view','view','click','click','cart','buy'])[g % 7 + 1] = 'view'
+                           group by b\$r\$));
+SELECT pg_temp.run_sql('$1.M4', \$s\$SELECT id, amount FROM shop.web_events ORDER BY amount DESC, id LIMIT 5\$s\$,
+    pg_temp.want_sql(\$r\$select g, (g * 7) % 100 from generate_series(1, 900) g order by (g * 7) % 100 desc, g limit 5\$r\$));
+SELECT pg_temp.run_sql('$1.M5', \$s\$SELECT count(*) AS n FROM shop.clicks\$s\$,
+    pg_temp.want_sql(\$r\$select 600\$r\$));
+SELECT pg_temp.run_sql('$1.M6', \$s\$SELECT country, count(*) AS n FROM shop.customers GROUP BY country\$s\$,
+    pg_temp.want_sql(\$r\$select country, count(*) from shop.customers group by country\$r\$));
+SELECT pg_temp.refused('$1.M7', \$q\$sql: SELECT count(*) FROM shop.refunds\$q\$, 'RING_HASH');
 SQL
 }
 for n in $TEST_NODES; do

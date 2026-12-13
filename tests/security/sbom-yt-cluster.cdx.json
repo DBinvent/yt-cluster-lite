@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:24e897ae-3cfc-40d4-a58f-35a3fdac57c0",
+  "serialNumber": "urn:uuid:4f95102b-0da3-4ed3-a3ea-35fe2625fd6a",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-11T18:16:19+00:00",
+    "timestamp": "2026-12-12T21:18:04+00:00",
     "tools": {
       "components": [
         {
@@ -20,7 +20,7 @@
       ]
     },
     "component": {
-      "bom-ref": "2dbe2ab9-e773-4468-b70e-a5bfcc94a769",
+      "bom-ref": "86ebc90c-5db8-4cd3-9fed-a13a350d1121",
       "type": "application",
       "name": "/src",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "428663a4-ae14-478e-9a5f-677110f092a9",
+      "bom-ref": "86672be3-d0af-497b-89f9-573697ac06b8",
       "type": "application",
       "name": "Cargo.lock",
       "properties": [
@@ -11302,15 +11302,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytctl@1.21.14",
+      "bom-ref": "pkg:cargo/ytctl@1.21.15",
       "type": "library",
       "name": "ytctl",
-      "version": "1.21.14",
-      "purl": "pkg:cargo/ytctl@1.21.14",
+      "version": "1.21.15",
+      "purl": "pkg:cargo/ytctl@1.21.15",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytctl@1.21.14"
+          "value": "ytctl@1.21.15"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11319,15 +11319,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytserv@1.21.14",
+      "bom-ref": "pkg:cargo/ytserv@1.21.15",
       "type": "library",
       "name": "ytserv",
-      "version": "1.21.14",
-      "purl": "pkg:cargo/ytserv@1.21.14",
+      "version": "1.21.15",
+      "purl": "pkg:cargo/ytserv@1.21.15",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytserv@1.21.14"
+          "value": "ytserv@1.21.15"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -11525,16 +11525,16 @@
   ],
   "dependencies": [
     {
-      "ref": "2dbe2ab9-e773-4468-b70e-a5bfcc94a769",
+      "ref": "86672be3-d0af-497b-89f9-573697ac06b8",
       "dependsOn": [
-        "428663a4-ae14-478e-9a5f-677110f092a9"
+        "pkg:cargo/ytctl@1.21.15",
+        "pkg:cargo/ytserv@1.21.15"
       ]
     },
     {
-      "ref": "428663a4-ae14-478e-9a5f-677110f092a9",
+      "ref": "86ebc90c-5db8-4cd3-9fed-a13a350d1121",
       "dependsOn": [
-        "pkg:cargo/ytctl@1.21.14",
-        "pkg:cargo/ytserv@1.21.14"
+        "86672be3-d0af-497b-89f9-573697ac06b8"
       ]
     },
     {
@@ -16861,7 +16861,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytctl@1.21.14",
+      "ref": "pkg:cargo/ytctl@1.21.15",
       "dependsOn": [
         "pkg:cargo/aes-gcm@0.11.1",
         "pkg:cargo/aes@0.9.3",
@@ -16897,7 +16897,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytserv@1.21.14",
+      "ref": "pkg:cargo/ytserv@1.21.15",
       "dependsOn": [
         "pkg:cargo/async-trait@0.1.92",
         "pkg:cargo/base64@0.23.1",

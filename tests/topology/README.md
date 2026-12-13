@@ -61,6 +61,7 @@ look like they are exercising a fix that was never deployed. Check with:
 | `40_tier.sh` | `no_up` keeps a tier-1 table off tier 0 |
 | `50_shard.sh` | `az_node_uuid` puts each row only in its owner's zone |
 | `60_write_az.sh` | `writable_az`: east holds the table, only top may originate writes |
+| `60b_shard_dns.sh` | a write another az owns: refused 25006 naming the az's DNS name (YT-E1870 a pinned row, YT-E1868 a table only top writes); the cluster DNS answers that name with the az's nodes, where the write goes through; then ytproxy (built from its sibling checkout, `YTPROXY`) on an east node sends such writes there itself: a refused one again (also inside BEGIN), one its table's rule places before it runs |
 | `70_reshape.sh` | moving a table east → east+west loses no row and duplicates none |
 | `80_recon.sh` | a row corrupted out of band is detected and repaired from the majority |
 | `85_alert.sh` | an unrepairable split-vote row is blocked and filed to `yt_alert` |

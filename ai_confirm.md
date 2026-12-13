@@ -1,7 +1,7 @@
 # Is it true? The comparison table of dbinvent.com, cross-referenced
 
 The comparison table on https://www.dbinvent.com/ ("Why not the thing you already tried"): for seven PostgreSQL
-clustering options and 17 capabilities, and its hybrid table below it, 144 statements in all, as of November 2026. Each one comes
+clustering options and 14 capabilities, and its hybrid table below it, 123 statements in all, as of November 2026. Each one comes
 with the page that states it and the sentence quoted from that page: YT Cluster as DBinvent states
 and explains it on dbinvent.com, every other project as its own documentation states it, and
 third-party sources where there are some. It cross-references what each project documents - and
@@ -12,7 +12,7 @@ answer are at the end.
 
 ## How a statement reads
 
-Every statement is a block, numbered by project (A to G) and capability (1 to 17), such as C4:
+Every statement is a block, numbered by project (A to G) and capability (1 to 14), such as C4:
 
 - Project and Capability: whose statement it is, and about what.
 - Mark: Yes, Partly or No - see the rules at the end.
@@ -25,33 +25,30 @@ feature, or its overview, which shows what the project does instead.
 
 ## The capabilities
 
-1. Preventing data loss by 2PC guarantee
-2. Smart 2PC - a participant node that fails does not ruin cluster writes
-3. Core component open source (MIT)
+1. Preventing data loss by 2PC
+2. Smart 2PC - a node that fails, or a site cut off, does not ruin cluster writes
+3. Core component source available (MIT, Apache or own license)
 4. Every node accepts writes
 5. Keeps writing when a node fails
-6. A site cut off from the network keeps writing
-7. Consistency chosen per table
-8. Unmodified PostgreSQL engine
-9. No data migration to start
-10. Sharding by rules: overlapping shards, availability zones (AZ)
-11. MPP analytics on the same data
-12. Serverless Python, KV and queue, built in
-13. Versioned schema changes rolled over the cluster, built in: full HA, no cluster lock
-14. The cluster carries the migration scripts to its nodes
-15. A stopped schema change picks up by itself
-16. A CI told when a schema change is on every node
-17. Leave any time, back to plain PostgreSQL
+6. Consistency chosen per table
+7. Unmodified PostgreSQL engine
+8. No data migration to start
+9. Sharding by rules: overlapping shards, availability zones (AZ)
+10. MPP analytics on the same data
+11. Serverless Python, KV and queue, built in
+12. Rolling schema deployment, built in: node by node, the nodes on different schema versions meanwhile; no cluster lock; a stopped change resumes by itself
+13. A CI told when a schema change is on every node
+14. Leave the cluster any time, back to plain PostgreSQL
 
 ## What a capability covers
 
 A capability is what its name states, by the mechanism it names. Where a project could seem to
 have it through another mechanism, its scope is:
 
-- **Preventing data loss by 2PC guarantee**: the 2PC itself puts a committed transaction on more than one node, so a node that fails loses none of it. A 2PC across shards that hold different rows keeps no copy: it makes one transaction atomic over those shards. The copy a shard has comes from replication, a mechanism apart from that 2PC, so such a project is No here whatever its replication; a project with no 2PC is No.
-- **Smart 2PC - a participant node that fails does not ruin cluster writes**: a 2PC that goes on when one of its participants fails. A 2PC that rolls back the transactions in progress when a participant fails is No; a project with no 2PC is No, however it fails over to a standby or restarts.
+- **Preventing data loss by 2PC**: the 2PC itself puts a committed transaction on more than one node, so a node that fails loses none of it. A 2PC across shards that hold different rows keeps no copy: it makes one transaction atomic over those shards. The copy a shard has comes from replication, a mechanism apart from that 2PC, so such a project is No here whatever its replication; a project with no 2PC is No.
+- **Smart 2PC - a node that fails, or a site cut off, does not ruin cluster writes**: a 2PC that goes on when one of its participants fails, or when a site is cut off from the network and writes on, on its own side. A 2PC that rolls back the transactions in progress when a participant fails is No. A project with no 2PC is No when a node's failure stops its writes until a failover to a standby or a restart, and Partly when its writes go on through it with no failover (CockroachDB: each range's consensus quorum) - the outcome without the 2PC.
 - **Unmodified PostgreSQL engine**: the PostgreSQL server as the PostgreSQL project releases it, an extension or a proxy beside it allowed. An engine with its internals or its storage layer substituted is modified: No.
-- **MPP analytics on the same data**: massively parallel analytics run by the project itself on the data it holds. A capability of another product is not the column's, even one sold by the same cloud: No.
+- **MPP analytics on the same data**: massively parallel analytics run by the project itself on the data it holds: one query run across the cluster, as Spark runs it - split into parts, the parts run on the shards, their results combined back and the rest of the SQL run on them. A capability of another product is not the column's, even one sold by the same cloud: No. The speeds are ClickBench's (https://github.com/ClickHouse/ClickBench): its hot-run score on one c6a.4xlarge machine (16 vCPU), 43 queries; Nx slower is a project's score divided by DataFusion's (Parquet, 2026-12-12), Spark (2026-05-11) 16x slower. ClickBench runs each project on one machine: the speed a part runs at on its shard, not a run across nodes, which no public benchmark covers for these projects; a project not in it is given the result of PostgreSQL, the engine that does its work.
 - **Nothing between the application and your database servers**: no service of the project sits on the path between the application and the database. A sync service, a connector or a message broker is between, self-hosted or hosted: No.
 
 ## The statements, by project
@@ -63,7 +60,7 @@ DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.c
 #### A1
 
 - Project: YT Cluster
-- Capability: Preventing data loss by 2PC guarantee
+- Capability: Preventing data loss by 2PC
 - Mark: Yes
 - Note: 2PC across the nodes, no switch: a commit returns once more than half of the other nodes hold it (the default, half - per table all, or fewer)
 - Source: https://www.dbinvent.com/cluster/guide/configuration#failover-settings
@@ -74,20 +71,22 @@ DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.c
 #### A2
 
 - Project: YT Cluster
-- Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
+- Capability: Smart 2PC - a node that fails, or a site cut off, does not ruin cluster writes
 - Mark: Yes
-- Note: [the party is chosen among the nodes up](https://dbinvent.com/book/1/11-a-node-is-a-postgresql-you-already-have)
+- Note: [the party is chosen among the nodes up](https://dbinvent.com/book/1/11-a-node-is-a-postgresql-you-already-have); a site cut off writes on as a linked cluster of its own, by rules set per table
 - Source: https://www.dbinvent.com/cluster/guide/docker
   Quote: "A node going down stops nothing: the others go on taking writes, and it catches up when it is back."
 - Source: https://www.dbinvent.com/cluster/guide/configuration#failover-settings
   Quote: "YT Cluster allows user to specify how many cluster nodes must synchronously repeat the transaction before it is considered successful."
+- Source: https://www.dbinvent.com/cluster/articles/disconnected-operations#what-dbinvent-does
+  Quote: "Every node is a complete, ACID PostgreSQL database. It reads and writes at full speed with no connectivity whatsoever"
 
 #### A3
 
 - Project: YT Cluster
-- Capability: Core component open source (MIT)
+- Capability: Core component source available (MIT, Apache or own license)
 - Mark: Yes
-- Note: the node's core, yt-lite: the protocol and the PostgreSQL extension; the cluster's own server is not
+- Note: the node's core, yt-lite, MIT: the protocol and the PostgreSQL extension; the cluster's own server is not
 - Source: https://www.dbinvent.com/cluster/
   Quote: "Open source node - yt-lite, the open-source version of the cluster node, under the MIT license: a YT node for one database, linked to a YT Cluster above it."
 - Source: https://www.dbinvent.com/cluster/guide/licensing#open-core
@@ -124,15 +123,6 @@ DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.c
 #### A6
 
 - Project: YT Cluster
-- Capability: A site cut off from the network keeps writing
-- Mark: Yes
-- Note: as a linked cluster of its own, by rules set per table
-- Source: https://www.dbinvent.com/cluster/articles/disconnected-operations#what-dbinvent-does
-  Quote: "Every node is a complete, ACID PostgreSQL database. It reads and writes at full speed with no connectivity whatsoever"
-
-#### A7
-
-- Project: YT Cluster
 - Capability: Consistency chosen per table
 - Mark: Yes
 - Note: nodes to confirm, conflict rule
@@ -141,7 +131,7 @@ DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.c
 - Source: https://www.dbinvent.com/cluster/articles/disjoint-json
   Quote: "Per-table merge for jsonb row updates is configured through CfgTabl."
 
-#### A8
+#### A7
 
 - Project: YT Cluster
 - Capability: Unmodified PostgreSQL engine
@@ -150,7 +140,7 @@ DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.c
 - Source: https://www.dbinvent.com/cluster/guide/architecture#extension
   Quote: "The extension works inside the PostgreSQL server address space and communicates only with the YT-Server application of the respective node."
 
-#### A9
+#### A8
 
 - Project: YT Cluster
 - Capability: No data migration to start
@@ -161,7 +151,7 @@ DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.c
 - Source: https://www.dbinvent.com/cluster/articles/easy-scalability
   Quote: "Installing the extension makes it a node in place - nothing is dumped, copied or reloaded - and removing it leaves plain PostgreSQL with the data still there."
 
-#### A10
+#### A9
 
 - Project: YT Cluster
 - Capability: Sharding by rules: overlapping shards, availability zones (AZ)
@@ -172,16 +162,22 @@ DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.c
 - Source: https://www.dbinvent.com/cluster/guide/architecture#topology
   Quote: "Replication scope and row placement are rules rather than a deployed shape."
 
-#### A11
+#### A10
 
 - Project: YT Cluster
 - Capability: MPP analytics on the same data
 - Mark: Yes
-- Note: DataFusion beside each node, given the data layout by ytserv; tested in public
+- Note: DataFusion beside each node, given the data layout by ytserv, the rows copied to it as a query runs; the engine itself 16x faster than Spark in ClickBench; tested in public
 - Source: https://www.dbinvent.com/cluster/guide/architecture#mpp
   Quote: "Analytical queries are planned and executed by Apache DataFusion across the declared topology, reaching tables already marked for cluster synchronization without copying them anywhere first."
+- Source: https://github.com/DBinvent/yt-cluster-lite/blob/main/tests/topology/PLAN.md
+  Quote: "The function therefore `COPY`s each range to a CSV (`copy_expert`, client-side, so no server file privilege) and `register_csv`s it."
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/datafusion/results/20261212/c6a.4xlarge.json
+  Quote: ""system": "DataFusion (Parquet, single)", "date": "2026-12-12", "machine": "c6a.4xlarge""
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/spark/results/20260511/c6a.4xlarge.json
+  Quote: ""system": "Spark", "date": "2026-05-11", "machine": "c6a.4xlarge""
 
-#### A12
+#### A11
 
 - Project: YT Cluster
 - Capability: Serverless Python, KV and queue, built in
@@ -194,36 +190,20 @@ DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.c
 - Source: https://www.dbinvent.com/cluster/guide/architecture#etcd
   Quote: "The queue is built on it: a named queue with ordering and delivery guarantees"
 
-#### A13
+#### A12
 
 - Project: YT Cluster
-- Capability: Versioned schema changes rolled over the cluster, built in: full HA, no cluster lock
+- Capability: Rolling schema deployment, built in: node by node, the nodes on different schema versions meanwhile; no cluster lock; a stopped change resumes by itself
 - Mark: Yes
-- Note: node by node or all at once, from one row
+- Note: node by node or all at once, from one row; a stopped one the leader takes over
 - Source: https://www.dbinvent.com/cluster/guide/schema-rollout#how
   Quote: "Nodes do it in turn on purpose: every node not migrating is up and serving"
 - Source: https://www.dbinvent.com/cluster/guide/schema-rollout#at-once
   Quote: "Optional: the worker tells every node at the same time."
-
-#### A14
-
-- Project: YT Cluster
-- Capability: The cluster carries the migration scripts to its nodes
-- Mark: Yes
-- Note: a zip or a folder, checked by MD5
-- Source: https://www.dbinvent.com/cluster/guide/schema-rollout#scripts
-  Quote: "The archive on the node you start from is carried to every other node over gRPC, and checked by its MD5."
-
-#### A15
-
-- Project: YT Cluster
-- Capability: A stopped schema change picks up by itself
-- Mark: Yes
-- Note: the leader takes it over
 - Source: https://www.dbinvent.com/cluster/guide/schema-rollout#failure
   Quote: "The leader, also a new one after an election, asks every node about a roll in progress or abandoned, and takes it over with itself as the origin."
 
-#### A16
+#### A13
 
 - Project: YT Cluster
 - Capability: A CI told when a schema change is on every node
@@ -232,16 +212,20 @@ DBinvent's PostgreSQL cluster - as DBinvent states and explains it on dbinvent.c
 - Source: https://www.dbinvent.com/cluster/guide/schema-rollout#ci
   Quote: "The etcds bridge sends it on, to Kafka or over HTTPS to the CI"
 
-#### A17
+#### A14
 
 - Project: YT Cluster
-- Capability: Leave any time, back to plain PostgreSQL
+- Capability: Leave the cluster any time, back to plain PostgreSQL
 - Mark: Yes
-- Note: tested in public
+- Note: plain SQL, no backend change; tested in public
 - Source: https://www.dbinvent.com/cluster/guide/migration#back
   Quote: "The way out has no downtime either: the same in reverse, one node at a time, while the others keep writing."
 - Source: https://www.dbinvent.com/cluster/guide/migration#tested
   Quote: "This procedure is a public test suite on the nightly run"
+- Source: https://www.dbinvent.com/cluster/guide/migration#back
+  Quote: "The last node left is a plain PostgreSQL server with all the data."
+- Source: https://www.dbinvent.com/cluster/
+  Quote: "No code change - same SQL, same drivers, same extensions."
 
 ### B. Managed Postgres
 
@@ -250,7 +234,7 @@ The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a sta
 #### B1
 
 - Project: Managed Postgres
-- Capability: Preventing data loss by 2PC guarantee
+- Capability: Preventing data loss by 2PC
 - Mark: No
 - Note: no 2PC across nodes: one primary; its standby kept by synchronous replication, read replicas asynchronously
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
@@ -261,16 +245,20 @@ The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a sta
 #### B2
 
 - Project: Managed Postgres
-- Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
+- Capability: Smart 2PC - a node that fails, or a site cut off, does not ruin cluster writes
 - Mark: No
-- Note: no 2PC: one primary; when it fails, writes wait until the service fails over to its standby
+- Note: no 2PC: one primary; when it fails, writes wait until the service fails over to its standby; a site cut off: the primary's side only
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
   Quote: "Amazon RDS manages backups, software patching, automatic failure detection, and recovery."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
+  Quote: "In some cases, a read replica resides in a different AWS Region from its primary DB instance."
+- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html
+  Quote: "You can promote a read replica into a standalone DB instance."
 
 #### B3
 
 - Project: Managed Postgres
-- Capability: Core component open source (MIT)
+- Capability: Core component source available (MIT, Apache or own license)
 - Mark: No
 - Note: a closed service; its engine PostgreSQL, under its own license, like MIT
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
@@ -301,24 +289,13 @@ The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a sta
 #### B6
 
 - Project: Managed Postgres
-- Capability: A site cut off from the network keeps writing
-- Mark: No
-- Note: the primary's side only; another region only by promoting a read replica
-- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
-  Quote: "In some cases, a read replica resides in a different AWS Region from its primary DB instance."
-- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html
-  Quote: "You can promote a read replica into a standalone DB instance."
-
-#### B7
-
-- Project: Managed Postgres
 - Capability: Consistency chosen per table
 - Mark: Partly
 - Note: per transaction, via synchronous_commit
 - Source: https://www.postgresql.org/docs/current/wal-async-commit.html
   Quote: "The user can select the commit mode of each transaction, so that it is possible to have both synchronous and asynchronous commit transactions running concurrently."
 
-#### B8
+#### B7
 
 - Project: Managed Postgres
 - Capability: Unmodified PostgreSQL engine
@@ -329,7 +306,7 @@ The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a sta
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.Extensions.html
   Quote: "You can find a list of extensions supported by Amazon RDS in the default DB parameter group for that PostgreSQL version."
 
-#### B9
+#### B8
 
 - Project: Managed Postgres
 - Capability: No data migration to start
@@ -340,7 +317,7 @@ The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a sta
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.LogicalReplication.html
   Quote: "You can use logical replication to replicate data from source tables to target tables in RDS for PostgreSQL."
 
-#### B10
+#### B9
 
 - Project: Managed Postgres
 - Capability: Sharding by rules: overlapping shards, availability zones (AZ)
@@ -349,16 +326,18 @@ The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a sta
 - Source: https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-elastic-clusters
   Quote: "Elastic clusters on the service offer two sharding models: row-based sharding and schema-based sharding."
 
-#### B11
+#### B10
 
 - Project: Managed Postgres
 - Capability: MPP analytics on the same data
 - Mark: No
-- Note: none in RDS or Cloud SQL; Azure's elastic clusters are another product, Citus
+- Note: none in RDS or Cloud SQL: one PostgreSQL, 670x slower than DataFusion in ClickBench; Azure's elastic clusters are another product, Citus
 - Source: https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-elastic-clusters
   Quote: "While Citus is just an extension, it connects multiple PostgreSQL instances."
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/postgresql/results/20260921/c6a.4xlarge.json
+  Quote: ""system": "PostgreSQL", "date": "2026-09-21", "machine": "c6a.4xlarge""
 
-#### B12
+#### B11
 
 - Project: Managed Postgres
 - Capability: Serverless Python, KV and queue, built in
@@ -367,34 +346,18 @@ The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a sta
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.Extensions.html
   Quote: "You can find a list of extensions supported by Amazon RDS in the default DB parameter group for that PostgreSQL version."
 
-#### B13
+#### B12
 
 - Project: Managed Postgres
-- Capability: Versioned schema changes rolled over the cluster, built in: full HA, no cluster lock
+- Capability: Rolling schema deployment, built in: node by node, the nodes on different schema versions meanwhile; no cluster lock; a stopped change resumes by itself
 - Mark: No
 - Note: replicated from the primary; your tool
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
   Quote: "When you make updates to the primary DB instance, Amazon RDS copies them asynchronously to the read replica."
-
-#### B14
-
-- Project: Managed Postgres
-- Capability: The cluster carries the migration scripts to its nodes
-- Mark: No
-- Note: (none)
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
   Quote: "Amazon RDS is a managed database service."
 
-#### B15
-
-- Project: Managed Postgres
-- Capability: A stopped schema change picks up by itself
-- Mark: No
-- Note: (none)
-- Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
-  Quote: "Amazon RDS is a managed database service."
-
-#### B16
+#### B13
 
 - Project: Managed Postgres
 - Capability: A CI told when a schema change is on every node
@@ -403,10 +366,10 @@ The managed cloud PostgreSQL services: the PostgreSQL engine, one primary, a sta
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html
   Quote: "Amazon RDS is a managed database service."
 
-#### B17
+#### B14
 
 - Project: Managed Postgres
-- Capability: Leave any time, back to plain PostgreSQL
+- Capability: Leave the cluster any time, back to plain PostgreSQL
 - Mark: Partly
 - Note: dump, or replicate out: the service publishes by logical replication
 - Source: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.FeatureSupport.LogicalReplication.html
@@ -419,7 +382,7 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 #### C1
 
 - Project: Neon
-- Capability: Preventing data loss by 2PC guarantee
+- Capability: Preventing data loss by 2PC
 - Mark: No
 - Note: no 2PC: a quorum of safekeepers holds the WAL (Paxos)
 - Source: https://neon.com/docs/introduction/architecture-overview
@@ -428,20 +391,22 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 #### C2
 
 - Project: Neon
-- Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
+- Capability: Smart 2PC - a node that fails, or a site cut off, does not ruin cluster writes
 - Mark: No
-- Note: no 2PC: one primary compute; one that fails is restarted, the transactions in flight lost
+- Note: no 2PC: one primary compute; one that fails is restarted, the transactions in flight lost; a site cut off: computes keep no durable state
 - Source: https://neon.com/docs/manage/computes
   Quote: "A branch can have one primary (read-write) compute and multiple read replica computes."
 - Source: https://neon.com/docs/introduction/high-availability
   Quote: "If Postgres crashes, an internal Neon process detects the issue and automatically restarts Postgres."
+- Source: https://neon.com/docs/introduction/architecture-overview
+  Quote: "Compute nodes do not own durable state and can be replaced freely."
 
 #### C3
 
 - Project: Neon
-- Capability: Core component open source (MIT)
-- Mark: Partly
-- Note: open source under Apache 2.0, not MIT; the service is not
+- Capability: Core component source available (MIT, Apache or own license)
+- Mark: Yes
+- Note: open source under Apache 2.0; the service is not
 - Source: https://github.com/neondatabase/neon
   Quote: "Neon is an open-source serverless Postgres database platform."
 - Source: https://github.com/neondatabase/neon
@@ -470,15 +435,6 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 #### C6
 
 - Project: Neon
-- Capability: A site cut off from the network keeps writing
-- Mark: No
-- Note: computes keep no durable state: they need Neon's storage
-- Source: https://neon.com/docs/introduction/architecture-overview
-  Quote: "Compute nodes do not own durable state and can be replaced freely."
-
-#### C7
-
-- Project: Neon
 - Capability: Consistency chosen per table
 - Mark: Partly
 - Note: per transaction; a commit is a quorum of its safekeepers
@@ -487,7 +443,7 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 - Source: https://neon.com/docs/introduction/architecture-overview
   Quote: "A transaction is considered committed once a quorum of safekeepers has acknowledged the WAL record"
 
-#### C8
+#### C7
 
 - Project: Neon
 - Capability: Unmodified PostgreSQL engine
@@ -496,7 +452,7 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 - Source: https://github.com/neondatabase/neon
   Quote: "It separates storage and compute and substitutes the PostgreSQL storage layer by redistributing data across a cluster of nodes."
 
-#### C9
+#### C8
 
 - Project: Neon
 - Capability: No data migration to start
@@ -505,7 +461,7 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 - Source: https://neon.com/docs/import/migrate-intro
   Quote: "Learn how to migrate data to Lakebase Postgres from different database providers and sources"
 
-#### C10
+#### C9
 
 - Project: Neon
 - Capability: Sharding by rules: overlapping shards, availability zones (AZ)
@@ -514,16 +470,18 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 - Source: https://neon.com/docs/manage/computes
   Quote: "A branch can have one primary (read-write) compute and multiple read replica computes."
 
-#### C11
+#### C10
 
 - Project: Neon
 - Capability: MPP analytics on the same data
 - Mark: No
-- Note: (none)
+- Note: one PostgreSQL compute: PostgreSQL 670x slower than DataFusion in ClickBench
 - Source: https://github.com/neondatabase/neon
   Quote: "Compute nodes are stateless PostgreSQL nodes backed by the Neon storage engine."
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/postgresql/results/20260921/c6a.4xlarge.json
+  Quote: ""system": "PostgreSQL", "date": "2026-09-21", "machine": "c6a.4xlarge""
 
-#### C12
+#### C11
 
 - Project: Neon
 - Capability: Serverless Python, KV and queue, built in
@@ -532,34 +490,16 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 - Source: https://neon.com/docs/introduction
   Quote: "Lakebase Postgres on Neon, from Databricks, includes autoscaling, instant restore, and scale-to-zero"
 
-#### C13
+#### C12
 
 - Project: Neon
-- Capability: Versioned schema changes rolled over the cluster, built in: full HA, no cluster lock
+- Capability: Rolling schema deployment, built in: node by node, the nodes on different schema versions meanwhile; no cluster lock; a stopped change resumes by itself
 - Mark: No
 - Note: replicated from the primary; branches test a schema change, your tool rolls it
 - Source: https://neon.com/docs/introduction/branching
   Quote: "Testers can create branches for testing schema changes, validating new queries, or testing potentially destructive queries"
 
-#### C14
-
-- Project: Neon
-- Capability: The cluster carries the migration scripts to its nodes
-- Mark: No
-- Note: (none)
-- Source: https://neon.com/docs/introduction/branching
-  Quote: "Testers can create branches for testing schema changes, validating new queries, or testing potentially destructive queries"
-
-#### C15
-
-- Project: Neon
-- Capability: A stopped schema change picks up by itself
-- Mark: No
-- Note: (none)
-- Source: https://neon.com/docs/introduction/branching
-  Quote: "Testers can create branches for testing schema changes, validating new queries, or testing potentially destructive queries"
-
-#### C16
+#### C13
 
 - Project: Neon
 - Capability: A CI told when a schema change is on every node
@@ -568,10 +508,10 @@ The serverless PostgreSQL platform - Lakebase Postgres on Neon, from Databricks 
 - Source: https://neon.com/docs/introduction/branching
   Quote: "Testers can create branches for testing schema changes, validating new queries, or testing potentially destructive queries"
 
-#### C17
+#### C14
 
 - Project: Neon
-- Capability: Leave any time, back to plain PostgreSQL
+- Capability: Leave the cluster any time, back to plain PostgreSQL
 - Mark: Partly
 - Note: dump, or replicate out: Neon is a logical replication publisher
 - Source: https://neon.com/docs/guides/logical-replication-guide
@@ -584,7 +524,7 @@ The MPP data warehouse (Broadcom), built on PostgreSQL; its source closed in May
 #### D1
 
 - Project: Greenplum
-- Capability: Preventing data loss by 2PC guarantee
+- Capability: Preventing data loss by 2PC
 - Mark: No
 - Note: 2PC only across segments, which hold different rows: it keeps no copy; a segment's copy is WAL replication to its mirror
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-intro-about_mvcc.html
@@ -595,16 +535,18 @@ The MPP data warehouse (Broadcom), built on PostgreSQL; its source closed in May
 #### D2
 
 - Project: Greenplum
-- Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
+- Capability: Smart 2PC - a node that fails, or a site cut off, does not ruin cluster writes
 - Mark: No
 - Note: a segment that fails rolls back the transactions in progress; its mirror, replication apart from 2PC, takes the next ones
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-highavail-topics-g-overview-of-segment-mirroring.html
   Quote: "Transactions in progress when the failure occurred roll back and must be restarted."
+- Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-intro-about_ha.html
+  Quote: "serves as a warm standby in the event that the primary coordinator host becomes non-operational"
 
 #### D3
 
 - Project: Greenplum
-- Capability: Core component open source (MIT)
+- Capability: Core component source available (MIT, Apache or own license)
 - Mark: No
 - Note: none kept in the open: its repository archived, read-only since May 2024 (that last version Apache 2.0)
 - Source: https://github.com/greenplum-db/gpdb-archive
@@ -633,22 +575,13 @@ The MPP data warehouse (Broadcom), built on PostgreSQL; its source closed in May
 #### D6
 
 - Project: Greenplum
-- Capability: A site cut off from the network keeps writing
-- Mark: No
-- Note: (none)
-- Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-intro-about_ha.html
-  Quote: "serves as a warm standby in the event that the primary coordinator host becomes non-operational"
-
-#### D7
-
-- Project: Greenplum
 - Capability: Consistency chosen per table
 - Mark: Partly
 - Note: per transaction: isolation level; mirrors alike for all
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-intro-about_mvcc.html
   Quote: "The default isolation level in Greenplum Database is READ COMMITTED"
 
-#### D8
+#### D7
 
 - Project: Greenplum
 - Capability: Unmodified PostgreSQL engine
@@ -659,7 +592,7 @@ The MPP data warehouse (Broadcom), built on PostgreSQL; its source closed in May
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-intro-arch_overview.html
   Quote: "The internals of PostgreSQL have been modified or supplemented to support the parallel structure of Greenplum Database."
 
-#### D9
+#### D8
 
 - Project: Greenplum
 - Capability: No data migration to start
@@ -668,7 +601,7 @@ The MPP data warehouse (Broadcom), built on PostgreSQL; its source closed in May
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-external-g-external-tables.html
   Quote: "to load or unload data"
 
-#### D10
+#### D9
 
 - Project: Greenplum
 - Capability: Sharding by rules: overlapping shards, availability zones (AZ)
@@ -677,16 +610,20 @@ The MPP data warehouse (Broadcom), built on PostgreSQL; its source closed in May
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-ddl-ddl-table.html
   Quote: "To ensure even distribution of hash-distributed data, choose a distribution key that is unique for each record"
 
-#### D11
+#### D10
 
 - Project: Greenplum
 - Capability: MPP analytics on the same data
 - Mark: Yes
-- Note: what it is built for
+- Note: an MPP data warehouse; ClickBench ran its segments on one machine: 14x slower than DataFusion, about as fast as Spark (16x slower)
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/ref_guide-feature_summary.html
   Quote: "a parallel, shared-nothing database system"
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/greenplum/results/20260517/c6a.4xlarge.json
+  Quote: ""system": "Greenplum", "date": "2026-05-17", "machine": "c6a.4xlarge""
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/greenplum/install
+  Quote: "it bundles a working single-node Greenplum 7 cluster."
 
-#### D12
+#### D11
 
 - Project: Greenplum
 - Capability: Serverless Python, KV and queue, built in
@@ -695,34 +632,16 @@ The MPP data warehouse (Broadcom), built on PostgreSQL; its source closed in May
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/ref_guide-feature_summary.html
   Quote: "also supports function definitions written in Python, Perl, Java, and R"
 
-#### D13
+#### D12
 
 - Project: Greenplum
-- Capability: Versioned schema changes rolled over the cluster, built in: full HA, no cluster lock
+- Capability: Rolling schema deployment, built in: node by node, the nodes on different schema versions meanwhile; no cluster lock; a stopped change resumes by itself
 - Mark: No
 - Note: DDL through the coordinator; your tool
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-intro-arch_overview.html
   Quote: "distributes workloads among segments"
 
-#### D14
-
-- Project: Greenplum
-- Capability: The cluster carries the migration scripts to its nodes
-- Mark: No
-- Note: (none)
-- Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-intro-arch_overview.html
-  Quote: "distributes workloads among segments"
-
-#### D15
-
-- Project: Greenplum
-- Capability: A stopped schema change picks up by itself
-- Mark: No
-- Note: (none)
-- Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-intro-arch_overview.html
-  Quote: "distributes workloads among segments"
-
-#### D16
+#### D13
 
 - Project: Greenplum
 - Capability: A CI told when a schema change is on every node
@@ -731,10 +650,10 @@ The MPP data warehouse (Broadcom), built on PostgreSQL; its source closed in May
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-intro-arch_overview.html
   Quote: "distributes workloads among segments"
 
-#### D17
+#### D14
 
 - Project: Greenplum
-- Capability: Leave any time, back to plain PostgreSQL
+- Capability: Leave the cluster any time, back to plain PostgreSQL
 - Mark: No
 - Note: export and migrate
 - Source: https://techdocs.broadcom.com/us/en/vmware-tanzu/data-solutions/tanzu-greenplum/7/greenplum-database/admin_guide-external-g-external-tables.html
@@ -754,7 +673,7 @@ The open-source PostgreSQL proxy with sharding and connection pooling - as its d
 #### E1
 
 - Project: PgDog
-- Capability: Preventing data loss by 2PC guarantee
+- Capability: Preventing data loss by 2PC
 - Mark: No
 - Note: 2PC only across shards, which hold different rows: it keeps no copy; a shard's copy is PostgreSQL replication, asynchronous by default: a crash can lose committed transactions
 - Source: https://docs.pgdog.dev/features/sharding/2pc/
@@ -765,18 +684,20 @@ The open-source PostgreSQL proxy with sharding and connection pooling - as its d
 #### E2
 
 - Project: PgDog
-- Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
+- Capability: Smart 2PC - a node that fails, or a site cut off, does not ruin cluster writes
 - Mark: No
 - Note: an error in phase 1 rolls the cross-shard write back; each shard is one primary
 - Source: https://docs.pgdog.dev/features/sharding/2pc/
   Quote: "If an error happens before or during phase 1, the transaction will be rolled back automatically."
+- Source: https://github.com/pgdogdev/pgdog
+  Quote: "This doesn't replace tools like Patroni that actually orchestrate failovers."
 
 #### E3
 
 - Project: PgDog
-- Capability: Core component open source (MIT)
+- Capability: Core component source available (MIT, Apache or own license)
 - Mark: Partly
-- Note: open source, AGPL v3
+- Note: open source, AGPL v3: all derivative products must be distributed as open source, network services included
 - Source: https://github.com/pgdogdev/pgdog
   Quote: "PgDog is free and open source software, licensed under the AGPL v3."
 
@@ -803,22 +724,13 @@ The open-source PostgreSQL proxy with sharding and connection pooling - as its d
 #### E6
 
 - Project: PgDog
-- Capability: A site cut off from the network keeps writing
-- Mark: No
-- Note: (none)
-- Source: https://github.com/pgdogdev/pgdog
-  Quote: "This doesn't replace tools like Patroni that actually orchestrate failovers."
-
-#### E7
-
-- Project: PgDog
 - Capability: Consistency chosen per table
 - Mark: Partly
 - Note: per transaction, via PostgreSQL
 - Source: https://www.postgresql.org/docs/current/wal-async-commit.html
   Quote: "The user can select the commit mode of each transaction, so that it is possible to have both synchronous and asynchronous commit transactions running concurrently."
 
-#### E8
+#### E7
 
 - Project: PgDog
 - Capability: Unmodified PostgreSQL engine
@@ -829,7 +741,7 @@ The open-source PostgreSQL proxy with sharding and connection pooling - as its d
 - Source: https://docs.pgdog.dev/features/sharding/
   Quote: "Each machine runs its own, independent PostgreSQL server"
 
-#### E9
+#### E8
 
 - Project: PgDog
 - Capability: No data migration to start
@@ -838,7 +750,7 @@ The open-source PostgreSQL proxy with sharding and connection pooling - as its d
 - Source: https://docs.pgdog.dev/features/sharding/resharding/
   Quote: "To make this an online process, with zero downtime or data loss, PgDog hooks into the logical replication protocol"
 
-#### E10
+#### E9
 
 - Project: PgDog
 - Capability: Sharding by rules: overlapping shards, availability zones (AZ)
@@ -849,16 +761,18 @@ The open-source PostgreSQL proxy with sharding and connection pooling - as its d
 - Source: https://docs.pgdog.dev/configuration/pgdog.toml/sharded_tables/
   Quote: "By default, PgDog uses hash-based sharding, with data evenly split between shards."
 
-#### E11
+#### E10
 
 - Project: PgDog
 - Capability: MPP analytics on the same data
 - Mark: Partly
-- Note: cross-shard queries in the proxy
+- Note: cross-shard queries in the proxy, each shard's PostgreSQL doing the work; PostgreSQL: 670x slower than DataFusion in ClickBench
 - Source: https://docs.pgdog.dev/features/sharding/cross-shard-queries/
   Quote: "PgDog implements a scatter/gather query engine to fetch rows from multiple shards concurrently."
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/postgresql/results/20260921/c6a.4xlarge.json
+  Quote: ""system": "PostgreSQL", "date": "2026-09-21", "machine": "c6a.4xlarge""
 
-#### E12
+#### E11
 
 - Project: PgDog
 - Capability: Serverless Python, KV and queue, built in
@@ -867,34 +781,18 @@ The open-source PostgreSQL proxy with sharding and connection pooling - as its d
 - Source: https://github.com/pgdogdev/pgdog
   Quote: "PgDog is an application layer (OSI Level 7) load balancer for PostgreSQL."
 
-#### E13
+#### E12
 
 - Project: PgDog
-- Capability: Versioned schema changes rolled over the cluster, built in: full HA, no cluster lock
+- Capability: Rolling schema deployment, built in: node by node, the nodes on different schema versions meanwhile; no cluster lock; a stopped change resumes by itself
 - Mark: No
 - Note: sent to the shards; your tool
 - Source: https://docs.pgdog.dev/features/sharding/schema_management/migrations/
   Quote: "PgDog sends DDL queries to all shards concurrently."
-
-#### E14
-
-- Project: PgDog
-- Capability: The cluster carries the migration scripts to its nodes
-- Mark: No
-- Note: (none)
-- Source: https://docs.pgdog.dev/features/sharding/schema_management/migrations/
-  Quote: "PgDog sends DDL queries to all shards concurrently."
-
-#### E15
-
-- Project: PgDog
-- Capability: A stopped schema change picks up by itself
-- Mark: No
-- Note: (none)
 - Source: https://docs.pgdog.dev/features/sharding/schema_management/migrations/
   Quote: "If an error occurs on one or more of the databases, the whole transaction will be rolled back."
 
-#### E16
+#### E13
 
 - Project: PgDog
 - Capability: A CI told when a schema change is on every node
@@ -903,10 +801,10 @@ The open-source PostgreSQL proxy with sharding and connection pooling - as its d
 - Source: https://docs.pgdog.dev/features/sharding/schema_management/migrations/
   Quote: "PgDog sends DDL queries to all shards concurrently."
 
-#### E17
+#### E14
 
 - Project: PgDog
-- Capability: Leave any time, back to plain PostgreSQL
+- Capability: Leave the cluster any time, back to plain PostgreSQL
 - Mark: Partly
 - Note: drop the proxy; sharded data stays split
 - Source: https://github.com/pgdogdev/pgdog
@@ -921,7 +819,7 @@ The open-source PostgreSQL extension for distributed tables, self-hosted - as it
 #### F1
 
 - Project: Citus
-- Capability: Preventing data loss by 2PC guarantee
+- Capability: Preventing data loss by 2PC
 - Mark: No
 - Note: 2PC only across shards, which hold different rows: it keeps no copy; a worker's copy is PostgreSQL streaming replication, asynchronous by default
 - Source: https://www.citusdata.com/blog/2017/11/22/how-citus-executes-distributed-transactions/
@@ -934,18 +832,20 @@ The open-source PostgreSQL extension for distributed tables, self-hosted - as it
 #### F2
 
 - Project: Citus
-- Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
+- Capability: Smart 2PC - a node that fails, or a site cut off, does not ruin cluster writes
 - Mark: No
 - Note: a worker is one primary for its shards: their writes fail until its standby is promoted
 - Source: https://docs.citusdata.com/en/stable/admin_guide/cluster_management.html
   Quote: "Citus uses PostgreSQL streaming replication, allowing it to tolerate worker-node failures."
+- Source: https://docs.citusdata.com/en/v12.1/admin_guide/cluster_management.html
+  Quote: "create a hot standby of the coordinator"
 
 #### F3
 
 - Project: Citus
-- Capability: Core component open source (MIT)
+- Capability: Core component source available (MIT, Apache or own license)
 - Mark: Partly
-- Note: open source, AGPL v3
+- Note: open source, AGPL v3: all derivative products must be distributed as open source, network services included
 - Source: https://github.com/citusdata/citus
   Quote: "The Citus database is 100% open source."
 - Source: https://github.com/citusdata/citus/blob/main/LICENSE
@@ -974,22 +874,13 @@ The open-source PostgreSQL extension for distributed tables, self-hosted - as it
 #### F6
 
 - Project: Citus
-- Capability: A site cut off from the network keeps writing
-- Mark: No
-- Note: (none)
-- Source: https://docs.citusdata.com/en/v12.1/admin_guide/cluster_management.html
-  Quote: "create a hot standby of the coordinator"
-
-#### F7
-
-- Project: Citus
 - Capability: Consistency chosen per table
 - Mark: Partly
 - Note: per transaction, via PostgreSQL
 - Source: https://www.postgresql.org/docs/current/wal-async-commit.html
   Quote: "The user can select the commit mode of each transaction, so that it is possible to have both synchronous and asynchronous commit transactions running concurrently."
 
-#### F8
+#### F7
 
 - Project: Citus
 - Capability: Unmodified PostgreSQL engine
@@ -998,7 +889,7 @@ The open-source PostgreSQL extension for distributed tables, self-hosted - as it
 - Source: https://github.com/citusdata/citus
   Quote: "Since Citus is an extension to Postgres, you can use Citus with the latest Postgres versions."
 
-#### F9
+#### F8
 
 - Project: Citus
 - Capability: No data migration to start
@@ -1007,7 +898,7 @@ The open-source PostgreSQL extension for distributed tables, self-hosted - as it
 - Source: https://github.com/citusdata/citus
   Quote: "will transparently shard your table locally or across the worker nodes"
 
-#### F10
+#### F9
 
 - Project: Citus
 - Capability: Sharding by rules: overlapping shards, availability zones (AZ)
@@ -1016,16 +907,20 @@ The open-source PostgreSQL extension for distributed tables, self-hosted - as it
 - Source: https://github.com/citusdata/citus
   Quote: "will transparently shard your table locally or across the worker nodes"
 
-#### F11
+#### F10
 
 - Project: Citus
 - Capability: MPP analytics on the same data
 - Mark: Yes
-- Note: parallel across shards
+- Note: parallel across shards; ClickBench ran it as one columnar PostgreSQL, not distributed: 51x slower than DataFusion, 3x slower than Spark
 - Source: https://docs.citusdata.com/en/stable/
   Quote: "The query engine parallelizes SQL queries across multiple servers in a database cluster"
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/citus/results/20260510/c6a.4xlarge.json
+  Quote: ""system": "Citus", "date": "2026-05-10", "machine": "c6a.4xlarge""
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/citus/create.sql
+  Quote: "USING COLUMNAR;"
 
-#### F12
+#### F11
 
 - Project: Citus
 - Capability: Serverless Python, KV and queue, built in
@@ -1034,34 +929,18 @@ The open-source PostgreSQL extension for distributed tables, self-hosted - as it
 - Source: https://github.com/citusdata/citus
   Quote: "user-defined functions"
 
-#### F13
+#### F12
 
 - Project: Citus
-- Capability: Versioned schema changes rolled over the cluster, built in: full HA, no cluster lock
+- Capability: Rolling schema deployment, built in: node by node, the nodes on different schema versions meanwhile; no cluster lock; a stopped change resumes by itself
 - Mark: No
 - Note: sent to the shards; your tool
 - Source: https://github.com/citusdata/citus
   Quote: "Schema changes and cluster administration still need to go through the coordinator."
-
-#### F14
-
-- Project: Citus
-- Capability: The cluster carries the migration scripts to its nodes
-- Mark: No
-- Note: (none)
 - Source: https://www.citusdata.com/blog/2022/06/17/citus-11-goes-fully-open-source/
   Quote: "You still do your DDL commands and cluster administration via the coordinator"
 
-#### F15
-
-- Project: Citus
-- Capability: A stopped schema change picks up by itself
-- Mark: No
-- Note: (none)
-- Source: https://www.citusdata.com/blog/2022/06/17/citus-11-goes-fully-open-source/
-  Quote: "You still do your DDL commands and cluster administration via the coordinator"
-
-#### F16
+#### F13
 
 - Project: Citus
 - Capability: A CI told when a schema change is on every node
@@ -1070,10 +949,10 @@ The open-source PostgreSQL extension for distributed tables, self-hosted - as it
 - Source: https://www.citusdata.com/blog/2022/06/17/citus-11-goes-fully-open-source/
   Quote: "You still do your DDL commands and cluster administration via the coordinator"
 
-#### F17
+#### F14
 
 - Project: Citus
-- Capability: Leave any time, back to plain PostgreSQL
+- Capability: Leave the cluster any time, back to plain PostgreSQL
 - Mark: Partly
 - Note: undistribute every table
 - Source: https://docs.citusdata.com/en/stable/develop/api_udf.html
@@ -1086,30 +965,44 @@ Cockroach Labs' distributed SQL database, PostgreSQL wire-compatible - as its do
 #### G1
 
 - Project: CockroachDB
-- Capability: Preventing data loss by 2PC guarantee
+- Capability: Preventing data loss by 2PC
 - Mark: No
-- Note: no 2PC: a Raft quorum of each range's replicas instead
+- Note: no 2PC: a Raft quorum of each range's replicas instead; its Parallel Commits (v19.2): no Jepsen analysis
 - Source: https://www.cockroachlabs.com/blog/parallel-commits/
   Quote: "we had to throw away two-phase commit and rework how transactions in CockroachDB arrive at a committed state."
 - Source: https://docs.cockroachlabs.com/docs/stable/architecture/replication-layer
   Quote: "CockroachDB uses a consensus algorithm to require that a quorum of replicas agrees on any changes to a range before those changes are committed."
+- Source: https://www.cockroachlabs.com/blog/parallel-commits/
+  Quote: "Parallel Commits will be part of CockroachDB's upcoming 19.2 release."
+- Source: https://jepsen.io/analyses
+  Quote: "Below are the analyses published on jepsen.io."
+- Source: https://jepsen.io/analyses/cockroachdb-beta-20160829
+  Quote: "we'll discuss multiple serializability violations in CockroachDB beta-20160829 through beta-20160908."
 
 #### G2
 
 - Project: CockroachDB
-- Capability: Smart 2PC - a participant node that fails does not ruin cluster writes
-- Mark: No
-- Note: no two-phase commit: dropped for its own Parallel Commits; consensus per range lets a minority of replicas fail
+- Capability: Smart 2PC - a node that fails, or a site cut off, does not ruin cluster writes
+- Mark: Partly
+- Note: no 2PC since v19.2 (dropped for its own Parallel Commits), yet a node that fails stops no writes: each range's Raft quorum goes on; a site cut off: the majority side only; no Jepsen analysis of it
 - Source: https://www.cockroachlabs.com/blog/parallel-commits/
   Quote: "we had to throw away two-phase commit and rework how transactions in CockroachDB arrive at a committed state."
 - Source: https://docs.cockroachlabs.com/docs/stable/architecture/replication-layer
   Quote: "For example, with 3x replication, one failure can be tolerated; with 5x replication, two failures, and so on."
+- Source: https://www.cockroachlabs.com/blog/parallel-commits/
+  Quote: "Parallel Commits will be part of CockroachDB's upcoming 19.2 release."
+- Source: https://jepsen.io/analyses
+  Quote: "Below are the analyses published on jepsen.io."
+- Source: https://jepsen.io/analyses/cockroachdb-beta-20160829
+  Quote: "we'll discuss multiple serializability violations in CockroachDB beta-20160829 through beta-20160908."
+- Source: https://docs.cockroachlabs.com/docs/stable/architecture/replication-layer
+  Quote: "a majority of the replica nodes must be able to communicate with each other to coordinate the write"
 
 #### G3
 
 - Project: CockroachDB
-- Capability: Core component open source (MIT)
-- Mark: No
+- Capability: Core component source available (MIT, Apache or own license)
+- Mark: Yes
 - Note: source available, under its own license
 - Source: https://docs.cockroachlabs.com/docs/stable/licensing-faqs
   Quote: "are made available under the CockroachDB Software License"
@@ -1135,15 +1028,6 @@ Cockroach Labs' distributed SQL database, PostgreSQL wire-compatible - as its do
 #### G6
 
 - Project: CockroachDB
-- Capability: A site cut off from the network keeps writing
-- Mark: No
-- Note: the majority side only
-- Source: https://docs.cockroachlabs.com/docs/stable/architecture/replication-layer
-  Quote: "a majority of the replica nodes must be able to communicate with each other to coordinate the write"
-
-#### G7
-
-- Project: CockroachDB
 - Capability: Consistency chosen per table
 - Mark: Partly
 - Note: a commit waits for a quorum of the table's own replication factor; one isolation level for all
@@ -1154,7 +1038,7 @@ Cockroach Labs' distributed SQL database, PostgreSQL wire-compatible - as its do
 - Source: https://docs.cockroachlabs.com/docs/stable/architecture/replication-layer
   Quote: "require that a quorum of replicas agrees on any changes to a range before those changes are committed"
 
-#### G8
+#### G7
 
 - Project: CockroachDB
 - Capability: Unmodified PostgreSQL engine
@@ -1163,7 +1047,7 @@ Cockroach Labs' distributed SQL database, PostgreSQL wire-compatible - as its do
 - Source: https://docs.cockroachlabs.com/docs/stable/architecture/overview
   Quote: "data is written to and read from disk using an efficient storage engine"
 
-#### G9
+#### G8
 
 - Project: CockroachDB
 - Capability: No data migration to start
@@ -1172,7 +1056,7 @@ Cockroach Labs' distributed SQL database, PostgreSQL wire-compatible - as its do
 - Source: https://docs.cockroachlabs.com/docs/stable/migration-overview
   Quote: "A migration involves transferring data from a pre-existing source database onto a target CockroachDB cluster"
 
-#### G10
+#### G9
 
 - Project: CockroachDB
 - Capability: Sharding by rules: overlapping shards, availability zones (AZ)
@@ -1181,16 +1065,20 @@ Cockroach Labs' distributed SQL database, PostgreSQL wire-compatible - as its do
 - Source: https://docs.cockroachlabs.com/docs/stable/configure-replication-zones
   Quote: "Replication zones give you the power to control what data goes where in your CockroachDB cluster"
 
-#### G11
+#### G10
 
 - Project: CockroachDB
 - Capability: MPP analytics on the same data
 - Mark: Partly
-- Note: distributed SQL, not an analytics engine
+- Note: distributed SQL, not an analytics engine; ClickBench ran it on one node: 590x slower than DataFusion (Spark 16x slower)
 - Source: https://docs.cockroachlabs.com/docs/stable/architecture/overview
   Quote: "developers interact with CockroachDB through a PostgreSQL-compatible SQL API"
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/cockroachdb/results/20250518/c6a.4xlarge.json
+  Quote: ""system": "CockroachDB", "date": "2025-05-18", "machine": "c6a.4xlarge""
+- Source: https://github.com/ClickHouse/ClickBench/blob/main/cockroachdb/start
+  Quote: "sudo cockroach start-single-node --insecure --listen-addr=localhost --background"
 
-#### G12
+#### G11
 
 - Project: CockroachDB
 - Capability: Serverless Python, KV and queue, built in
@@ -1199,34 +1087,18 @@ Cockroach Labs' distributed SQL database, PostgreSQL wire-compatible - as its do
 - Source: https://docs.cockroachlabs.com/docs/stable/architecture/overview
   Quote: "developers interact with CockroachDB through a PostgreSQL-compatible SQL API"
 
-#### G13
+#### G12
 
 - Project: CockroachDB
-- Capability: Versioned schema changes rolled over the cluster, built in: full HA, no cluster lock
-- Mark: Partly
-- Note: online DDL, no lock; versioned scripts are your tool
+- Capability: Rolling schema deployment, built in: node by node, the nodes on different schema versions meanwhile; no cluster lock; a stopped change resumes by itself
+- Mark: No
+- Note: not rolling: online DDL for the whole cluster at once, never node by node; no lock; a stopped schema-change job resumes; versioned scripts are your tool
 - Source: https://docs.cockroachlabs.com/docs/stable/online-schema-changes
   Quote: "The schema change runs as a background job without holding locks on the underlying table data"
-
-#### G14
-
-- Project: CockroachDB
-- Capability: The cluster carries the migration scripts to its nodes
-- Mark: No
-- Note: (none)
-- Source: https://docs.cockroachlabs.com/docs/stable/architecture/overview
-  Quote: "developers interact with CockroachDB through a PostgreSQL-compatible SQL API"
-
-#### G15
-
-- Project: CockroachDB
-- Capability: A stopped schema change picks up by itself
-- Mark: Yes
-- Note: schema-change jobs resume
 - Source: https://docs.cockroachlabs.com/docs/stable/show-jobs
   Quote: "automatically retries jobs that fail due to retry errors or job coordination failures"
 
-#### G16
+#### G13
 
 - Project: CockroachDB
 - Capability: A CI told when a schema change is on every node
@@ -1235,10 +1107,10 @@ Cockroach Labs' distributed SQL database, PostgreSQL wire-compatible - as its do
 - Source: https://docs.cockroachlabs.com/docs/stable/show-jobs
   Quote: "To wait for a job to finish, use SHOW JOB WHEN COMPLETE"
 
-#### G17
+#### G14
 
 - Project: CockroachDB
-- Capability: Leave any time, back to plain PostgreSQL
+- Capability: Leave the cluster any time, back to plain PostgreSQL
 - Mark: Partly
 - Note: export, or replicate back with MOLT
 - Source: https://docs.cockroachlabs.com/docs/stable/migration-overview
@@ -1283,10 +1155,12 @@ numbered H, the project's letter and the capability (such as HB2).
 
 - Project: YT Cluster
 - Capability: MySQL in the same system
-- Mark: Soon
-- Note: through yt-lite
+- Mark: Yes
+- Note: through yt-lite: yt-lite-mysql, the lite node beside one MySQL database
 - Source: https://github.com/DBinvent/yt-cluster-lite
   Quote: "The link code, the lite node, and `yt-lite`, the lite node as a service beside one PostgreSQL instance; with the `turso` feature, the lite node inside an application on Turso."
+- Source: https://github.com/DBinvent/yt-cluster-lite/tree/main/yt-core#beside-mysql-yt-lite-mysql
+  Quote: "the lite node's store is a MySQL database (sqlx, pure Rust)"
 
 #### HA4
 

@@ -1,0 +1,5 @@
+# made per run, never committed: the app key, the staged package, the run logs
+.env
+run/
+build/
+results/*.log

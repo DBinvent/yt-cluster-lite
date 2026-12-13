@@ -37,7 +37,9 @@
 #    counted; a suite that exits non-zero with no FAIL line counts one failure.
 #    Exit 77 is a skip: a suite whose outside service is not there (llm: the
 #    model service) tested nothing - recorded as skipped, neither passed nor
-#    failed, and it does not hold back the publish.
+#    failed, and it does not hold back the publish. A part of a suite not run (a
+#    SKIP line in a suite that went on: mpp's round with the model) is said in
+#    the report, not counted.
 #    No suite takes an hour: one still going after SUITE_MAX_MIN (60) minutes is
 #    hung - stopped with all it started here, and failed ([suite-max]).
 #    unit: the workspace's tests, yt-cluster-lite's beside them, then only ytserv-all's
@@ -250,10 +252,10 @@ for d in sorted(os.listdir(root)):
 PY
 }
 DEPS_REPOS="${DEPS_REPOS:-$( { echo $DEPS_FIXED; own_deps; } | tr ' ' '\n' | grep -v '^$' | sort -u | tr '\n' ' ')}"
-ALL_SUITES="unit deps $TOPOLOGY_PARTS topology-py hier lxc migrate llm topo topo-faults topo-membership rmc $JEPSEN_PARTS pgbench-m2m"
+ALL_SUITES="unit deps $TOPOLOGY_PARTS topology-py hier lxc migrate llm mpp topo topo-faults topo-membership rmc $JEPSEN_PARTS pgbench-m2m"
 # [short] the short set (owner, 2026-11-09): every suite but topo* and jepsen - `--suites short`;
 # it publishes when every suite of it passed, as a whole run does
-SHORT_SUITES="unit deps hier lxc migrate llm rmc"
+SHORT_SUITES="unit deps hier lxc migrate llm mpp rmc"
 # [tui] ytctl's TUI is tested apart from the nightly (owner, 2026-11-09): yt-pgxt's
 # ytctl/tests/tui_test.sh, a suite per feature. Here ytctl's unit tests (unit) and its simple
 # use (lxc: install with --batch, purge, reinstall) only
@@ -678,6 +680,8 @@ suite() {
 	local res=pass; [ "$f" -gt 0 ] && res=fail
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$p" "$f" "$(( $(secs) - t ))" "$res" "$name.log" >> "$ROWS"
 	say "   $name: $p passed, $f failed, $(( ($(secs) - t) / 60 )) min ($res)"
+	# a part of a suite not run (mpp: the round with the model) - said, not counted
+	grep -q '^SKIP ' "$log" && say "   $name: not run - $(grep '^SKIP ' "$log" | tail -1 | sed 's/^SKIP [^:]*: //')"
 	[ "$res" = pass ]
 }
 
@@ -899,6 +903,20 @@ s_llm() {
 	[ "$rc" -eq 0 ] || ssh -o BatchMode=yes "$LLM_SSH" "$at && PROBE_WAIT=60 ./probe.sh" || return $?
 	return $rc
 }
+# [mpp] statements over the nodes that hold the tables (yt-cluster's mpp.md), on the llm
+# suite's host and node image (../llm/node, the model settings of ../llm/.env): a round
+# without the model service, then - when it answers - a round with it (mpp/run.sh)
+s_mpp() {
+	if [ -z "$LLM_SSH" ]; then
+		cd "$TESTS/mpp" && YT_CLUSTER_DEB="$SUITE_DEB" ./run.sh; return
+	fi
+	ssh -o BatchMode=yes "$LLM_SSH" "mkdir -p $RMC_DIR/llm $RMC_DIR/mpp" \
+	&& rsync -a --exclude .env --exclude run --exclude results --exclude build "$TESTS/llm/" "$LLM_SSH:$RMC_DIR/llm/" \
+	&& rsync -a --exclude .env --exclude run --exclude results --exclude build "$TESTS/mpp/" "$LLM_SSH:$RMC_DIR/mpp/" \
+	&& rsync -a "$SUITE_DEB" "$LLM_SSH:$RMC_DIR/" || return 1
+	ssh -o BatchMode=yes -o ServerAliveInterval=30 "$LLM_SSH" "cd $RMC_DIR/mpp && unset DOCKER_HOST \
+		&& YT_CLUSTER_DEB=\$HOME/$RMC_DIR/$(basename "$SUITE_DEB") YX_COV_MOUNT='${YX_COV_MOUNT:-}' ./run.sh"
+}
 # the rmc host: a copy of rmc/ and topo/ next to the package, its own rmc/.env kept
 rmc_sync() {
 	[ -n "$RMC_SSH" ] || return 0
@@ -985,7 +1003,7 @@ cov_on() { # <suite> <command line>: run it where that suite's containers run
 	local to
 	case "$1" in
 		topology-[1-9]|topology-py|hier) in_lane "$1" || { on_docker_host "$2"; return; }; to="$LANE_HOST" ;;
-		llm) to="$LLM_SSH" ;;
+		llm|mpp) to="$LLM_SSH" ;;
 		topo|topo-faults|topo-membership|rmc) to="$RMC_SSH"; in_lane "$1" && to="$LANE_HOST" ;;
 		*) return 0 ;;
 	esac
@@ -998,6 +1016,7 @@ cov_image() { # an image with tar, there: the suite's own node image
 		topology-py) echo "${YX_PY_IMAGE:-yxtopo-py-node}" ;;
 		hier) echo "${YX_HIER_IMAGE:-yxhier-node}" ;;
 		llm) echo ytllm-node ;;
+		mpp) echo ytmpp-node ;;
 		*) echo rmc-node ;;
 	esac
 }
@@ -1042,6 +1061,7 @@ run_suite() { # <suite>: where it writes its counts, then the suite - SUITE_MAX_
 		lxc) suite lxc s_lxc ;;
 		migrate) suite migrate s_migrate ;;
 		llm) suite llm s_llm ;;
+		mpp) suite mpp s_mpp ;;
 		topo) suite topo s_topo ;;
 		topo-faults) suite topo-faults s_topo_faults ;;
 		topo-membership) suite topo-membership s_topo_membership ;;
