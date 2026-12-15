@@ -1,1 +1,1 @@
-1.21.11 - the SQLite extension's builds: macOS on macos-15 and macos-15-intel, Windows' OpenSSL with Strawberry Perl
+1.21.12 - dependencies raised: signon 1.3.1, etcds 0.25.5
