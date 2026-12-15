@@ -293,8 +293,9 @@ while [ $# -gt 0 ]; do
 		*) echo "unknown argument: $1" >&2; exit 2 ;;
 	esac
 done
-# [gha-off] nightly/state/gha-off (a line: why): every suite here, as with --no-gha - a fix of what
-# failed on GitHub, not there yet, tested where it is. Kept until removed by hand
+# [gha-off] nightly/state/gha-off (a line: why): every suite here, as with --no-gha. GitHub is the
+# default; Claude sets it only when the GitHub lane failed for some reason, and reruns them all here.
+# Kept until removed by hand
 GHA_OFF=""
 [ -e "$STATE/gha-off" ] && [ -n "$GHA_SUITES" ] && { GHA_OFF="$(head -1 "$STATE/gha-off" 2>/dev/null)"; GHA_SUITES=""; GHA_OFF="${GHA_OFF:-set}"; }
 
