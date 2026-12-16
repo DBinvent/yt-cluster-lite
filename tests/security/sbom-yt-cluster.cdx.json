@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:fc2d274f-9d14-456d-8b21-83f4120c41a5",
+  "serialNumber": "urn:uuid:13fe94a6-32da-4cb3-9c63-8d2f251b3995",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-15T20:56:08+00:00",
+    "timestamp": "2026-12-16T17:39:44+00:00",
     "tools": {
       "components": [
         {
@@ -20,7 +20,7 @@
       ]
     },
     "component": {
-      "bom-ref": "cb73dd1e-ef00-411b-b098-b580b6e8f8b0",
+      "bom-ref": "0d5908a9-7e1a-46b1-a7d8-f4a9d376aa3f",
       "type": "application",
       "name": "/src",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "a3eac2af-4876-4556-8d97-f4b6075fff96",
+      "bom-ref": "9dc2f19e-5d31-4013-b26e-8171a0ceab02",
       "type": "application",
       "name": "Cargo.lock",
       "properties": [
@@ -3482,15 +3482,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/etcds@0.25.6",
+      "bom-ref": "pkg:cargo/etcds@0.26.0",
       "type": "library",
       "name": "etcds",
-      "version": "0.25.6",
-      "purl": "pkg:cargo/etcds@0.25.6",
+      "version": "0.26.0",
+      "purl": "pkg:cargo/etcds@0.26.0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "etcds@0.25.6"
+          "value": "etcds@0.26.0"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -8497,15 +8497,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/rppd@0.2.27",
+      "bom-ref": "pkg:cargo/rppd@0.2.29",
       "type": "library",
       "name": "rppd",
-      "version": "0.2.27",
-      "purl": "pkg:cargo/rppd@0.2.27",
+      "version": "0.2.29",
+      "purl": "pkg:cargo/rppd@0.2.29",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "rppd@0.2.27"
+          "value": "rppd@0.2.29"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -8854,15 +8854,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/schema_guard@2.6.2",
+      "bom-ref": "pkg:cargo/schema_guard@2.6.3",
       "type": "library",
       "name": "schema_guard",
-      "version": "2.6.2",
-      "purl": "pkg:cargo/schema_guard@2.6.2",
+      "version": "2.6.3",
+      "purl": "pkg:cargo/schema_guard@2.6.3",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "schema_guard@2.6.2"
+          "value": "schema_guard@2.6.3"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -12747,15 +12747,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytctl@1.21.18",
+      "bom-ref": "pkg:cargo/ytctl@1.21.20",
       "type": "library",
       "name": "ytctl",
-      "version": "1.21.18",
-      "purl": "pkg:cargo/ytctl@1.21.18",
+      "version": "1.21.20",
+      "purl": "pkg:cargo/ytctl@1.21.20",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytctl@1.21.18"
+          "value": "ytctl@1.21.20"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -12764,15 +12764,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytserv@1.21.18",
+      "bom-ref": "pkg:cargo/ytserv@1.21.20",
       "type": "library",
       "name": "ytserv",
-      "version": "1.21.18",
-      "purl": "pkg:cargo/ytserv@1.21.18",
+      "version": "1.21.20",
+      "purl": "pkg:cargo/ytserv@1.21.20",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytserv@1.21.18"
+          "value": "ytserv@1.21.20"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -13021,16 +13021,16 @@
   ],
   "dependencies": [
     {
-      "ref": "a3eac2af-4876-4556-8d97-f4b6075fff96",
+      "ref": "0d5908a9-7e1a-46b1-a7d8-f4a9d376aa3f",
       "dependsOn": [
-        "pkg:cargo/ytctl@1.21.18",
-        "pkg:cargo/ytserv@1.21.18"
+        "9dc2f19e-5d31-4013-b26e-8171a0ceab02"
       ]
     },
     {
-      "ref": "cb73dd1e-ef00-411b-b098-b580b6e8f8b0",
+      "ref": "9dc2f19e-5d31-4013-b26e-8171a0ceab02",
       "dependsOn": [
-        "a3eac2af-4876-4556-8d97-f4b6075fff96"
+        "pkg:cargo/ytctl@1.21.20",
+        "pkg:cargo/ytserv@1.21.20"
       ]
     },
     {
@@ -14927,7 +14927,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/etcds@0.25.6",
+      "ref": "pkg:cargo/etcds@0.26.0",
       "dependsOn": [
         "pkg:cargo/bytes@1.12.1",
         "pkg:cargo/clap@4.6.7",
@@ -17255,14 +17255,14 @@
       ]
     },
     {
-      "ref": "pkg:cargo/rppd@0.2.27",
+      "ref": "pkg:cargo/rppd@0.2.29",
       "dependsOn": [
         "pkg:cargo/async-trait@0.1.92",
         "pkg:cargo/bb8-postgres@0.9.0",
         "pkg:cargo/chrono@0.4.45",
         "pkg:cargo/cron-parser@0.13.0",
         "pkg:cargo/dns-lookup@4.0.2",
-        "pkg:cargo/etcds@0.25.6",
+        "pkg:cargo/etcds@0.26.0",
         "pkg:cargo/jiff@1.0.3",
         "pkg:cargo/opentelemetry@0.33.1",
         "pkg:cargo/opentelemetry_sdk@0.33.1",
@@ -17537,7 +17537,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/schema_guard@2.6.2",
+      "ref": "pkg:cargo/schema_guard@2.6.3",
       "dependsOn": [
         "pkg:cargo/base64@0.23.1",
         "pkg:cargo/chrono@0.4.45",
@@ -17551,7 +17551,7 @@
         "pkg:cargo/rust-i18n@4.2.4",
         "pkg:cargo/schema_guard_tokio@2.6.3",
         "pkg:cargo/semver@1.0.28",
-        "pkg:cargo/serde-saphyr@2.0.0",
+        "pkg:cargo/serde-saphyr@3.1.0",
         "pkg:cargo/serde@1.0.229",
         "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/slog-async@2.8.0",
@@ -19415,7 +19415,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytctl@1.21.18",
+      "ref": "pkg:cargo/ytctl@1.21.20",
       "dependsOn": [
         "pkg:cargo/aes-gcm@0.11.1",
         "pkg:cargo/aes@0.9.3",
@@ -19451,7 +19451,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytserv@1.21.18",
+      "ref": "pkg:cargo/ytserv@1.21.20",
       "dependsOn": [
         "pkg:cargo/arrow@60.2.0",
         "pkg:cargo/async-trait@0.1.92",
@@ -19465,7 +19465,7 @@
         "pkg:cargo/diff_data@0.4.1",
         "pkg:cargo/diff_doc@1.2.0",
         "pkg:cargo/dns-lookup@4.0.2",
-        "pkg:cargo/etcds@0.25.6",
+        "pkg:cargo/etcds@0.26.0",
         "pkg:cargo/futures-util@0.3.34",
         "pkg:cargo/futures@0.3.34",
         "pkg:cargo/hickory-server@0.26.3",
@@ -19493,10 +19493,10 @@
         "pkg:cargo/ron@0.12.2",
         "pkg:cargo/roxmltree@0.21.1",
         "pkg:cargo/rppd-common@0.2.5",
-        "pkg:cargo/rppd@0.2.27",
+        "pkg:cargo/rppd@0.2.29",
         "pkg:cargo/rust-i18n@4.2.4",
         "pkg:cargo/rustix@1.1.5",
-        "pkg:cargo/schema_guard@2.6.2",
+        "pkg:cargo/schema_guard@2.6.3",
         "pkg:cargo/schema_guard_tokio@2.6.3",
         "pkg:cargo/serde@1.0.229",
         "pkg:cargo/serde_json@1.0.157",

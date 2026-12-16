@@ -9,10 +9,14 @@ ENV DEBIAN_FRONTEND=noninteractive
 # [apt-retry] the archive drops connections and answers 522 now and then (nightly 2026-11-19,
 # three runs): each download retried, and apt-get-update tries the index again - from the
 # third failure on a mirror
+# [apt-404] apt-get-install: an install that fails is tried again after the index is read again - the index can name a
+# version whose files answer 404 (2026-12-16: security.ubuntu.com, python3.12 3.12.3-1ubuntu0.19; its next index 0.18)
 RUN printf 'Acquire::Retries "8";\nAcquire::http::Timeout "60";\n' > /etc/apt/apt.conf.d/80-retries \
     && printf '%s\n' '#!/bin/sh' 'for i in 1 2 3 4 5 6; do' 'apt-get update "$@" && exit 0' '[ $i -lt 3 ] || sed -i -e "s#http://[a-z.]*archive.ubuntu.com#http://mirrors.kernel.org#g" /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null' 'sleep 20' 'done' 'exit 1' > /usr/local/bin/apt-get-update \
-    && chmod 755 /usr/local/bin/apt-get-update
-RUN apt-get-update -q && apt-get install -qy --no-install-recommends \
+    && chmod 755 /usr/local/bin/apt-get-update \
+    && printf '%s\n' '#!/bin/sh' 'for i in 1 2 3 4; do' 'apt-get install "$@" && exit 0' '[ $i -lt 4 ] || exit 1' 'sleep 30' 'apt-get-update -q || true' 'done' > /usr/local/bin/apt-get-install \
+    && chmod 755 /usr/local/bin/apt-get-install
+RUN apt-get-update -q && apt-get-install -qy --no-install-recommends \
         postgresql-18 postgresql-client-18 ca-certificates python3 python3-venv
 
 # `apt-get install ./file.deb`, not `dpkg -i`: the package's Depends (libcurl,
@@ -23,7 +27,7 @@ RUN apt-get-update -q && apt-get install -qy --no-install-recommends \
 # went unreachable for minutes once, past each download's own retries (the nightly of 2026-11-29)
 COPY yt-cluster.deb /tmp/yt-cluster.deb
 RUN apt-get-update -q \
-    && for i in 1 2 3; do apt-get install -qy /tmp/yt-cluster.deb libexpat1 && break; \
+    && for i in 1 2 3; do apt-get-install -qy /tmp/yt-cluster.deb libexpat1 && break; \
          [ $i -lt 3 ] || exit 1; sleep 60; apt-get-update -q; done \
     && rm -f /tmp/yt-cluster.deb && rm -rf /var/lib/apt/lists/*
 RUN ldconfig \
