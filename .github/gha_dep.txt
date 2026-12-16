@@ -1,4 +1,4 @@
-# the GitHub Actions a release waits for on its pushed commit: ALL green before the tag, the GitHub release, cargo publish and the raise in the projects that use it; one name a line; "name?": only if it starts (a paths filter)
+# the GitHub Actions a release waits for on its pushed commit: ALL green before the tag, the GitHub release, cargo publish and the raise in the projects that use it; one name a line; "name?": only if it starts (a paths filter); "name@tag": a workflow the release's tag runs (its assets), waited for after the tag
 audit&geiger
 coverage
 e2e
@@ -6,3 +6,4 @@ sqlite
 trivy
 sbom?
 trivy-image?
+sqlite@tag

@@ -231,9 +231,9 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "diff_doc"
-version = "1.1.0"
+version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "307d2739b4e1d3d2ba1ac5714e1c349ee2f66869f3712f35c80c7b474ffaff82"
+checksum = "e856cdc8f2b98c7b625c6ff20b287aed99244217a4632b25428be5b004e99ea2"
 dependencies = [
  "prost",
  "roxmltree",
@@ -1166,9 +1166,9 @@ dependencies = [
 
 [[package]]
 name = "schema_guard_tokio"
-version = "2.6.2"
+version = "2.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d39d7dbd17ec8916de877db68d6fcf821581c61de1d4de63a77f730a104942dc"
+checksum = "f8a6483f2bcba30fe6ebc491aa9fc92c843511cf2374188746193588c9b71b3f"
 dependencies = [
  "lazy_static",
  "regex",
@@ -1864,7 +1864,7 @@ dependencies = [
 
 [[package]]
 name = "yt-core"
-version = "1.21.9"
+version = "1.21.13"
 dependencies = [
  "base64 0.23.1",
  "hyper-util",
@@ -1883,7 +1883,7 @@ dependencies = [
 
 [[package]]
 name = "yt-core-proto"
-version = "1.21.0"
+version = "1.21.13"
 dependencies = [
  "diff_doc",
  "prost",
@@ -1897,7 +1897,7 @@ dependencies = [
 
 [[package]]
 name = "yt-sqlite"
-version = "1.21.13"
+version = "1.21.14"
 dependencies = [
  "openssl",
  "rusqlite",

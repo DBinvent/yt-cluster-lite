@@ -111,12 +111,12 @@ async fn idp(a: &[String]) -> Result<(), String> {
     use rsa::traits::PublicKeyParts;
     let listen = need(a, "--listen");
     let issuer = format!("http://{listen}");
-    let key = rsa::RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 2048).map_err(|e| e.to_string())?;
+    let key = <rsa::PrivateKey as rsa::Generate>::generate();
     let pem = key.to_pkcs1_pem(rsa::pkcs8::LineEnding::LF).map_err(|e| e.to_string())?;
     let enc = jsonwebtoken::EncodingKey::from_rsa_pem(pem.as_bytes()).map_err(|e| e.to_string())?;
     let b64 = |b: Vec<u8>| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(b);
     let jwks = serde_json::json!({ "keys": [{ "kty": "RSA", "kid": "ytdemo", "alg": "RS256", "use": "sig",
-        "n": b64(key.n().to_bytes_be()), "e": b64(key.e().to_bytes_be()) }] }).to_string();
+        "n": b64(key.n().to_be_bytes_trimmed_vartime().into()), "e": b64(key.e().to_be_bytes_trimmed_vartime().into()) }] }).to_string();
     let l = tokio::net::TcpListener::bind(&listen).await.map_err(|e| e.to_string())?;
     println!("identity provider on {issuer} - its keys at /jwks.json, an ID token at /token?user=<who>");
     loop {

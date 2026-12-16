@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:9dae08f9-7274-4b94-be9d-907a1da98c90",
+  "serialNumber": "urn:uuid:afad7801-b583-4c88-aad6-fac99696edd5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-15T10:06:20+00:00",
+    "timestamp": "2026-12-15T20:56:30+00:00",
     "tools": {
       "components": [
         {
@@ -158,7 +158,7 @@
   },
   "components": [
     {
-      "bom-ref": "44180322-c412-4db5-a4a1-73e7aaf77a5c",
+      "bom-ref": "6fcbdb9e-0190-45a3-b673-41cc370a96fb",
       "type": "application",
       "name": "usr/local/bin/gosu",
       "properties": [
@@ -173,7 +173,7 @@
       ]
     },
     {
-      "bom-ref": "fdd1f263-a49f-40dd-a5ae-24fe85b2953b",
+      "bom-ref": "d006a5c0-8603-412f-9e01-dd567758475e",
       "type": "operating-system",
       "name": "debian",
       "version": "13.8",
@@ -12807,13 +12807,13 @@
   ],
   "dependencies": [
     {
-      "ref": "44180322-c412-4db5-a4a1-73e7aaf77a5c",
+      "ref": "6fcbdb9e-0190-45a3-b673-41cc370a96fb",
       "dependsOn": [
         "pkg:golang/github.com/tianon/gosu"
       ]
     },
     {
-      "ref": "fdd1f263-a49f-40dd-a5ae-24fe85b2953b",
+      "ref": "d006a5c0-8603-412f-9e01-dd567758475e",
       "dependsOn": [
         "pkg:deb/debian/apt@3.0.4?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/bash@5.2.37-2%2Bb10?arch=amd64&distro=debian-13.8",
@@ -14082,8 +14082,8 @@
     {
       "ref": "pkg:oci/yt@sha256%3A3c4d9421db15471b43fb555a99ce29897838aebb46cd9954483d6de94a49a28e?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
       "dependsOn": [
-        "44180322-c412-4db5-a4a1-73e7aaf77a5c",
-        "fdd1f263-a49f-40dd-a5ae-24fe85b2953b"
+        "6fcbdb9e-0190-45a3-b673-41cc370a96fb",
+        "d006a5c0-8603-412f-9e01-dd567758475e"
       ]
     }
   ],

@@ -3,7 +3,7 @@
 [![trivy](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml/badge.svg)](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml) - the daily Trivy workflow on the image as Docker Hub
 serves it: it fails on a HIGH or CRITICAL finding with a fix.
 
-The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261215-014421, 2026-12-15 10:08 UTC:
+The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261215-161853, 2026-12-15 20:58 UTC:
 Trivy 0.69.3 on YT Cluster's crates - the lock file of the source the run tested - and on the
 image `dbinvent/yt:latest` as Docker Hub serves it: every known vulnerability counted by severity, the CRITICAL
 and HIGH ones listed.
@@ -47,7 +47,7 @@ Report Summary
 ┌──────────────────────────────────┬──────────┬─────────────────┐
 │              Target              │   Type   │ Vulnerabilities │
 ├──────────────────────────────────┼──────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │  debian  │       934       │
+│ dbinvent/yt:latest (debian 13.8) │  debian  │       980       │
 ├──────────────────────────────────┼──────────┼─────────────────┤
 │ usr/local/bin/gosu               │ gobinary │        6        │
 └──────────────────────────────────┴──────────┴─────────────────┘
@@ -60,7 +60,7 @@ Report Summary
 ┌──────────────────────────────────┬──────────┬─────────────────┐
 │              Target              │   Type   │ Vulnerabilities │
 ├──────────────────────────────────┼──────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │  debian  │       61        │
+│ dbinvent/yt:latest (debian 13.8) │  debian  │       62        │
 ├──────────────────────────────────┼──────────┼─────────────────┤
 │ usr/local/bin/gosu               │ gobinary │        0        │
 └──────────────────────────────────┴──────────┴─────────────────┘
@@ -71,7 +71,7 @@ Legend:
 
 dbinvent/yt:latest (debian 13.8)
 ================================
-Total: 61 (HIGH: 60, CRITICAL: 1)
+Total: 62 (HIGH: 61, CRITICAL: 1)
 
 ┌───────────────────┬─────────────────┬──────────┬──────────────┬──────────────────────────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
 │      Library      │  Vulnerability  │ Severity │    Status    │          Installed Version           │ Fixed Version │                            Title                             │
@@ -91,6 +91,10 @@ Total: 61 (HIGH: 60, CRITICAL: 1)
 │                   │ CVE-2026-78410  │          │              │                                      │               │ util-linux: util-linux: restricted bind mounts do not pin    │
 │                   │                 │          │              │                                      │               │ the source, allowing X-mount.owner/group/mode...             │
 │                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├───────────────────┼─────────────────┤          │              ├──────────────────────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ dpkg              │ CVE-2026-91094  │          │              │ 1.22.22                              │               │ dpkg: dpkg: Arbitrary file modification or deletion via      │
+│                   │                 │          │              │                                      │               │ symlink traversal in quilt...                                │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-91094                   │
 ├───────────────────┼─────────────────┤          │              ├──────────────────────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
 │ libacl1           │ CVE-2026-54369  │          │              │ 2.3.2-2+b1                           │               │ acl: Symlink traversal privilege escalation via libacl       │
 │                   │                 │          │              │                                      │               │ functions                                                    │

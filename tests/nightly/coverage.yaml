@@ -5,30 +5,33 @@
 # than a whole run, or is outdated (new code passed since, and the newest run was all ok).
 # Only a green run counts. Rename or delete it and such a night measures again
 # (nightly/nightly.sh --coverage: now). ytserv's percent is the badge's.
-run: "20261205-042014"
-measured: "2026-12-05T08:06:13Z"
-version: {deb: "1.21.11", ytserv: "1.21.11"}
-source: "bf4978a"
+run: "20261215-161853"
+measured: "2026-12-15T20:55:42Z"
+version: {deb: "1.21.18", ytserv: "1.21.18"}
+source: "6dfe3d5+dirty"
 result: pass
-suites: ["unit", "topology-1", "topology-2", "topology-3", "topology-4", "topology-py", "hier", "lxc", "llm", "topo", "topo-faults", "topo-membership", "rmc"]
-lines: {total: 103969, covered: 93141, percent: 89.6}
+suites: ["unit", "topology-1", "topology-2", "topology-3", "topology-4", "topology-py", "hier", "lxc", "llm", "mpp", "topo", "topo-faults", "topo-membership", "rmc"]
+lines: {total: 107919, covered: 96091, percent: 89.0}
 # percent of those lines each part ran: the unit tests, the suites together, each suite
 by:
-  "unit": 80.2
-  "e2e": 35.8
-  "hier": 17.5
-  "llm": 8.5
-  "lxc": 8.5
-  "rmc": 19.3
-  "topo-faults": 21.6
-  "topo-membership": 18.3
-  "topo": 20.8
-  "topology-1": 15.3
-  "topology-2": 18.7
-  "topology-3": 18.0
-  "topology-4": 16.5
-  "topology-py": 15.5
+  "unit": 79.7
+  "e2e": 35.2
+  "hier": 16.9
+  "llm": 8.9
+  "lxc": 8.2
+  "mpp": 8.3
+  "rmc": 17.3
+  "topo-faults": 19.9
+  "topo-membership": 17.7
+  "topo": 20.1
+  "topology-1": 15.2
+  "topology-2": 18.1
+  "topology-3": 17.4
+  "topology-4": 16.4
+  "topology-py": 15.0
 crates:
-  - {name: "ytcluster-types", lines: 1122, percent: 94.7, unit: 90.6, e2e: 31.1}
-  - {name: "ytctl", lines: 27194, percent: 78.1, unit: 75.5, e2e: 9.5}
-  - {name: "ytserv", lines: 75653, percent: 93.6, unit: 81.8, e2e: 45.3}
+  - {name: "ytcluster-types", lines: 1125, percent: 94.7, unit: 90.7, e2e: 31.2}
+  - {name: "ytctl", lines: 28895, percent: 77.0, unit: 74.6, e2e: 9.1}
+  - {name: "ytserv", lines: 77899, percent: 93.4, unit: 81.5, e2e: 45.0}
+# yui, the web UI: its own lines its unit tests and the web scan of it ran (coverage.sh yui)
+yui: {lines: 20656, covered: 18785, percent: 90.9, unit: 90.2, scan: 3.7, tests: 819, failed: 0}
