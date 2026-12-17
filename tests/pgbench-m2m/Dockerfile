@@ -17,7 +17,7 @@ COPY yt-cluster.deb /tmp/yt-cluster.deb
 RUN printf 'Acquire::Retries "8";\nAcquire::http::Timeout "60";\n' > /etc/apt/apt.conf.d/80-retries \
     && printf '%s\n' '#!/bin/sh' 'for i in 1 2 3 4 5 6; do' 'apt-get update "$@" && exit 0' '[ $i -lt 3 ] || sed -i -e "s#http://[a-z.]*archive.ubuntu.com#http://mirrors.kernel.org#g" /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null' 'sleep 20' 'done' 'exit 1' > /usr/local/bin/apt-get-update \
     && chmod 755 /usr/local/bin/apt-get-update \
-    && printf '%s\n' '#!/bin/sh' 'for i in 1 2 3 4; do' 'apt-get install "$@" && exit 0' '[ $i -lt 4 ] || exit 1' 'sleep 30' 'apt-get-update -q || true' 'done' > /usr/local/bin/apt-get-install \
+    && printf '%s\n' '#!/bin/sh' 'for i in 1 2 3 4; do' 'apt-get install -y "$@" && exit 0' '[ $i -lt 4 ] || exit 1' 'sleep 30' 'apt-get-update -q || true' 'done' > /usr/local/bin/apt-get-install \
     && chmod 755 /usr/local/bin/apt-get-install
 RUN set -eux; \
     if [ "$WITH_DEB" != 1 ]; then rm -f /tmp/yt-cluster.deb; /usr/local/bin/yt-cluster/ytserv --version; exit 0; fi; \
