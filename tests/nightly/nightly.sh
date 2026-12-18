@@ -690,16 +690,31 @@ suite() {
 DEB="$LOGS/yt-cluster_${DEB_V}_amd64-pg18.deb"   # named by its build; inside, version $PKG_V
 SUITE_DEB="$DEB"   # a coverage run: the instrumented one
 COV="$LOGS/coverage"
+# [speed] prune_target <target dir>: what piles up, gone; what a build still uses, kept - in each
+# incremental/ the crate caches not written for PRUNE_DAYS days, in each deps/ the files (test
+# binaries, old builds of a crate) no build has read for PRUNE_DAYS days (relatime: atime kept
+# within a day)
+PRUNE_DAYS="${PRUNE_DAYS:-3}"
+prune_target() {
+	local d
+	find "$1" -maxdepth 4 -type d \( -name incremental -o -name deps \) -prune -print 2>/dev/null | while read -r d; do
+		case "$d" in
+			*/incremental) find "$d" -mindepth 1 -maxdepth 1 -type d -mtime +"$PRUNE_DAYS" -exec rm -rf {} + ;;
+			*/deps) find "$d" -maxdepth 1 -type f -atime +"$PRUNE_DAYS" -delete ;;
+		esac
+	done
+	return 0
+}
 # Each step checked by hand, as release() below: `if suite build build` is where
 # bash ignores `set -e`, and a failed cargo build went on to copy whatever deb of
 # this version target/debian still held - the suites would test an older build.
 build() {
-	# [disk] the checkouts' build output cleared first (owner, 2026-11-20): it piles up - yt-cluster's
-	# reached 460G of old incremental caches and test binaries. All of it is built again in this
-	# run that needs it: yt-cluster's and yt-cluster-lite's by this step, etcd's yxetcd below; the
-	# others' (sge, rppd, schema_guard, signon) the nightly does not use
+	# [disk] the checkouts' build output pruned first (2026-11-20): it piles up - yt-cluster's
+	# reached 460G of old incremental caches and test binaries. [speed] Pruned, not cleared
+	# (2026-12-17): a full cargo clean made every build compile all, dependencies too, from
+	# scratch - the build step 19-26 min before it, 25-73 min with it
 	for r in yt-cluster yt-cluster-lite sge rppd etcd schema_guard signon; do
-		[ -d "$GIT_ROOT/$r/target" ] && { (cd "$GIT_ROOT/$r" && cargo clean -q) || echo "  WARN  build: cargo clean in $r"; }
+		[ -d "$GIT_ROOT/$r/target" ] && prune_target "$GIT_ROOT/$r/target"
 	done
 	cd "$YT_PGXT" || return 1
 	# the extension: yt-cluster-lite's ytpgc, by yt-cluster's wrapper (its images off this host)
@@ -1171,12 +1186,15 @@ host_lane() {
 # LANE_D or LANE_REST, in the nightly's order
 assign_lanes() {
 	local s
-	LANE_B=""; LANE_U=""; LANE_D=""; LANE_REST=""; LANE_LAST=""; LANE_G=""
+	LANE_B=""; LANE_U=""; LANE_D=""; LANE_REST=""; LANE_LAST=""; LANE_G=""; LANE_X=""
 	for s in $NIGHTLY_SUITES; do
 		# [gha] on GitHub, beside the lanes here
 		if [ "$GHA_OK" = 1 ] && in_gha "$s"; then LANE_G="${LANE_G:+$LANE_G }$s"
 		# [pgbench-m2m] both docker hosts: after the lanes, alone
 		elif [ "$s" = pgbench-m2m ]; then LANE_LAST=pgbench-m2m
+		# [lxc-lane] (2026-12-17, speed) lxc and migrate - LXC containers, not docker - in a lane of
+		# their own, beside the rest's docker suites (llm, mpp, jepsen): 37 of the 98 minutes in turn
+		elif [ "$s" = lxc ] || [ "$s" = migrate ]; then LANE_X="${LANE_X:+$LANE_X }$s"
 		elif in_lane "$s"; then LANE_B="${LANE_B:+$LANE_B }$s"
 		elif [ -n "$LANE_HOST" ] && [ "$s" = unit ]; then LANE_U=unit
 		elif [ -n "$LANE_HOST" ] && [ "$s" = deps ]; then LANE_D=deps
@@ -1209,6 +1227,7 @@ release_carry() {
 	cp "$from/release.out" "$LOGS/release.out"
 }
 
+REL_PID=""   # [release-early] the release building beside the suites, when one is
 RESULT=pass; BUILD=pass; PUBLISHED_DEB=""; PUBLISHED_RPM=""; PUBLISHED_TGZ=""; PUBLISHED_IMAGE=""; NOTE=""; COVERAGE_PCT=""; COV_NOTE=""
 YUI_PCT=""; SCAN_JSON=""; SCAN_NOTE=""
 COV_TRY="$COVERAGE"
@@ -1242,6 +1261,22 @@ elif suite build build; then
 		GHA_OK=0; assign_lanes
 	fi
 	[ -n "$LANE_G" ] && { gha_wait $LANE_G & G_PID=$!; }
+	# [release-early] (2026-12-17, speed) the release built beside the suites, not after them: what
+	# it builds does not depend on their results - published only when every suite passed (5.),
+	# stopped when one failed. A run that publishes nothing builds none
+	REL_PID=""
+	if [ "$NIGHTLY_PUBLISH" = 1 ] && [ "$REL_CARRIED" != 1 ]; then
+		say "   release: building beside the suites - published only if every suite passes"
+		# lxc pushes target/glibc*/ and ytpgc/dist/* into its container, which the release
+		# rewrites: the release starts once lxc has ended (its row), 30 min at most
+		{
+			w=0
+			case " $NIGHTLY_SUITES " in *" lxc "*)
+				until awk -F'\t' '$1 == "lxc" {f = 1} END {exit !f}' "$ROWS" || [ "$w" -ge 180 ]; do sleep 10; w=$((w + 1)); done ;;
+			esac
+			suite release release
+		} & REL_PID=$!
+	fi
 	if [ -n "$LANE_B$LANE_U$LANE_D" ]; then
 		# rmc-node for both docker lanes, before either starts: the rest's rmc finds it built
 		case " $LANE_B " in *" topo "*|*" topo-faults "*|*" topo-membership "*|*" rmc "*)
@@ -1254,13 +1289,19 @@ elif suite build build; then
 		# unit, then deps: both build and test with cargo here - one after the other, not at once
 		[ -n "$HERE_LANE" ] && { { h=0; for s in $HERE_LANE; do run_suite "$s" || h=1; done; exit $h; } & U_PID=$!; }
 	fi
+	# [lxc-lane] lxc, then migrate, beside the rest in turn
+	X_PID=""
+	if [ -n "$LANE_X" ]; then
+		say "   lane: $LANE_X (LXC) beside the rest in turn: ${LANE_REST:-nothing}"
+		{ x=0; for s in $LANE_X; do run_suite "$s" || x=1; done; exit $x; } & X_PID=$!
+	fi
 	for s in $LANE_REST; do run_suite "$s" || RESULT=fail; done
 	cov_suite none
 	case " $LANE_REST " in *" topo"*|*" rmc "*) rmc_down ;; esac
-	for p in $B_PID $U_PID $G_PID; do wait "$p" || RESULT=fail; done
+	for p in $B_PID $U_PID $G_PID $X_PID; do wait "$p" || RESULT=fail; done
 	for s in $LANE_LAST; do run_suite "$s" || RESULT=fail; done
 	# the lanes' skips are in their rows, not in this shell
-	[ -n "$B_PID$U_PID$G_PID" ] && SKIPPED="$(awk -F'\t' '$5 == "skipped" {printf "%s%s", (n++ ? " " : ""), $1}' "$ROWS")"
+	[ -n "$B_PID$U_PID$G_PID$X_PID" ] && SKIPPED="$(awk -F'\t' '$5 == "skipped" {printf "%s%s", (n++ ? " " : ""), $1}' "$ROWS")"
 	if [ "$COVERAGE" = 1 ]; then
 		# [yui] after the suites, before the report that takes its lines in: a report, never a failure
 		[ "$RESULT" = pass ] && { suite yui-coverage cov_yui || true; }
@@ -1318,6 +1359,19 @@ fi
 # a failed release build went on to "OK" with no file, publish "published" nothing,
 # and the runs of 2026-10-12 and 13 recorded 0.18.81 and 1.18.86 as published and
 # renewed the badge while apt still served 0.12.1.
+# [no-double] ran_here <step or suite>: it ran in this run and passed - its row this run's own, not
+# one carried from an earlier run (a carried row names that run in its 7th field)
+ran_here() { awk -F'\t' -v n="$1" '$1 == n && $5 == "pass" && $7 == "" {f = 1} END {exit !f}' "$ROWS"; }
+# [release-early] release_step: the release of the publish - carried, the one built beside the
+# suites (waited for: its result, never a second build), or built now
+release_step() {
+	[ "$REL_CARRIED" = 1 ] && return 0
+	if [ -n "$REL_PID" ]; then
+		say "   release: waiting for the one building beside the suites"
+		wait "$REL_PID"; return
+	fi
+	suite release release
+}
 release() {
 	# the publish after it purges the edge, or publishes nothing: said here too, while
 	# there is time to set a token up - the publish's purge reads .env again (cf_purge)
@@ -1333,8 +1387,20 @@ release() {
 	# SIDECARS=1: ytproxy and yui at glibc 2.34 too, for the rpm
 	SIDECARS=1 BASE_IMAGE=almalinux:9 GLIBC_TAG=2_34 ./build_glibc.sh \
 		|| { echo "  FAIL  release: build_glibc.sh (EL9, glibc 2.34) exited $?"; return 1; }
-	local out; out="$(mktemp)"
-	EL9=1 FORCE=1 BUILD_HOST="${DOCKER_HOST:-}" GITHUB_OUTPUT="$out" "$DIST/build.sh" "$GIT_ROOT" \
+	# [no-double] (2026-12-17, speed) what this run did already is not done twice: its build step
+	# built the extension's glibc builds (FORCE=1) - the release builds only the EL9 ones, theirs
+	# cleared first so that they are built anew; its unit suite ran the workspace's tests - the
+	# release's cargo test not run (SKIP_TEST). A release with no build or unit run of this run (a
+	# steps' rerun, those rows carried) forces and tests as before
+	local out force=1 skip_test=0; out="$(mktemp)"
+	if ran_here build; then
+		force=0; rm -f "$YT_LITE"/ytpgc/dist/yt_cluster*-glibc2_34.so "$YT_LITE"/ytpgc/dist/libyt_cluster*-glibc2_34.a
+	fi
+	ran_here unit && skip_test=1
+	# [release-early] built beside the suites: unit runs in this run too, and nothing is published
+	# unless it passes - a rerun round that carries unit's row tests here, as before
+	case " $NIGHTLY_SUITES " in *" unit "*) skip_test=1 ;; esac
+	EL9=1 FORCE="$force" SKIP_TEST="$skip_test" BUILD_HOST="${DOCKER_HOST:-}" GITHUB_OUTPUT="$out" "$DIST/build.sh" "$GIT_ROOT" \
 		|| { echo "  FAIL  release: ytcluster_dist build.sh exited $?"; rm -f "$out"; return 1; }
 	SKIP_EXT=1 SKIP_GLIBC=1 GITHUB_OUTPUT="$out" "$DIST/build_rpm.sh" "$GIT_ROOT" \
 		|| { echo "  FAIL  release: ytcluster_dist build_rpm.sh exited $?"; rm -f "$out"; return 1; }
@@ -1575,10 +1641,20 @@ public_available() { # <deb version> <its sha256> <rpm file name>
 		|| { echo "  FAIL  rpm not available: $PUBLIC_APT/yum/el9/packages/$3"; return 1; }
 	echo "  OK    rpm available: $PUBLIC_APT/yum/el9/packages/$3"
 }
+# [release-early] a release building beside suites of which one failed, or in a run that does not
+# publish: stopped, its row (if it wrote one) dropped - the next round builds its own
+if [ -n "$REL_PID" ] && { [ "$RESULT" != pass ] || [ "$NIGHTLY_PUBLISH" != 1 ]; }; then
+	kill $(tree_of "$REL_PID") 2>/dev/null; wait "$REL_PID" 2>/dev/null
+	sed -i '/^release\t/d' "$ROWS"; REL_PID=""
+	say "   release: stopped - a suite failed, nothing is published"
+fi
 # [security-gate] a run that failed before the gate: the marker goes - a failure
 # waits for new code, as always
 [ "$RESULT" = pass ] || rm -f "$STATE/gate.blocked"
 if [ "$RESULT" = pass ] && [ "$NIGHTLY_PUBLISH" = 1 ]; then
+	# [yui-early] (2026-12-17, speed) every suite passed: nightly-all.sh starts publish.sh yui now,
+	# beside this release, not after the round - the marker names this run
+	[ "$DRY" = 1 ] || basename "$LOGS" > "$STATE/suites-passed"
 	# out, or the deb and the rpm out and a step after them failed: publish wrote
 	# published.version once both were public - this run's build, the start having bumped
 	# past the one there. Published either way, a pass: what apt serves is tested and
@@ -1586,7 +1662,8 @@ if [ "$RESULT" = pass ] && [ "$NIGHTLY_PUBLISH" = 1 ]; then
 	# apt served the build)
 	# [docs] every code of the build on docs.dbinvent.com first: none published that the site lacks
 	# [rerun-steps] the release carried: its build not made again
-	{ [ "$REL_CARRIED" = 1 ] || suite release release; } && suite security-gate security_step \
+	# [release-early] the one building beside the suites waited for, not built again
+	release_step && suite security-gate security_step \
 		&& suite codes "$HERE/docs_codes.sh" "$DEB_V" && suite publish publish; pub=$?
 	if [ "$pub" = 0 ] || [ "$(cat "$STATE/published.version" 2>/dev/null)" = "$DEB_V" ]; then
 		PUBLISHED_DEB="$PKG_V"; PUBLISHED_RPM="$DEB_V"   # the deb as apt lists it; its build: version.deb
