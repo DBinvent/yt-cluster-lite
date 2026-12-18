@@ -34,6 +34,12 @@ echo "  OK    codes: $(echo "$out" | tail -1 | cut -c1-200)"
 # the account the site's config names: wrangler sees two and, with no terminal, picks none
 export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-$(sed -n 's/^account_id[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' wrangler.docs.toml | head -1)}"
 # CI=true: no terminal to answer wrangler's "About to apply N migration(s) ... continue?" - its yes
-CI=true node_modules/.bin/wrangler d1 migrations apply dbinvent-docs --remote --config wrangler.docs.toml 2>&1; rc=$?
-[ "$rc" = 0 ] || { echo "  FAIL  codes: the site's D1 migrations were not applied (wrangler exited $rc)"; exit 1; }
+# [retry] (2026-12-18) three tries, 30 s apart: the login's token refresh timed out once (ETIMEDOUT) and
+# the run published nothing - a try applies only the migrations not applied yet
+for try in 1 2 3; do
+	CI=true node_modules/.bin/wrangler d1 migrations apply dbinvent-docs --remote --config wrangler.docs.toml 2>&1; rc=$?
+	[ "$rc" = 0 ] && break
+	[ "$try" = 3 ] || { echo "  WARN  codes: wrangler exited $rc (try $try of 3) - again in 30 s"; sleep 30; }
+done
+[ "$rc" = 0 ] || { echo "  FAIL  codes: the site's D1 migrations were not applied (wrangler exited $rc, 3 tries)"; exit 1; }
 echo "  OK    codes: the site's D1 migrations applied"

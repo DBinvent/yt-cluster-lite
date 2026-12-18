@@ -1354,6 +1354,21 @@ elif suite build build; then
 	cov_suite none
 	case " $LANE_REST " in *" topo"*|*" rmc "*) rmc_down ;; esac
 	for p in $B_PID $U_PID $G_PID $X_PID; do wait "$p" || RESULT=fail; done
+	# [m2m-alone] (2026-12-18) pgbench-m2m alone on both docker hosts, the release-early build too:
+	# beside its docker builds on the build host every cell ran 10-35% fewer transactions and one
+	# never healed (its pulls took every PostgreSQL connection) - it starts once the release has its
+	# row. A suite failed already: nothing is published - the release stopped now, as below
+	if [ -n "$LANE_LAST" ] && [ -n "$REL_PID" ]; then
+		if [ "$RESULT" != pass ]; then
+			kill $(tree_of "$REL_PID") 2>/dev/null; wait "$REL_PID" 2>/dev/null
+			sed -i '/^release\t/d' "$ROWS"; REL_PID=""
+			say "   release: stopped - a suite failed, nothing is published"
+		elif kill -0 "$REL_PID" 2>/dev/null && ! awk -F'\t' '$1 == "release" {f = 1} END {exit !f}' "$ROWS"; then
+			say "   $LANE_LAST: waits for the release building beside the suites - alone on both docker hosts"
+			while kill -0 "$REL_PID" 2>/dev/null && ! awk -F'\t' '$1 == "release" {f = 1} END {exit !f}' "$ROWS"; do sleep 15; done
+			say "   $LANE_LAST: the release has ended - its turn"
+		fi
+	fi
 	for s in $LANE_LAST; do run_suite "$s" || RESULT=fail; done
 	# the lanes' skips are in their rows, not in this shell
 	[ -n "$B_PID$U_PID$G_PID$X_PID" ] && SKIPPED="$(awk -F'\t' '$5 == "skipped" {printf "%s%s", (n++ ? " " : ""), $1}' "$ROWS")"

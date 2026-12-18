@@ -34,6 +34,7 @@
 #   M2M_COMPAT      the backward-compatibility smoke test: 1 (the default), or 0 to leave it out
 #   M2M_SECONDS (300), M2M_CLIENTS (2), M2M_SLEEP_MS (200), M2M_COOL (300), M2M_SCALE (1)
 #   M2M_CPUS, M2M_MEM  each node's limits (2, 2g)
+#   M2M_MAX_CONN    each node's PostgreSQL max_connections (300)
 #   YT_BASE_IMAGE   the image the node is built on (dbinvent/yt:latest)
 #   M2M_OUT         where the run's logs and results go (default pgbench-m2m/logs/<stamp>)
 set -uo pipefail
@@ -72,6 +73,11 @@ COOL="${M2M_COOL:-300}"
 SCALE="${M2M_SCALE:-1}"
 CPUS="${M2M_CPUS:-2}"
 MEM="${M2M_MEM:-2g}"
+# [max-conn] (2026-12-18) ytserv's pools take four fifths of max_connections and its apply lanes up to five a
+# database more: at PostgreSQL's 100 the db layout's six databases and the catalog took every connection
+# under load and the cell never healed. On the command line: the published image's nodes too
+MAX_CONN="${M2M_MAX_CONN:-300}"
+[[ "$MAX_CONN" =~ ^[1-9][0-9]*$ ]] || { echo "M2M_MAX_CONN is not a number: $MAX_CONN" >&2; exit 2; }
 YT_BASE_IMAGE="${YT_BASE_IMAGE:-dbinvent/yt:latest}"
 IMAGE=yt-m2m-node:local
 # the backward-compatibility cell's nodes of the last release: the published image, pulled
@@ -166,7 +172,7 @@ cell_up() { # a fresh cluster of N nodes, its pgbench tables under the cell's ru
 		on "$(host_of "$i")" "docker run -d --name m2m-y$i --hostname m2m-y$i --network $NET --cpus $CPUS --memory $MEM \
 			-e POSTGRES_PASSWORD=$PW -e YT_HOST=m2m-y$i -e YT_PEERS=$peers -e YT_CLUSTER=$cluster \
 			-e YT_USERS_DB=$DBS -e YT_TABLES='$tables' -e M2M_LAYOUT=$LAYOUT -e M2M_SCALE=$SCALE -e M2M_NODES=$N \
-			$(image_of "$i")" >/dev/null || return 1
+			$(image_of "$i") postgres -c max_connections=$MAX_CONN" >/dev/null || return 1
 	done
 	for i in $(nodes); do
 		for _ in $(seq 1 150); do q "$i" postgres "select 1 from yt_info('o')" >/dev/null 2>&1 && break; sleep 2; done

@@ -55,7 +55,9 @@ CASES=(
 	"24|sequential|strict|rw|$PKP|300|"
 	"25|sequential + recon|strict|rw|$PKP,packet|300|--recon"
 )
-field() { sed -n "s/^  $1: //p" "$HERE/results.yaml" | head -1; }
+# field <name>: results.yaml's value - none when the file is older than the case's start (a run
+# that wrote no result leaves the one before it there)
+field() { [ "$HERE/results.yaml" -nt "$OUT/.case-start" ] || return 0; sed -n "s/^  $1: //p" "$HERE/results.yaml" | head -1; }
 REPEAT="${JEPSEN_REPEAT:-2=14}"
 # times_of <case>: how many runs the case takes
 times_of() {
@@ -72,7 +74,10 @@ DETAIL=""
 run_case() {
 	local n="$1" judge="$2" w="$3" nem="$4" secs="$5" extra="$6" try="$7" tag="${8:-}"
 	local verdict stuck div ll conv store anomalies writes=0 ok=1
-	rm -f "$HERE/results.yaml"
+	# [kept] (2026-12-18) results.yaml is kept in git (.gitignore): not removed before a run - one
+	# stopped midway left it deleted, and the next publish committed that. A result counts only
+	# when written after this mark (field)
+	: > "$OUT/.case-start"
 	# shellcheck disable=SC2086
 	"$HERE/run.sh" ${DEB:+--deb "$DEB"} -- --workload "$w" --nemesis "$nem" --time-limit "$secs" \
 		"${COMMON[@]}" $extra > "$OUT/case$n$tag.$try.out" 2>&1
