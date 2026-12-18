@@ -1182,6 +1182,61 @@ host_lane() {
 	case " $LANE_B " in *" topo "*|*" topo-faults "*|*" topo-membership "*|*" rmc "*) rmc_down ;; esac
 	return $rc
 }
+# [release-early] ran_here, release_step and release here, above the lanes: the lanes start the
+# release in a shell of their own (& REL_PID), which knows only the functions read before it
+# [no-double] ran_here <step or suite>: it ran in this run and passed - its row this run's own, not
+# one carried from an earlier run (a carried row names that run in its 7th field)
+ran_here() { awk -F'\t' -v n="$1" '$1 == n && $5 == "pass" && $7 == "" {f = 1} END {exit !f}' "$ROWS"; }
+# [release-early] release_step: the release of the publish - carried, the one built beside the
+# suites (waited for: its result, never a second build), or built now
+release_step() {
+	[ "$REL_CARRIED" = 1 ] && return 0
+	if [ -n "$REL_PID" ]; then
+		say "   release: waiting for the one building beside the suites"
+		wait "$REL_PID"; return
+	fi
+	suite release release
+}
+release() {
+	# the publish after it purges the edge, or publishes nothing: said here too, while
+	# there is time to set a token up - the publish's purge reads .env again (cf_purge)
+	if ! PURGE_ONCE=1 cf_purge "$PUBLIC_APT/cf-purge-token.check"; then
+		case "$PURGE_SHORT" in
+			# no token, or one refused: the operator's to set up; an outage: the API's to end
+			"no CF_ZONE_ID"*|"Cloudflare refused"*|"Cloudflare did not"*)
+				echo "  WARN  edge purge fails now - $PURGE_SHORT: set a token up before the publish (nightly/cf-purge-token.sh), or nothing is published" ;;
+			*) echo "  WARN  edge purge fails now - $PURGE_SHORT: unless it works by the publish, nothing is published" ;;
+		esac
+	fi
+	cd "$YT_PGXT" || return 1
+	# SIDECARS=1: ytproxy and yui at glibc 2.34 too, for the rpm
+	SIDECARS=1 BASE_IMAGE=almalinux:9 GLIBC_TAG=2_34 ./build_glibc.sh \
+		|| { echo "  FAIL  release: build_glibc.sh (EL9, glibc 2.34) exited $?"; return 1; }
+	# [no-double] (2026-12-17, speed) what this run did already is not done twice: its build step
+	# built the extension's glibc builds (FORCE=1) - the release builds only the EL9 ones, theirs
+	# cleared first so that they are built anew; its unit suite ran the workspace's tests - the
+	# release's cargo test not run (SKIP_TEST). A release with no build or unit run of this run (a
+	# steps' rerun, those rows carried) forces and tests as before
+	local out force=1 skip_test=0; out="$(mktemp)"
+	if ran_here build; then
+		force=0; rm -f "$YT_LITE"/ytpgc/dist/yt_cluster*-glibc2_34.so "$YT_LITE"/ytpgc/dist/libyt_cluster*-glibc2_34.a
+	fi
+	ran_here unit && skip_test=1
+	# [release-early] built beside the suites: unit runs in this run too, and nothing is published
+	# unless it passes - a rerun round that carries unit's row tests here, as before
+	case " $NIGHTLY_SUITES " in *" unit "*) skip_test=1 ;; esac
+	EL9=1 FORCE="$force" SKIP_TEST="$skip_test" BUILD_HOST="${DOCKER_HOST:-}" GITHUB_OUTPUT="$out" "$DIST/build.sh" "$GIT_ROOT" \
+		|| { echo "  FAIL  release: ytcluster_dist build.sh exited $?"; rm -f "$out"; return 1; }
+	SKIP_EXT=1 SKIP_GLIBC=1 GITHUB_OUTPUT="$out" "$DIST/build_rpm.sh" "$GIT_ROOT" \
+		|| { echo "  FAIL  release: ytcluster_dist build_rpm.sh exited $?"; rm -f "$out"; return 1; }
+	REL_DEB="$(grep -oP '(?<=^deb=).*' "$out" | tail -1)"
+	REL_RPM="$(grep -oP '(?<=^rpm=).*' "$out" | tail -1)"
+	rm -f "$out"
+	{ [ -f "$REL_DEB" ] && [ -f "$REL_RPM" ]; } \
+		|| { echo "  FAIL  release: the build named no deb or rpm that exists (deb=${REL_DEB:-none} rpm=${REL_RPM:-none})"; return 1; }
+	echo "deb=$REL_DEB" > "$LOGS/release.out"; echo "rpm=$REL_RPM" >> "$LOGS/release.out"
+	echo "  OK    release build: $(basename "$REL_DEB"), $(basename "$REL_RPM")"
+}
 # [lanes] each suite to its lane: LANE_G (GitHub, while GHA_OK), LANE_LAST, LANE_B, LANE_U,
 # LANE_D or LANE_REST, in the nightly's order
 assign_lanes() {
@@ -1359,59 +1414,6 @@ fi
 # a failed release build went on to "OK" with no file, publish "published" nothing,
 # and the runs of 2026-10-12 and 13 recorded 0.18.81 and 1.18.86 as published and
 # renewed the badge while apt still served 0.12.1.
-# [no-double] ran_here <step or suite>: it ran in this run and passed - its row this run's own, not
-# one carried from an earlier run (a carried row names that run in its 7th field)
-ran_here() { awk -F'\t' -v n="$1" '$1 == n && $5 == "pass" && $7 == "" {f = 1} END {exit !f}' "$ROWS"; }
-# [release-early] release_step: the release of the publish - carried, the one built beside the
-# suites (waited for: its result, never a second build), or built now
-release_step() {
-	[ "$REL_CARRIED" = 1 ] && return 0
-	if [ -n "$REL_PID" ]; then
-		say "   release: waiting for the one building beside the suites"
-		wait "$REL_PID"; return
-	fi
-	suite release release
-}
-release() {
-	# the publish after it purges the edge, or publishes nothing: said here too, while
-	# there is time to set a token up - the publish's purge reads .env again (cf_purge)
-	if ! PURGE_ONCE=1 cf_purge "$PUBLIC_APT/cf-purge-token.check"; then
-		case "$PURGE_SHORT" in
-			# no token, or one refused: the operator's to set up; an outage: the API's to end
-			"no CF_ZONE_ID"*|"Cloudflare refused"*|"Cloudflare did not"*)
-				echo "  WARN  edge purge fails now - $PURGE_SHORT: set a token up before the publish (nightly/cf-purge-token.sh), or nothing is published" ;;
-			*) echo "  WARN  edge purge fails now - $PURGE_SHORT: unless it works by the publish, nothing is published" ;;
-		esac
-	fi
-	cd "$YT_PGXT" || return 1
-	# SIDECARS=1: ytproxy and yui at glibc 2.34 too, for the rpm
-	SIDECARS=1 BASE_IMAGE=almalinux:9 GLIBC_TAG=2_34 ./build_glibc.sh \
-		|| { echo "  FAIL  release: build_glibc.sh (EL9, glibc 2.34) exited $?"; return 1; }
-	# [no-double] (2026-12-17, speed) what this run did already is not done twice: its build step
-	# built the extension's glibc builds (FORCE=1) - the release builds only the EL9 ones, theirs
-	# cleared first so that they are built anew; its unit suite ran the workspace's tests - the
-	# release's cargo test not run (SKIP_TEST). A release with no build or unit run of this run (a
-	# steps' rerun, those rows carried) forces and tests as before
-	local out force=1 skip_test=0; out="$(mktemp)"
-	if ran_here build; then
-		force=0; rm -f "$YT_LITE"/ytpgc/dist/yt_cluster*-glibc2_34.so "$YT_LITE"/ytpgc/dist/libyt_cluster*-glibc2_34.a
-	fi
-	ran_here unit && skip_test=1
-	# [release-early] built beside the suites: unit runs in this run too, and nothing is published
-	# unless it passes - a rerun round that carries unit's row tests here, as before
-	case " $NIGHTLY_SUITES " in *" unit "*) skip_test=1 ;; esac
-	EL9=1 FORCE="$force" SKIP_TEST="$skip_test" BUILD_HOST="${DOCKER_HOST:-}" GITHUB_OUTPUT="$out" "$DIST/build.sh" "$GIT_ROOT" \
-		|| { echo "  FAIL  release: ytcluster_dist build.sh exited $?"; rm -f "$out"; return 1; }
-	SKIP_EXT=1 SKIP_GLIBC=1 GITHUB_OUTPUT="$out" "$DIST/build_rpm.sh" "$GIT_ROOT" \
-		|| { echo "  FAIL  release: ytcluster_dist build_rpm.sh exited $?"; rm -f "$out"; return 1; }
-	REL_DEB="$(grep -oP '(?<=^deb=).*' "$out" | tail -1)"
-	REL_RPM="$(grep -oP '(?<=^rpm=).*' "$out" | tail -1)"
-	rm -f "$out"
-	{ [ -f "$REL_DEB" ] && [ -f "$REL_RPM" ]; } \
-		|| { echo "  FAIL  release: the build named no deb or rpm that exists (deb=${REL_DEB:-none} rpm=${REL_RPM:-none})"; return 1; }
-	echo "deb=$REL_DEB" > "$LOGS/release.out"; echo "rpm=$REL_RPM" >> "$LOGS/release.out"
-	echo "  OK    release build: $(basename "$REL_DEB"), $(basename "$REL_RPM")"
-}
 publish() {
 	local deb rpm rc purged key deb_urls=()
 	deb="$(grep -oP '(?<=^deb=).*' "$LOGS/release.out" 2>/dev/null)"; rpm="$(grep -oP '(?<=^rpm=).*' "$LOGS/release.out" 2>/dev/null)"
