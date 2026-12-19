@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:53d75976-0b2e-4281-a01d-989e4226d105",
+  "serialNumber": "urn:uuid:a38261d1-ef02-4bc6-aa8f-2e99899c4b1e",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-18T07:00:43+00:00",
+    "timestamp": "2026-12-19T04:55:47+00:00",
     "tools": {
       "components": [
         {
@@ -20,10 +20,10 @@
       ]
     },
     "component": {
-      "bom-ref": "pkg:oci/yt@sha256%3A316e3379aeca5edc0f92cebf0a04b0ea370d16cf15cbd76aa519c9c3f0c635b0?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
+      "bom-ref": "pkg:oci/yt@sha256%3Aa710896d2ff44b765158af9ec1183974662f93b7cdebf536a605043c6f240f13?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
       "type": "container",
       "name": "dbinvent/yt:latest",
-      "purl": "pkg:oci/yt@sha256%3A316e3379aeca5edc0f92cebf0a04b0ea370d16cf15cbd76aa519c9c3f0c635b0?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
+      "purl": "pkg:oci/yt@sha256%3Aa710896d2ff44b765158af9ec1183974662f93b7cdebf536a605043c6f240f13?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
       "properties": [
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -31,15 +31,11 @@
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:17e1002517d9d28e4c06c7ecc8b5c8795a38bc3cda714003b454075dd16015ac"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
           "value": "sha256:1cea4bed840891a3ffb2fd364a470901101a596ff9f7495c3beb86e1e18851db"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:2b61e4f81890b4295d9b179295c013b2b0cdce476920d417f69ae4faa6e85af9"
+          "value": "sha256:1d118cc5b7c8d38f93a6debfbcebe0389128bbcbd6292a9d45ddd21f62b02aef"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -59,11 +55,11 @@
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:74b0b30d5c984601467e53cc86dd5c730cb2cbdc9562d17cc6c376dd9c3b5e19"
+          "value": "sha256:7d1e1a4e2fd36f2c73e862d33cc2615fbb7eaa6116e5e6320ed54366cde2cb48"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:7d1e1a4e2fd36f2c73e862d33cc2615fbb7eaa6116e5e6320ed54366cde2cb48"
+          "value": "sha256:848db6fa6f80e0f88fa686e96ca710afae76cd8aa820b2179c34eef99fe3f577"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -71,7 +67,15 @@
         },
         {
           "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:acd176e29b50549237d4e99e774ca7f1b92a357a9f8963d9e05e6f80dfafc401"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
           "value": "sha256:b146d9a3689df3dc507a73d91f355072db807ca82c88ba011436e501780757ff"
+        },
+        {
+          "name": "aquasecurity:trivy:DiffID",
+          "value": "sha256:b14e92aa2b268feca6ea75e1dae90500750881bb1b8ec9924fd6c56340713c85"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -79,11 +83,11 @@
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:bfbd0c279de5fe2b1dd539714eaf7558b06a1f4814f4d86d5c7d522d6d3d22bb"
+          "value": "sha256:beb69c3dc9fd44e6f83d6a0e0a31cbd24e05959fc3ced47d2f0b8bbf155947db"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:c4700b8a8d0b998dbf123362ab201da9daf2a26fd6364e7a6a1d96d6543c0cb7"
+          "value": "sha256:bfbd0c279de5fe2b1dd539714eaf7558b06a1f4814f4d86d5c7d522d6d3d22bb"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
@@ -95,15 +99,15 @@
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:fb3c48a9118f5f068337f841b1b47c190cdb61ba3dd6dbd2743d48927c4ee795"
+          "value": "sha256:e18059c15caa9cc5c2d95c6aff3f2272f197f8964b0819ed1081b0357350b11d"
         },
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:fe7df6852dccca0216ad6a30c1291e04b68eec07fb7a556b3d4fa35ad7f4a336"
+          "value": "sha256:fb3c48a9118f5f068337f841b1b47c190cdb61ba3dd6dbd2743d48927c4ee795"
         },
         {
           "name": "aquasecurity:trivy:ImageID",
-          "value": "sha256:33222ac8750a36f4145431426870e4a7958a46b9ee4369229d3bf7ab042ba46a"
+          "value": "sha256:ae1169f095ac77b1235a684bda110324d7331a3c7320d97b5c0a6c21a61b8dc8"
         },
         {
           "name": "aquasecurity:trivy:Labels:org.opencontainers.image.description",
@@ -139,7 +143,7 @@
         },
         {
           "name": "aquasecurity:trivy:RepoDigest",
-          "value": "dbinvent/yt@sha256:316e3379aeca5edc0f92cebf0a04b0ea370d16cf15cbd76aa519c9c3f0c635b0"
+          "value": "dbinvent/yt@sha256:a710896d2ff44b765158af9ec1183974662f93b7cdebf536a605043c6f240f13"
         },
         {
           "name": "aquasecurity:trivy:RepoTag",
@@ -151,14 +155,14 @@
         },
         {
           "name": "aquasecurity:trivy:Size",
-          "value": "926164992"
+          "value": "926170112"
         }
       ]
     }
   },
   "components": [
     {
-      "bom-ref": "3c4a840e-a60b-4ce8-bba4-ebfc26e026b7",
+      "bom-ref": "4f668fba-69c2-487a-937e-c6e15190795a",
       "type": "operating-system",
       "name": "debian",
       "version": "13.8",
@@ -170,21 +174,6 @@
         {
           "name": "aquasecurity:trivy:Type",
           "value": "debian"
-        }
-      ]
-    },
-    {
-      "bom-ref": "9a7abca5-f9df-4376-9492-c6995f3ff484",
-      "type": "application",
-      "name": "usr/local/bin/gosu",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:Class",
-          "value": "lang-pkgs"
-        },
-        {
-          "name": "aquasecurity:trivy:Type",
-          "value": "gobinary"
         }
       ]
     },
@@ -12704,111 +12693,11 @@
           "value": "1.5.7+dfsg"
         }
       ]
-    },
-    {
-      "bom-ref": "pkg:golang/github.com/moby/sys/user@v0.4.1",
-      "type": "library",
-      "name": "github.com/moby/sys/user",
-      "version": "v0.4.1",
-      "purl": "pkg:golang/github.com/moby/sys/user@v0.4.1",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:c97f3715dbccbd184bb8b3e3e93fc8598d67025305fc65f895a67b3ce6645638"
-        },
-        {
-          "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1c50fdadfc41c6a90439376ba9cfd896256923fcb96ce80558a43d9f3dbefe4a"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "github.com/moby/sys/user@v0.4.1"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "gobinary"
-        }
-      ]
-    },
-    {
-      "bom-ref": "pkg:golang/github.com/tianon/gosu@v1.20.0",
-      "type": "library",
-      "name": "github.com/tianon/gosu",
-      "version": "v1.20.0",
-      "purl": "pkg:golang/github.com/tianon/gosu@v1.20.0",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:c97f3715dbccbd184bb8b3e3e93fc8598d67025305fc65f895a67b3ce6645638"
-        },
-        {
-          "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1c50fdadfc41c6a90439376ba9cfd896256923fcb96ce80558a43d9f3dbefe4a"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "github.com/tianon/gosu@v1.20.0"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "gobinary"
-        }
-      ]
-    },
-    {
-      "bom-ref": "pkg:golang/golang.org/x/sys@v0.1.0",
-      "type": "library",
-      "name": "golang.org/x/sys",
-      "version": "v0.1.0",
-      "purl": "pkg:golang/golang.org/x/sys@v0.1.0",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:c97f3715dbccbd184bb8b3e3e93fc8598d67025305fc65f895a67b3ce6645638"
-        },
-        {
-          "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1c50fdadfc41c6a90439376ba9cfd896256923fcb96ce80558a43d9f3dbefe4a"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "golang.org/x/sys@v0.1.0"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "gobinary"
-        }
-      ]
-    },
-    {
-      "bom-ref": "pkg:golang/stdlib@v1.24.6",
-      "type": "library",
-      "name": "stdlib",
-      "version": "v1.24.6",
-      "purl": "pkg:golang/stdlib@v1.24.6",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:c97f3715dbccbd184bb8b3e3e93fc8598d67025305fc65f895a67b3ce6645638"
-        },
-        {
-          "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1c50fdadfc41c6a90439376ba9cfd896256923fcb96ce80558a43d9f3dbefe4a"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "stdlib@v1.24.6"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "gobinary"
-        }
-      ]
     }
   ],
   "dependencies": [
     {
-      "ref": "3c4a840e-a60b-4ce8-bba4-ebfc26e026b7",
+      "ref": "4f668fba-69c2-487a-937e-c6e15190795a",
       "dependsOn": [
         "pkg:deb/debian/apt@3.0.4?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/bash@5.2.37-2%2Bb10?arch=amd64&distro=debian-13.8",
@@ -12841,12 +12730,6 @@
         "pkg:deb/debian/xz-utils@5.8.1-1%2Bdeb13u2?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/yt-cluster@1.21?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/zstd@1.5.7%2Bdfsg-1%2Bdeb13u1?arch=amd64&distro=debian-13.8"
-      ]
-    },
-    {
-      "ref": "9a7abca5-f9df-4376-9492-c6995f3ff484",
-      "dependsOn": [
-        "pkg:golang/github.com/tianon/gosu@v1.20.0"
       ]
     },
     {
@@ -14061,30 +13944,9 @@
       ]
     },
     {
-      "ref": "pkg:golang/github.com/moby/sys/user@v0.4.1",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:golang/github.com/tianon/gosu@v1.20.0",
+      "ref": "pkg:oci/yt@sha256%3Aa710896d2ff44b765158af9ec1183974662f93b7cdebf536a605043c6f240f13?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
       "dependsOn": [
-        "pkg:golang/github.com/moby/sys/user@v0.4.1",
-        "pkg:golang/golang.org/x/sys@v0.1.0",
-        "pkg:golang/stdlib@v1.24.6"
-      ]
-    },
-    {
-      "ref": "pkg:golang/golang.org/x/sys@v0.1.0",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:golang/stdlib@v1.24.6",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:oci/yt@sha256%3A316e3379aeca5edc0f92cebf0a04b0ea370d16cf15cbd76aa519c9c3f0c635b0?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
-      "dependsOn": [
-        "3c4a840e-a60b-4ce8-bba4-ebfc26e026b7",
-        "9a7abca5-f9df-4376-9492-c6995f3ff484"
+        "4f668fba-69c2-487a-937e-c6e15190795a"
       ]
     }
   ],

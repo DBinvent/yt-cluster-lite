@@ -3,7 +3,7 @@
 [![trivy](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml/badge.svg)](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml) - the daily Trivy workflow on the image as Docker Hub
 serves it: it fails on a HIGH or CRITICAL finding with a fix.
 
-The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261218-065148, 2026-12-18 07:02 UTC:
+The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261219-004941, 2026-12-19 04:57 UTC:
 Trivy 0.69.3 on YT Cluster's crates - the lock file of the source the run tested - and on the
 image `dbinvent/yt:latest` as Docker Hub serves it: every known vulnerability counted by severity, the CRITICAL
 and HIGH ones listed.
@@ -44,26 +44,22 @@ Legend:
 
 Report Summary
 
-┌──────────────────────────────────┬──────────┬─────────────────┐
-│              Target              │   Type   │ Vulnerabilities │
-├──────────────────────────────────┼──────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │  debian  │       980       │
-├──────────────────────────────────┼──────────┼─────────────────┤
-│ usr/local/bin/gosu               │ gobinary │       66        │
-└──────────────────────────────────┴──────────┴─────────────────┘
+┌──────────────────────────────────┬────────┬─────────────────┐
+│              Target              │  Type  │ Vulnerabilities │
+├──────────────────────────────────┼────────┼─────────────────┤
+│ dbinvent/yt:latest (debian 13.8) │ debian │       984       │
+└──────────────────────────────────┴────────┴─────────────────┘
 Legend:
 - '-': Not scanned
 - '0': Clean (no security findings detected)
 
 Report Summary
 
-┌──────────────────────────────────┬──────────┬─────────────────┐
-│              Target              │   Type   │ Vulnerabilities │
-├──────────────────────────────────┼──────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │  debian  │       67        │
-├──────────────────────────────────┼──────────┼─────────────────┤
-│ usr/local/bin/gosu               │ gobinary │       31        │
-└──────────────────────────────────┴──────────┴─────────────────┘
+┌──────────────────────────────────┬────────┬─────────────────┐
+│              Target              │  Type  │ Vulnerabilities │
+├──────────────────────────────────┼────────┼─────────────────┤
+│ dbinvent/yt:latest (debian 13.8) │ debian │       67        │
+└──────────────────────────────────┴────────┴─────────────────┘
 Legend:
 - '-': Not scanned
 - '0': Clean (no security findings detected)
@@ -339,138 +335,4 @@ Total: 67 (HIGH: 66, CRITICAL: 1)
 │                   │                 │          │              │                                      │               │ the source, allowing X-mount.owner/group/mode...             │
 │                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
 └───────────────────┴─────────────────┴──────────┴──────────────┴──────────────────────────────────────┴───────────────┴──────────────────────────────────────────────────────────────┘
-
-usr/local/bin/gosu (gobinary)
-=============================
-Total: 31 (HIGH: 30, CRITICAL: 1)
-
-┌─────────┬─────────────────┬──────────┬────────┬───────────────────┬──────────────────────────────┬──────────────────────────────────────────────────────────────┐
-│ Library │  Vulnerability  │ Severity │ Status │ Installed Version │        Fixed Version         │                            Title                             │
-├─────────┼─────────────────┼──────────┼────────┼───────────────────┼──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│ stdlib  │ CVE-2025-68121  │ CRITICAL │ fixed  │ v1.24.6           │ 1.24.13, 1.25.7, 1.26.0-rc.3 │ crypto/tls: crypto/tls: Incorrect certificate validation     │
-│         │                 │          │        │                   │                              │ during TLS session resumption                                │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2025-68121                   │
-│         ├─────────────────┼──────────┤        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2025-61726  │ HIGH     │        │                   │ 1.24.12, 1.25.6              │ golang: net/url: Memory exhaustion in query parameter        │
-│         │                 │          │        │                   │                              │ parsing in net/url                                           │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2025-61726                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2025-61729  │          │        │                   │ 1.24.11, 1.25.5              │ crypto/x509: golang: Denial of Service due to excessive      │
-│         │                 │          │        │                   │                              │ resource consumption via crafted...                          │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2025-61729                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-111943 │          │        │                   │ 1.26.10, 1.27.3              │ crypto/x509: golang: crypto/x509: Man-in-the-middle attacks  │
-│         │                 │          │        │                   │                              │ via untrusted intermediate certificates                      │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-111943                  │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-25679  │          │        │                   │ 1.25.8, 1.26.1               │ net/url: Incorrect parsing of IPv6 host literals in net/url  │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-25679                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-27145  │          │        │                   │ 1.25.11, 1.26.4              │ crypto/x509: golang: golang crypto/x509: Denial of Service   │
-│         │                 │          │        │                   │                              │ via excessive processing of DNS...                           │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-27145                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-32280  │          │        │                   │ 1.25.9, 1.26.2               │ crypto/x509: crypto/tls: golang: Go: Denial of Service       │
-│         │                 │          │        │                   │                              │ vulnerability in certificate chain building...               │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-32280                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-32281  │          │        │                   │                              │ crypto/x509: golang: Go crypto/x509: Denial of Service via   │
-│         │                 │          │        │                   │                              │ inefficient certificate chain validation...                  │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-32281                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-32283  │          │        │                   │                              │ crypto/tls: golang: Go crypto/tls: Denial of Service via     │
-│         │                 │          │        │                   │                              │ multiple TLS 1.3 key...                                      │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-32283                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-33811  │          │        │                   │ 1.25.10, 1.26.3              │ net: golang: Go net package: Denial of Service via long      │
-│         │                 │          │        │                   │                              │ CNAME response...                                            │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-33811                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-33814  │          │        │                   │                              │ net/http/internal/http2: golang: golang.org/x/net: Go        │
-│         │                 │          │        │                   │                              │ HTTP/2: Denial of Service via malformed                      │
-│         │                 │          │        │                   │                              │ SETTINGS_MAX_FRAME_SIZE frame...                             │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-33814                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-33818  │          │        │                   │ 1.25.13, 1.26.6, 1.27.0-rc.3 │ encoding/asn1: golang: Go encoding/asn1: Denial of Service   │
-│         │                 │          │        │                   │                              │ via excessive recursion in Unmarshal...                      │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-33818                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-39820  │          │        │                   │ 1.25.10, 1.26.3              │ net/mail: golang: Go net/mail: Denial of Service via crafted │
-│         │                 │          │        │                   │                              │ email inputs                                                 │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-39820                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-39821  │          │        │                   │ 1.25.13, 1.26.6, 1.27.0-rc.3 │ golang.org/x/net/idna: golang: net/http:                     │
-│         │                 │          │        │                   │                              │ golang.org/x/net/idna: Privilege escalation via incorrect    │
-│         │                 │          │        │                   │                              │ Punycode label processing                                    │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-39821                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-39822  │          │        │                   │ 1.25.12, 1.26.5, 1.27.0-rc.2 │ golang: Go os.Root: Symlink following vulnerability allows   │
-│         │                 │          │        │                   │                              │ directory traversal                                          │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-39822                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-39836  │          │        │                   │ 1.25.10, 1.26.3              │ net: golang: Go net package: Denial of Service via NUL byte  │
-│         │                 │          │        │                   │                              │ in...                                                        │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-39836                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-42499  │          │        │                   │                              │ net/mail: golang: net/mail: Denial of Service via            │
-│         │                 │          │        │                   │                              │ pathological email address parsing                           │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-42499                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-42504  │          │        │                   │ 1.25.11, 1.26.4              │ mime: golang: Golang MIME: Denial of Service via             │
-│         │                 │          │        │                   │                              │ maliciously-crafted MIME header                              │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-42504                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-56853  │          │        │                   │ 1.25.13, 1.26.6, 1.27.0-rc.3 │ net/http: golang: Go net/http: Unencrypted HTTP/2            │
-│         │                 │          │        │                   │                              │ connections vulnerable to Denial of Service...               │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-56853                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-56858  │          │        │                   │                              │ html/template: golang: Go html/template: Cross-Site          │
-│         │                 │          │        │                   │                              │ Scripting via pathological input                             │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-56858                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-56859  │          │        │                   │                              │ encoding/xml: golang: Go: Denial of Service via XML decoding │
-│         │                 │          │        │                   │                              │ recursion depth issue...                                     │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-56859                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-56860  │          │        │                   │                              │ net/url: golang: golang net/url: Denial of Service from      │
-│         │                 │          │        │                   │                              │ quadratic complexity in path...                              │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-56860                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-56862  │          │        │                   │                              │ crypto/tls: golang: Golang crypto/tls: Denial of Service via │
-│         │                 │          │        │                   │                              │ indefinite KeyUpdate messages                                │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-56862                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-78667  │          │        │                   │ 1.26.9, 1.27.2               │ net/http: golang: golang: Denial of Service via crafted HTTP │
-│         │                 │          │        │                   │                              │ Range headers                                                │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-78667                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-78669  │          │        │                   │                              │ net/http: net/http/internal/http2: golang.org/x/net/http2:   │
-│         │                 │          │        │                   │                              │ net/http: Denial of Service via excessive HTTP/2 SETTINGS    │
-│         │                 │          │        │                   │                              │ frames...                                                    │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-78669                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-97031  │          │        │                   │                              │ crypto/tls: golang: crypto/tls: Denial of Service via        │
-│         │                 │          │        │                   │                              │ multiple ECH outer extension references...                   │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-97031                   │
-│         ├─────────────────┤          │        │                   ├──────────────────────────────┼──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-97044  │          │        │                   │ 1.26.12, 1.27.5              │ Conversion of Unicode hostnames to ASCII did not limit the   │
-│         │                 │          │        │                   │                              │ maximum siz...                                               │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-97044                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-97047  │          │        │                   │                              │ A malicious backend returning a very large number of         │
-│         │                 │          │        │                   │                              │ trailers could ca...                                         │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-97047                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-97048  │          │        │                   │                              │ A maliciously-crafted Content-Type or Content-Disposition    │
-│         │                 │          │        │                   │                              │ header could ...                                             │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-97048                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-97049  │          │        │                   │                              │ A Content-Disposition header containing a small field and/or │
-│         │                 │          │        │                   │                              │ file name ...                                                │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-97049                   │
-│         ├─────────────────┤          │        │                   │                              ├──────────────────────────────────────────────────────────────┤
-│         │ CVE-2026-97053  │          │        │                   │                              │ Under certain circumstances, an HTTPS proxy could observe    │
-│         │                 │          │        │                   │                              │ the content ......                                           │
-│         │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-97053                   │
-└─────────┴─────────────────┴──────────┴────────┴───────────────────┴──────────────────────────────┴──────────────────────────────────────────────────────────────┘
 ```

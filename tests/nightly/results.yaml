@@ -3897,3 +3897,39 @@
   result: pass
   published: {deb: "1.21", rpm: "1.21.21", tgz: "1.21.21", image: "dbinvent/yt:1.21.21"}
   note: "rerun of 20261218-064900's failed steps (codes), the build and the suites carried from it"
+- run: "20261219-004941"
+  started: "2026-12-19T00:49:41Z"
+  finished: "2026-12-19T04:55:24Z"
+  minutes: 246
+  trigger: coverage
+  changed: []
+  sources: {"diff-data": "49f41e7", "diff-doc-rs": "38ded46", "etcd": "a2d7724", "infra_apt": "3f5b4c2", "marg": "2110f74", "rppd": "c1c3944", "schema_guard": "909341d", "sge": "51480d3", "shim": "410ee3c", "signon": "8015c06", "yt-cluster": "f19e042", "yt-cluster-lite": "efe5668", "ytcluster_dist": "f65da6c", "ytcluster_ui": "df95654", "ytproxy": "a74e63b"}
+  version: {deb: "1.21.21", ytserv: "1.21.21", bumped: false}
+  steps:
+    - {name: build, result: pass, minutes: 30}
+    - {name: coverage-build, result: pass, minutes: 41}
+    - {name: yui-coverage, result: pass, minutes: 13}
+    - {name: coverage, result: pass, minutes: 2}
+  suites:
+    - {name: "lxc", passed: 99, failed: 0, minutes: 3, result: pass}
+    - {name: "topology-1", passed: 356, failed: 0, minutes: 32, result: pass}
+    - {name: "topology-py", passed: 347, failed: 0, minutes: 42, result: pass}
+    - {name: "hier", passed: 111, failed: 0, minutes: 9, result: pass}
+    - {name: "unit", passed: 4727, failed: 0, minutes: 53, result: pass}
+    - {name: "llm", passed: 161, failed: 0, minutes: 10, result: pass}
+    - {name: "mpp", passed: 70, failed: 0, minutes: 4, result: pass}
+    - {name: "topology-2", passed: 399, failed: 0, minutes: 47, result: pass}
+    - {name: "topo", passed: 474, failed: 0, minutes: 36, result: pass}
+    - {name: "topology-3", passed: 473, failed: 0, minutes: 37, result: pass}
+    - {name: "topo-faults", passed: 200, failed: 0, minutes: 15, result: pass}
+    - {name: "topo-membership", passed: 129, failed: 0, minutes: 8, result: pass}
+    - {name: "rmc", passed: 1004, failed: 0, minutes: 35, result: pass}
+    - {name: "topology-4", passed: 408, failed: 0, minutes: 45, result: pass}
+  totals: {passed: 8958, failed: 0}
+  result: pass
+  coverage: 89.0
+  coverage_yui: 7.5
+  scan: {zap: {high: 0, medium: 0, low: 0}, nuclei: {critical: 0, high: 0, medium: 0, low: 0}, checks: {zap: 68, nuclei: 11247}}
+  published: null
+  ab: "base cw 39.7/s ok, cwc 40.7/s ok, one-node 40.8/s ok | peer_stream cw 39.2/s ok, cwc 39.9/s ok | one_pc one-node 41.0/s ok, kill ok (row on every voter)"
+  note: "tested green; a run for coverage alone publishes nothing; coverage 89.0% of yt-cluster's lines, ytserv 93.5% (on the badge) (nightly/coverage.yaml); yui 7.5% (its unit tests and the web scan); yui: 12,159 test cases: 843 unit tests passed, 1 failed; web scan high/medium/low: ZAP 0/0/0 of 68 rules, Nuclei 0/0/0 of 11,247 templates"

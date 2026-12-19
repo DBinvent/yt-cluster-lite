@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:1dd15634-f509-441a-a87c-eff78f9ed781",
+  "serialNumber": "urn:uuid:c4a54273-ceda-45e9-bd89-9a5f52f06847",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-18T07:00:21+00:00",
+    "timestamp": "2026-12-19T04:55:26+00:00",
     "tools": {
       "components": [
         {
@@ -20,7 +20,7 @@
       ]
     },
     "component": {
-      "bom-ref": "5007b32e-acf1-44bf-987e-27d9fe5af7c2",
+      "bom-ref": "8fbecfc3-e759-4d17-89dc-22ab457f670c",
       "type": "application",
       "name": "/src",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "3cacad6d-4ea3-4e7f-a145-71de5277a108",
+      "bom-ref": "51756a5d-6141-400f-b344-eb66ea0ec289",
       "type": "application",
       "name": "Cargo.lock",
       "properties": [
@@ -13021,16 +13021,16 @@
   ],
   "dependencies": [
     {
-      "ref": "3cacad6d-4ea3-4e7f-a145-71de5277a108",
+      "ref": "51756a5d-6141-400f-b344-eb66ea0ec289",
       "dependsOn": [
         "pkg:cargo/ytctl@1.21.21",
         "pkg:cargo/ytserv@1.21.21"
       ]
     },
     {
-      "ref": "5007b32e-acf1-44bf-987e-27d9fe5af7c2",
+      "ref": "8fbecfc3-e759-4d17-89dc-22ab457f670c",
       "dependsOn": [
-        "3cacad6d-4ea3-4e7f-a145-71de5277a108"
+        "51756a5d-6141-400f-b344-eb66ea0ec289"
       ]
     },
     {

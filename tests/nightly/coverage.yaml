@@ -5,33 +5,33 @@
 # than a whole run, or is outdated (new code passed since, and the newest run was all ok).
 # Only a green run counts. Rename or delete it and such a night measures again
 # (nightly/nightly.sh --coverage: now). ytserv's percent is the badge's.
-run: "20261215-161853"
-measured: "2026-12-15T20:55:42Z"
-version: {deb: "1.21.18", ytserv: "1.21.18"}
-source: "6dfe3d5+dirty"
+run: "20261219-004941"
+measured: "2026-12-19T04:54:58Z"
+version: {deb: "1.21.21", ytserv: "1.21.21"}
+source: "f19e042"
 result: pass
 suites: ["unit", "topology-1", "topology-2", "topology-3", "topology-4", "topology-py", "hier", "lxc", "llm", "mpp", "topo", "topo-faults", "topo-membership", "rmc"]
-lines: {total: 107919, covered: 96091, percent: 89.0}
+lines: {total: 109020, covered: 97063, percent: 89.0}
 # percent of those lines each part ran: the unit tests, the suites together, each suite
 by:
-  "unit": 79.7
-  "e2e": 35.2
-  "hier": 16.9
-  "llm": 8.9
+  "unit": 79.8
+  "e2e": 34.9
+  "hier": 16.8
+  "llm": 8.8
   "lxc": 8.2
-  "mpp": 8.3
-  "rmc": 17.3
-  "topo-faults": 19.9
-  "topo-membership": 17.7
-  "topo": 20.1
-  "topology-1": 15.2
-  "topology-2": 18.1
-  "topology-3": 17.4
-  "topology-4": 16.4
-  "topology-py": 15.0
+  "mpp": 8.4
+  "rmc": 18.4
+  "topo-faults": 19.7
+  "topo-membership": 17.5
+  "topo": 20.0
+  "topology-1": 15.0
+  "topology-2": 17.9
+  "topology-3": 17.2
+  "topology-4": 16.3
+  "topology-py": 14.9
 crates:
-  - {name: "ytcluster-types", lines: 1125, percent: 94.7, unit: 90.7, e2e: 31.2}
-  - {name: "ytctl", lines: 28895, percent: 77.0, unit: 74.6, e2e: 9.1}
-  - {name: "ytserv", lines: 77899, percent: 93.4, unit: 81.5, e2e: 45.0}
+  - {name: "ytcluster-types", lines: 1125, percent: 94.7, unit: 90.7, e2e: 31.1}
+  - {name: "ytctl", lines: 29641, percent: 77.1, unit: 74.8, e2e: 8.9}
+  - {name: "ytserv", lines: 78254, percent: 93.5, unit: 81.5, e2e: 44.9}
 # yui, the web UI: its own lines its unit tests and the web scan of it ran (coverage.sh yui)
-yui: {lines: 20656, covered: 18785, percent: 90.9, unit: 90.2, scan: 3.7, tests: 819, failed: 0}
+yui: {lines: 10321, covered: 774, percent: 7.5, unit: 0.0, scan: 7.5, tests: 843, failed: 1}
