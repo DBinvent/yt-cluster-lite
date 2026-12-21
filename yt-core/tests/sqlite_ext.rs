@@ -185,6 +185,11 @@ fn its_mistakes_are_refused_with_their_codes() {
 	load(&m);
 	let e = err(&m, "SELECT yt_link('http://127.0.0.1:1', NULL)");
 	assert!(e.contains("YT-E082"), "{e}");
+	// [dpop] not linked: the identity refused with its code, the token taken by no link
+	let e = err(&c, "SELECT yt_cell_identity()");
+	assert!(e.contains("YT-E088"), "{e}");
+	let set: bool = c.query_row("SELECT yt_access_token('eyJ.a.b')", [], |r| r.get(0)).unwrap();
+	assert!(!set, "no link to give the token to");
 	drop(c);
 	let _ = std::fs::remove_dir_all(&dir);
 }

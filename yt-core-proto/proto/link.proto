@@ -57,6 +57,12 @@ message LinkSignIn {
 	repeated string ca_live = 16;
 	bytes ca_roots_hash = 17;
 	bytes ca_proof = 18;
+	// [cell-join] YT global 2.11: a cell's join credential - its user's token from the identity
+	// provider (an app's sign-in): with it the cluster puts the join on its database's gated
+	// queue, approved by a script; empty, the join waits for its owner as before
+	string token = 19;
+	// [cell-join] the database the cell names - its tenant's, as the token's organization owns it
+	string db = 20;
 }
 
 // The answer to a sign-in
@@ -80,6 +86,20 @@ message LinkGrant {
 	// through, empty in a cluster with no azs. Told, never asked: a lite node cannot
 	// set it
 	string az = 12;
+	// [ukey] to a cell bound to a database's user (its approval's scope): that user's session
+	// keys, one per version, each derived from the user's master on the cluster - never the
+	// master. Over the sign-in's mutual TLS; the cell keeps them in memory only
+	repeated UserKey user_keys = 17;
+}
+
+// [ukey] A user's session key of one version (yt-cluster secrets.md, user and tenant keys): what
+// seals the user's columns and secrets as `u/<user>/<version>`
+message UserKey {
+	uint32 version = 1;
+	bytes key = 2;
+	// the user and the database it is the key of
+	string user = 3;
+	string db = 4;
 }
 
 // A position in the SOURCE cluster's history: everything up to and including
@@ -126,6 +146,14 @@ message RelayBatch {
 	// node's own, so the receivers keep a cursor for it and not for its az. Set by the
 	// node a lite node delivers to - what a caller itself sends here is not read
 	string lite = 6;
+	// [reseed] YT global 2.13: the caller's cursor is before the history the source holds (or it
+	// had none): `items` are the tables' whole content - every row of each table that comes down,
+	// as inserts - and the receiver empties its copies of those tables first; `upto` is where the
+	// history goes on from
+	bool reseed = 7;
+	// [reseed] the tables `items` hold whole, as `<schema>.<table>` of the cell's database - each
+	// named, with rows or none: the receiver empties its copies of these only
+	repeated string seeded = 8;
 }
 
 // Where the receiver - for a hub, the slowest member it heard from - now is.

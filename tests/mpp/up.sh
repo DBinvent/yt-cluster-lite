@@ -12,6 +12,7 @@
 #      the synced tables with their shard rules (A) - and last C cfg_ready
 #   4. wait: one leader for all three
 . "$(dirname "$0")/lib.sh"
+. "$(dirname "$0")/../license.sh" # [license] the test license
 
 MODEL="${MPP_MODEL:-0}"
 docker image inspect "$IMAGE" >/dev/null 2>&1 || die "no image $IMAGE - run build.sh first"
@@ -92,6 +93,8 @@ SQL
     for t in $TABLES; do
         echo "CREATE TRIGGER zytsync_${t//./_}_trigger AFTER INSERT OR UPDATE OR DELETE ON $t FOR EACH ROW EXECUTE PROCEDURE public.yt_synchronize();"
     done
+    # [license] the suites' test license (../license.sh): the cluster runs with no limits
+    license_sql public.yt_config; echo
     echo "COMMIT;"
 }
 for n in "${NODES[@]}"; do

@@ -56,6 +56,9 @@ SOCK=/tmp/ytl-e2e   # a socket's path has room for 107 bytes: short
 PORT=5499
 CFG=public.yt_config
 NODES=(yt1 yt2 yt3)
+# [license] the suites' test license (tests/license.sh: GitHub's secret YT_TEST_LICENSE): no limits
+. "$ROOT/tests/license.sh"
+LIC_SQL="$(license_sql "$CFG")"
 LUUID=dddddddd-dddd-4ddd-8ddd-dddddddddddd
 TUUID=eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee
 ACCOUNTS=20
@@ -204,6 +207,7 @@ for n in "${NODES[@]}"; do
 		$(reg s_a.accounts "$CFG_AZ") $(reg s_a.history "$CFG_AZ")
 		delete from $CFG where module='C' and name in ('az','fs_sync');
 		insert into $CFG (name,module,value) values ('az','C','top'), ('fs_sync','C','false');
+		$LIC_SQL
 		delete from $CFG where module='Z';
 		$z insert into $CFG (name,module,value) values ('top.tier','Z','0');
 		alter table $CFG enable trigger user;

@@ -35,6 +35,8 @@ pub struct Settings {
 	/// where this node keeps its CA
 	pub key_dir: PathBuf,
 	pub uuid: Uuid,
+	/// [cell-join] the user's token, to join as a cell of `cluster_db`: in memory only
+	pub token: Option<String>,
 }
 
 /// What `yt_info()` reads of a link, taken out of the registry: no lock held while it reads.
@@ -59,6 +61,8 @@ pub struct Link {
 	pub fingerprint: String,
 	pub cluster_db: String,
 	pub upper: Vec<String>,
+	/// [dpop] the node: the application's access token given to it (`yt_access_token`)
+	pub node: Arc<Node>,
 }
 
 impl Link {
@@ -100,15 +104,19 @@ pub fn start(s: Settings) -> Result<String, String> {
 	let tls = Arc::new(Tls::open(&s.key_dir, &s.uuid.to_string(), s.upper_root.as_deref())?);
 	let fingerprint = tls.fingerprint().to_string();
 	let node = Arc::new(Node::with_db(s.uuid.as_u128(), s.upper.clone(), store.clone()).with_tls(tls));
+	if let Some(t) = s.token.as_deref() {
+		rt.block_on(node.join_as_cell(t, &s.cluster_db));
+	}
 	let status = Arc::new(Mutex::new(Status::default()));
 	let words = Arc::new(Mutex::new(VecDeque::new()));
 	let stop = Arc::new(AtomicBool::new(false));
 	let (st, w, sp) = (status.clone(), words.clone(), stop.clone());
+	let held = node.clone();
 	let thread = std::thread::Builder::new().name("yt-link".into())
 		.spawn(move || rt.block_on(leaf::run_until(node, st, move |m| said(&w, m), sp)))
 		.map_err(|e| e.to_string())?;
 	all.insert(s.path.clone(), Link { stop, thread: Some(thread), status, said: words, store, uuid: s.uuid,
-		fingerprint: fingerprint.clone(), cluster_db: s.cluster_db, upper: s.upper });
+		fingerprint: fingerprint.clone(), cluster_db: s.cluster_db, upper: s.upper, node: held });
 	Ok(fingerprint)
 }
 

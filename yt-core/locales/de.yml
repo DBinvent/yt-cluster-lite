@@ -90,6 +90,7 @@ lite-no-column: "YT-E065 %{table}: keine Spalte %{column} hier"
 lite-keyless-no-old: "YT-E066 %{table}: eine Zeile einer Tabelle ohne Schlüssel und ohne ihr altes Abbild"
 lite-no-key-value: "YT-E067 %{table}: kein Wert für Schlüsselspalte %{column}"
 lite-statement: "YT-E068 %{sql}: %{error}"
+lite-reseed-waits: "YT-E087 eine Neubefüllung wartet: %{n} Schreibvorgang/-vorgänge dieses Knotens noch nicht übertragen - übernommen, sobald sie zugestellt sind"
 
 # === the CA and the link's TLS (src/tls.rs) ===
 lite-tls-internal: "YT-E069 TLS, %{what}: %{error}"
@@ -110,6 +111,8 @@ lite-sqlite-no-upper: "YT-E083 kein Cluster darüber zum Verbinden: setzen Sie u
 lite-sqlite-in-tx: "YT-E084 yt_link in einer Transaktion: ein Rollback nähme seine Einstellungen und die UUID dieses Knotens, während die Verbindung läuft - rufen Sie es außerhalb einer Transaktion auf"
 lite-sync-value: "YT-E085 %{value} ist kein Wert einer A-Zeile: geben Sie den an, den ytctl --encode-table-cfg ausgibt, oder keinen für beide Richtungen"
 lite-sqlite-bad-root: "YT-E086 upper_root %{value} ist kein CA-Fingerabdruck: SHA256: und 43 Zeichen, wie ytctl --skv-status ihn ausgibt"
+lite-sqlite-not-linked: "YT-E088 nicht verbunden: zuerst yt_link() aufrufen - die Identität des Knotens entsteht, sobald seine CA gegengezeichnet ist"
+lite-ukey-none: "YT-E089 keine Benutzerschlüssel: der Cluster hat dieser Zelle keine übergeben - sie ist noch nicht angemeldet, oder ihre Freigabe band sie an keinen Benutzer"
 lite-tls-status-ready: "vom Cluster darüber gegengezeichnet, %{count} Wurzel(n) gehalten: Aufrufe laufen über TLS"
 lite-tls-status-no-pin: "kein upper_root fixiert: nichts, was der Cluster darüber übergibt, wird übernommen"
 lite-tls-status-waiting: "wartet darauf, dass der Cluster darüber sie bestätigt und gegenzeichnet"

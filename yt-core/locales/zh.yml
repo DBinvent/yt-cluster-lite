@@ -90,6 +90,7 @@ lite-no-column: "YT-E065 %{table}：此处没有列 %{column}"
 lite-keyless-no-old: "YT-E066 %{table}：没有键的表中的一行，且没有其旧映像"
 lite-no-key-value: "YT-E067 %{table}：没有键列 %{column} 的值"
 lite-statement: "YT-E068 %{sql}：%{error}"
+lite-reseed-waits: "YT-E087 重新播种等待中：本节点仍有 %{n} 个写入待上传 - 送达后再应用"
 
 # === the CA and the link's TLS (src/tls.rs) ===
 lite-tls-internal: "YT-E069 TLS，%{what}：%{error}"
@@ -110,6 +111,8 @@ lite-sqlite-no-upper: "YT-E083 没有可链接的上层集群：请设置 upper�
 lite-sqlite-in-tx: "YT-E084 在事务中调用 yt_link：回滚会在链接运行时带走其设置和本节点的 uuid - 请在事务之外调用"
 lite-sync-value: "YT-E085 %{value} 不是 A 行的值：请给出 ytctl --encode-table-cfg 打印的值，或留空表示双向"
 lite-sqlite-bad-root: "YT-E086 upper_root %{value} 不是 CA 指纹：应为 SHA256: 加 43 个字符，如 ytctl --skv-status 所打印"
+lite-sqlite-not-linked: "YT-E088 尚未链接：请先调用 yt_link() - 节点的身份在其 CA 被会签后生成"
+lite-ukey-none: "YT-E089 没有用户密钥：集群未向此单元提供密钥 - 它尚未登录，或其批准未将其绑定到任何用户"
 lite-tls-status-ready: "已由上层集群签署，持有 %{count} 个根：调用使用 TLS"
 lite-tls-status-no-pin: "未固定 upper_root：上层集群交付的任何内容都不被采信"
 lite-tls-status-waiting: "等待上层集群批准并签署它"

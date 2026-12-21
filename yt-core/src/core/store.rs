@@ -53,10 +53,24 @@ pub struct Node {
 	pub(crate) channel: Mutex<Option<(String, Option<u64>, tonic::transport::Channel)>>,
 	/// the database that is the store: yt-lite's PostgreSQL, an application's Turso
 	pub db: Option<std::sync::Arc<dyn crate::db::Db>>,
+	/// [cell-join] YT global 2.11: the user's token and the database the node joins as a cell -
+	/// in memory only, never written to a database; sent with each sign-in until one is granted
+	pub(crate) join: Mutex<Option<(String, String)>>,
+	/// [dpop] YT global 2.20: the user's access token every link call carries with its proof (a
+	/// cell behind a gateway) - in memory only; the application gives a new one before it expires.
+	/// A std lock: set from an application's thread (yt-sqlite's SQL function), never held across an await
+	pub(crate) access: std::sync::Mutex<Option<String>>,
+	/// [dpop] a token was given: the node is behind a gateway, which takes TLS only - the sign-in
+	/// too, checked by the pinned root until the cluster's roots are held (crate::tls `dial`)
+	pub(crate) gated: std::sync::atomic::AtomicBool,
 	/// its CA, offered at every sign-in, and the TLS of its calls once the cluster above
 	/// countersigned it (crate::tls)
 	#[cfg(feature = "tls")]
 	pub tls: Option<std::sync::Arc<crate::tls::Tls>>,
+	/// [ukey] the cell's user's session keys, as the last grant handed them - in memory only. A std
+	/// lock: read from an application's thread (yt-sqlite's `yt_seal`, `yt_open`), never held across an await
+	#[cfg(feature = "tls")]
+	pub(crate) user_keys: std::sync::Mutex<Option<crate::ukey::UserKeys>>,
 }
 
 impl Node {
@@ -65,8 +79,13 @@ impl Node {
 			outbox: Mutex::new(BTreeMap::new()), applied: Mutex::new(Vec::new()), challenge: Mutex::new(Vec::new()),
 			channel: Mutex::new(None),
 			db: None,
+			join: Mutex::new(None),
+			access: std::sync::Mutex::new(None),
+			gated: std::sync::atomic::AtomicBool::new(false),
 			#[cfg(feature = "tls")]
-			tls: None }
+			tls: None,
+			#[cfg(feature = "tls")]
+			user_keys: std::sync::Mutex::new(None) }
 	}
 
 	/// yt-lite's node: its store the database `pg` serves.
@@ -84,6 +103,62 @@ impl Node {
 	#[cfg(feature = "tls")]
 	pub fn with_tls(self, tls: std::sync::Arc<crate::tls::Tls>) -> Self {
 		Node { tls: Some(tls), ..self }
+	}
+
+	/// [cell-join] YT global 2.11: join as a cell of `db` with the user's `token` (its signed-in
+	/// session's): sent with each sign-in until one is granted, then forgotten. Held in memory only.
+	/// [dpop] 2.20: the join passes the gateway's filter as every call does - the token is the
+	/// access token of the calls too, unless one was given already (`use_access_token`)
+	pub async fn join_as_cell(&self, token: &str, db: &str) {
+		let t = token.trim();
+		*self.join.lock().await = (!t.is_empty()).then(|| (t.to_string(), db.trim().to_string()));
+		if !t.is_empty() && self.access_token().is_none() {
+			self.use_access_token(Some(t));
+		}
+	}
+
+	/// [ukey] The user's session keys a grant handed, or none
+	#[cfg(feature = "tls")]
+	pub(crate) fn take_user_keys(&self, keys: Option<crate::ukey::UserKeys>) {
+		*self.user_keys.lock().unwrap_or_else(|e| e.into_inner()) = keys;
+	}
+
+	/// [ukey] `plain` sealed for its place under the user's newest session key; an error when the
+	/// cluster handed none (no grant yet, or the cell is bound to no user)
+	#[cfg(feature = "tls")]
+	pub fn seal_for_user(&self, column: &str, pk: &[u8], plain: &[u8]) -> Result<Vec<u8>, String> {
+		match &*self.user_keys.lock().unwrap_or_else(|e| e.into_inner()) {
+			Some(k) => k.seal(column, pk, plain),
+			None => Err(crate::ukey::no_user_keys()),
+		}
+	}
+
+	/// [ukey] An envelope opened for its place with the user's session key its name says
+	#[cfg(feature = "tls")]
+	pub fn open_for_user(&self, column: &str, pk: &[u8], env: &[u8]) -> Result<zeroize::Zeroizing<Vec<u8>>, String> {
+		match &*self.user_keys.lock().unwrap_or_else(|e| e.into_inner()) {
+			Some(k) => k.open(column, pk, env),
+			None => Err(crate::ukey::no_user_keys()),
+		}
+	}
+
+	/// [dpop] YT global 2.20: the user's access token for every link call from now, with a proof
+	/// signed by this node's TLS key (`crate::dpop`); `None` or empty: none. A gateway refuses a call
+	/// without one; a node linked to a cluster directly needs none
+	pub fn use_access_token(&self, token: Option<&str>) {
+		let t = token.map(str::trim).filter(|t| !t.is_empty()).map(str::to_string);
+		self.gated.store(t.is_some(), std::sync::atomic::Ordering::Relaxed);
+		*self.access.lock().unwrap_or_else(|e| e.into_inner()) = t;
+	}
+
+	/// [dpop] the access token held, if any
+	pub fn access_token(&self) -> Option<String> {
+		self.access.lock().unwrap_or_else(|e| e.into_inner()).clone()
+	}
+
+	/// [cell-join] whether a join's token is still held - none was given, or a sign-in was granted
+	pub async fn joining(&self) -> bool {
+		self.join.lock().await.is_some()
 	}
 
 	/// The az the node above takes this one to be in - its own, shared with this node - as

@@ -49,7 +49,10 @@ const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 fn tls_held(node: &Node) -> Option<u64> {
 	#[cfg(feature = "tls")]
 	if let Some(t) = &node.tls {
-		return t.ready().then(|| t.generation());
+		// [dpop] behind a gateway (a token given) every call is TLS, the first sign-in too: its
+		// chain checked by the pinned root until the roots are held
+		let gated = node.gated.load(std::sync::atomic::Ordering::Relaxed) && t.pinned();
+		return (t.ready() || gated).then(|| t.generation());
 	}
 	None
 }
@@ -117,15 +120,35 @@ fn timed<T>(m: T) -> tonic::Request<T> {
 	r
 }
 
+/// [dpop] YT global 2.20: a call of `path` with the user's access token and its proof, when the
+/// node holds a token (`Node::use_access_token`) and its TLS key - a cell behind a gateway; else as
+/// `timed`. A proof that cannot be made leaves the headers out: the gateway refuses the call, said there
+#[cfg_attr(not(feature = "tls"), allow(unused_variables))]
+fn dressed<T>(node: &Node, m: T, path: &str) -> tonic::Request<T> {
+	let mut r = timed(m);
+	#[cfg(feature = "tls")]
+	if let (Some(tls), Some(token)) = (node.tls.as_ref(), node.access_token()) {
+		let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+		if let Ok(headers) = tls.dpop_headers(path, &token, now) {
+			for (k, v) in headers {
+				if let Ok(v) = v.parse() {
+					r.metadata_mut().insert(k, v);
+				}
+			}
+		}
+	}
+	r
+}
+
 pub async fn fetch(node: &Node, t: &Target, req: RelayFetch) -> Result<RelayBatch, String> {
-	match client(node, t).await?.fetch(timed(req)).await {
+	match client(node, t).await?.fetch(dressed(node, req, "/link.Link/fetch")).await {
 		Ok(r) => Ok(r.into_inner()),
 		Err(e) => Err(failed(node, t, e).await),
 	}
 }
 
 pub async fn deliver(node: &Node, t: &Target, batch: RelayBatch) -> Result<RelayAck, String> {
-	match client(node, t).await?.deliver(timed(batch)).await {
+	match client(node, t).await?.deliver(dressed(node, batch, "/link.Link/deliver")).await {
 		Ok(r) => Ok(r.into_inner()),
 		Err(e) => Err(failed(node, t, e).await),
 	}
@@ -139,7 +162,7 @@ pub async fn deliver(node: &Node, t: &Target, batch: RelayBatch) -> Result<Relay
 pub async fn signin(node: &Node, t: &Target, req: LinkSignIn) -> Result<LinkGrant, String> {
 	let tls = tls_held(node).is_some();
 	let first = match client(node, t).await {
-		Ok(mut c) => match c.signin(timed(req.clone())).await {
+		Ok(mut c) => match c.signin(dressed(node, req.clone(), "/link.Link/signin")).await {
 			Ok(r) => return Ok(r.into_inner()),
 			Err(e) => {
 				let through = !matches!(e.code(), tonic::Code::Unavailable | tonic::Code::Unknown);
@@ -187,5 +210,30 @@ mod tests {
 		assert!(m.starts_with("YT-E078 ") && m.contains(old) && m.contains("1.21"), "{m}");
 		let m = refused("lite node x awaits approval");
 		assert_eq!(m, "YT-E051 the cluster above refused the sign-in: lite node x awaits approval");
+	}
+	/// [dpop] a node holding an access token sends it with a proof by its TLS key on each call, the
+	/// proof for that call's path; with none - or no TLS - the call goes as before. Every call TLS once
+	/// a token is given and a root pinned (behind a gateway the sign-in too)
+	#[cfg(feature = "tls")]
+	#[test]
+	fn a_token_rides_each_call_with_its_proof() {
+		let d = std::env::temp_dir().join(format!("yt-lite-dpop-{}", std::process::id()));
+		let tls = std::sync::Arc::new(crate::tls::Tls::open(&d, "dddddddd-dddd-4ddd-8ddd-dddddddddddd", Some("SHA256:pin")).unwrap());
+		let node = Node::new(1, vec!["http://up:7421".into()]).with_tls(tls);
+		let plain = dressed(&node, (), "/link.Link/fetch");
+		assert!(plain.metadata().get("authorization").is_none() && plain.metadata().get("dpop").is_none());
+		assert_eq!(tls_held(&node), None, "no token, not countersigned: the sign-in plaintext as before");
+		node.use_access_token(Some(" eyJ.t.k "));
+		assert!(tls_held(&node).is_some(), "behind a gateway every call is TLS");
+		let r = dressed(&node, (), "/link.Link/fetch");
+		assert_eq!(r.metadata().get("authorization").unwrap(), "DPoP eyJ.t.k");
+		let proof = r.metadata().get("dpop").unwrap().to_str().unwrap().to_string();
+		let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+		assert!(crate::dpop::check(&proof, "/link.Link/fetch", "eyJ.t.k", now).is_ok());
+		assert!(crate::dpop::check(&proof, "/link.Link/deliver", "eyJ.t.k", now).is_err(), "a proof for its own call only");
+		node.use_access_token(None);
+		assert!(dressed(&node, (), "/link.Link/fetch").metadata().get("dpop").is_none());
+		assert_eq!(tls_held(&node), None);
+		let _ = std::fs::remove_dir_all(&d);
 	}
 }

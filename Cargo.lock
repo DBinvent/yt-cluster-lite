@@ -5105,9 +5105,13 @@ dependencies = [
 
 [[package]]
 name = "yt-core"
-version = "1.21.13"
+version = "1.21.15"
 dependencies = [
  "base64 0.23.1",
+ "bytes",
+ "http",
+ "http-body-util",
+ "hyper",
  "hyper-util",
  "marg",
  "openssl",
@@ -5125,15 +5129,17 @@ dependencies = [
  "tokio-postgres",
  "tokio-stream",
  "tonic",
+ "tonic-prost",
  "tower",
  "turso",
  "yaml-rust2",
  "yt-core-proto",
+ "zeroize",
 ]
 
 [[package]]
 name = "yt-core-proto"
-version = "1.21.13"
+version = "1.21.15"
 dependencies = [
  "diff_doc",
  "prost",
@@ -5147,7 +5153,7 @@ dependencies = [
 
 [[package]]
 name = "yt-turso-load"
-version = "1.21.13"
+version = "1.21.15"
 dependencies = [
  "md5",
  "tokio",

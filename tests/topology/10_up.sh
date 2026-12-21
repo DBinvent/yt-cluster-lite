@@ -5,6 +5,7 @@
 # written everywhere, and only then does ytserv start electing. A node that saw
 # a half-written roster would elect on it.
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../license.sh" # [license] the test license
 
 rh "docker network inspect $YX_NET >/dev/null 2>&1 || docker network create $YX_NET >/dev/null"
 
@@ -60,6 +61,8 @@ for n in "${NODES[@]}"; do
 	sql+="insert into $YX_CFG (name,module,value) values ('serve_etcd','C','true');"
 	# [sync-off] ytserv's WAL unsynced too, as the node's PostgreSQL (node-entrypoint.sh)
 	[ "${YX_DISK_SYNC:-off}" = on ] || sql+="insert into $YX_CFG (name,module,value) values ('fs_sync','C','false');"
+	# [license] the suites' test license (../license.sh): the cluster runs with no limits
+	sql+="$(license_sql "$YX_CFG")"
 	# [peering] ONE cluster uuid, shared by every node.
 	#
 	# Left unset - which is what `ytctl --batch` produces and what this fixture

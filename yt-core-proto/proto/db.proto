@@ -87,6 +87,11 @@ message DbInputEntity {
 	string user_role = 9;
 	// SET SESSION YT.JWT = '';
 	string jwt = 10;
+	// [cell-owner] YT global (2.1): the row's owner before this change - its table's owner column's (or
+	// owner group's) value - where the table's A row names one: set by the node the row was written at
+	// (an UPDATE or a DELETE carries its key and changed columns only), read to give a cell its user's
+	// rows. Empty: none named, or not known
+	string row_owner = 11;
 }
 
 message InfoRequest {

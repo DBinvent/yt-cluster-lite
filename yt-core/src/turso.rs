@@ -258,6 +258,49 @@ mod tests {
 		let _ = std::fs::remove_file(&path);
 	}
 
+	/// [reseed] YT global 2.13: a re-seed empties the tables that come down and takes the rows
+	/// sent, wherever the cursor is; not while a write of this node's own waits to go up
+	#[tokio::test]
+	async fn a_reseed_takes_the_tables_whole() {
+		let (db, path) = db().await;
+		let app = db.connect().unwrap();
+		app.execute_batch("CREATE TABLE \"s_u.accounts\" (aid int PRIMARY KEY, abalance int NOT NULL, filler text NOT NULL);
+			CREATE TABLE \"s_t.accounts\" (aid int PRIMARY KEY, abalance int NOT NULL, filler text NOT NULL);
+			CREATE TABLE \"s_l.local\" (id int PRIMARY KEY);
+			CREATE TABLE \"s_d.accounts\" (aid int PRIMARY KEY, abalance int NOT NULL, filler text NOT NULL);
+			INSERT INTO \"s_u.accounts\" VALUES (5, 0, 'stale');
+			INSERT INTO \"s_d.accounts\" VALUES (7, 0, 'not named');
+			INSERT INTO \"s_l.local\" VALUES (1);").await.unwrap();
+		let s = Turso::open(&db, "appdb").await.unwrap();
+		s.sync("s_u.accounts", "").await.unwrap();
+		s.sync("s_d.accounts", "").await.unwrap();
+		let cols = [("aid", 1, true, 23), ("abalance", 2, false, 23), ("filler", 3, false, 25)];
+		let seed = |upto: (u64, u32), rows: &[i64]| RelayBatch { items: vec![RelayItem { term: upto.0, subterm: upto.1,
+			data: rows.iter().map(|a| row("s_u", "accounts", "appdb", DbAction::Insert, &cols, &[],
+				&[(1, V::Universal(a.to_string())), (2, V::Universal("0".into())), (3, V::Universal(format!("r{a}")))])).collect() }],
+			upto: Some(RelayPos { term: upto.0, subterm: upto.1 }), more: true, reseed: true, seeded: vec!["s_u.accounts".into()],
+			..Default::default() };
+		assert_eq!(s.apply(&seed((9, 4), &[10, 11])).await.unwrap(), Some((9, 4)));
+		assert_eq!(q(&app, "SELECT aid, filler FROM \"s_u.accounts\" ORDER BY aid").await,
+			vec![vec![Value::Integer(10), Value::Text("r10".into())], vec![Value::Integer(11), Value::Text("r11".into())]], "the stale row gone");
+		assert_eq!(q(&app, "SELECT count(*) FROM \"s_l.local\"").await, vec![vec![Value::Integer(1)]], "a table that does not come down is kept");
+		assert_eq!(q(&app, "SELECT count(*) FROM \"s_d.accounts\"").await, vec![vec![Value::Integer(1)]],
+			"a table that comes down but that the source does not name is kept");
+		// a cluster restored to before this node's cursor: its tables, and its position
+		assert_eq!(s.apply(&seed((3, 1), &[12])).await.unwrap(), Some((3, 1)));
+		assert_eq!(q(&app, "SELECT aid FROM \"s_u.accounts\"").await, vec![vec![Value::Integer(12)]]);
+		assert_eq!(s.cursor().await.unwrap(), Some((3, 1)));
+		// a write of its own waiting to go up: the re-seed waits for it
+		s.setup("s_t.accounts").await.unwrap();
+		app.execute("INSERT INTO \"s_t.accounts\" VALUES (1, 0, 'mine')", ()).await.unwrap();
+		let e = s.apply(&seed((9, 9), &[13])).await.unwrap_err();
+		assert!(e.starts_with("YT-E087"), "{e}");
+		assert_eq!(q(&app, "SELECT aid FROM \"s_u.accounts\"").await, vec![vec![Value::Integer(12)]], "nothing changed");
+		assert_eq!(s.cursor().await.unwrap(), Some((3, 1)));
+		drop(app);
+		let _ = std::fs::remove_file(&path);
+	}
+
 	/// a batch that cannot be applied is refused whole: its first rows are not left behind
 	#[tokio::test]
 	async fn a_batch_that_fails_is_applied_not_at_all() {
@@ -518,6 +561,53 @@ mod tests {
 		assert!(again.ran.is_empty() && again.synced.is_empty(), "{:?}", again);
 		std::fs::write(dir.join("V1_1__seed.sql"), "SELECT 1;").unwrap();
 		assert!(s.migrate_dir(&s, &dir).await.unwrap_err().contains("changed after it ran"));
+		drop(app);
+		let _ = std::fs::remove_dir_all(&dir);
+		let _ = std::fs::remove_file(&path);
+	}
+
+	/// [migrate] a schema whose tables' set-up failed is not kept as run: the next run deploys it again
+	/// (no statement: it is there) and sets its tables up - as MySQL 8 refusing a trigger (1419) to a
+	/// user without SUPER, until log_bin_trust_function_creators is on, was taken as done before
+	#[tokio::test]
+	async fn a_schema_whose_setup_failed_is_set_up_by_the_next_run() {
+		let (db, path) = db().await;
+		let dir = path.with_extension("setup.dir");
+		std::fs::create_dir_all(&dir).unwrap();
+		std::fs::write(dir.join("S1__items.yaml"), "database:
+  - schemaName: public
+    tables:
+      - table:
+          tableName: items
+          columns:
+            - column:
+                name: id
+                type: bigint
+                constraint:
+                  primaryKey: true
+            - column:
+                name: v
+                type: text
+").unwrap();
+		std::fs::write(dir.join("V1_1__one.sql"), "INSERT INTO items (id, v) VALUES (1, 'once');").unwrap();
+		let s = Turso::open(&db, "appdb").await.unwrap();
+		let app = db.connect().unwrap();
+		// the set-up's own write refused, as a trigger refused would be
+		app.execute("ALTER TABLE yt_config RENAME TO yt_config_away", ()).await.unwrap();
+		let e = s.migrate_dir(&s, &dir).await.unwrap_err();
+		assert!(e.contains("yt_config"), "{e}");
+		let kept = q(&app, "SELECT name FROM yt_migrations ORDER BY name").await;
+		assert_eq!(kept, vec![vec![Value::Text("V1_1__one.sql".into())]], "the script ran: kept; the schema not");
+		app.execute("ALTER TABLE yt_config_away RENAME TO yt_config", ()).await.unwrap();
+		let r = s.migrate_dir(&s, &dir).await.unwrap();
+		assert_eq!(r.ran.iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["S1__items.yaml"], "the schema again, the script not");
+		assert_eq!(r.synced, ["items"]);
+		assert_eq!(q(&app, "SELECT count(*) FROM items").await, vec![vec![Value::Integer(1)]], "the script ran once");
+		let again = s.migrate_dir(&s, &dir).await.unwrap();
+		assert!(again.ran.is_empty() && again.synced.is_empty(), "{:?}", again);
+		app.execute("INSERT INTO items (id, v) VALUES (2, 'captured')", ()).await.unwrap();
+		let (items, _, _) = s.collect(None, 10).await.unwrap();
+		assert_eq!(items.len(), 1, "a row written after the set-up goes up: {:?}", items);
 		drop(app);
 		let _ = std::fs::remove_dir_all(&dir);
 		let _ = std::fs::remove_file(&path);

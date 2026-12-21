@@ -3,6 +3,9 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# [license] the test license (../license.sh, beside rmc/ on the nightly's ssh host too)
+[ -f "$HERE/../license.sh" ] && . "$HERE/../license.sh"
+type yt_test_license >/dev/null 2>&1 || yt_test_license() { return 0; }
 RUN="$HERE/run"   # this run's state: who is a member where, the writers' logs
 mkdir -p "$RUN"
 
@@ -210,6 +213,9 @@ cfg_sql() { # cfg_sql <cluster>
     row cluster C "${CUUID[$c]}"
     row az C "${AZ[$c]}"
     row node_run C ""
+    # [license] the suites' test license (../license.sh), dollar-quoted: the clusters run with no limits
+    local lic; lic="$(yt_test_license)"
+    if [ -n "$lic" ]; then id=$((id + 1)); printf "insert into %s (id, name, module, value) values (%d, 'license', 'C', \$yt_lic\$%s\$yt_lic\$);\n" "$CFG" "$id" "$lic"; fi
     # Z: where every node it knows is, the tiers, and the other clusters as this one sees them
     for p in $(members "$c") $(linked "$c"); do row "$(node_uuid "$p")" Z "${AZ[$(cluster_of "$p")]}"; done
     for oaz in top eastc westc; do row "$oaz.tier" Z "${TIER[$oaz]}"; done

@@ -14,6 +14,10 @@
 //! - `yt_link()` / `yt_link(upper, upper_root)` link the database file to the cluster above,
 //!   from its `yt_config` rows of module L (the two given are written there first); returns
 //!   the node's CA fingerprint, which the cluster's operator approves
+//! - `yt_link(upper, upper_root, token)` [cell-join] the same, joining as a cell of the cluster
+//!   database with the user's token (its signed-in session's, YT global 2.11): the join waits
+//!   for the token's checks, not for an operator. The token is held in memory only, never in
+//!   the file, and sent until a sign-in is granted
 //! - `yt_unlink()` stop the link of this database file
 //! - `yt_info()` where the link is, as JSON
 mod conn;
@@ -25,6 +29,7 @@ use std::path::PathBuf;
 use std::task::{Context as Cx, Poll, Waker};
 
 use rusqlite::functions::{Context, FunctionFlags};
+use rusqlite::types::ValueRef;
 use rusqlite::{ffi, Connection, Error, OptionalExtension, Result};
 use serde_json::json;
 use yt_core::db::Db;
@@ -73,11 +78,14 @@ fn init(db: Connection) -> Result<bool> {
 		on_caller(c, |s| now(s.unsync(&t))).map(|_| t)
 	})?;
 	// [migrate] sge's schemas and scripts of a directory deployed here, mapped from the cluster's
-	// PostgreSQL, then each table they name with a key synced (yt_core::migrate): what it did
+	// PostgreSQL, then each table they name with a key synced (yt_core::migrate): what it did. Only
+	// a directory under the application's YT_MIGRATE_DIRS, when it set one (yt_core::migrate::allowed)
 	db.create_scalar_function("yt_migrate", 1, f, |c| {
 		let dir: String = c.get(0)?;
+		let roots = std::env::var(yt_core::migrate::DIRS_ENV).ok();
+		let dir = yt_core::migrate::allowed(std::path::Path::new(&dir), roots.as_deref()).map_err(user)?;
 		let s = now(Lite::new(Sqlite::new(caller(c)?), "")).map_err(user)?;
-		let r = now(s.migrate_dir(&Deploy(&s), std::path::Path::new(&dir))).map_err(user)?;
+		let r = now(s.migrate_dir(&Deploy(&s), &dir)).map_err(user)?;
 		let mut out: Vec<String> = r.ran.iter().map(|(f, w)| format!("{}: {}", f, w)).collect();
 		if !r.synced.is_empty() {
 			out.push(format!("synced: {}", r.synced.join(", ")));
@@ -85,13 +93,61 @@ fn init(db: Connection) -> Result<bool> {
 		out.extend(r.notes.iter().map(|n| format!("note: {}", n)));
 		Ok(out.join("\n"))
 	})?;
-	db.create_scalar_function("yt_link", 0, f, |c| link(c, None))?;
+	db.create_scalar_function("yt_link", 0, f, |c| link(c, None, None))?;
 	db.create_scalar_function("yt_link", 2, f, |c| {
 		let upper: String = c.get(0)?;
 		let root: Option<String> = c.get(1)?;
-		link(c, Some((upper, root)))
+		link(c, Some((upper, root)), None)
+	})?;
+	db.create_scalar_function("yt_link", 3, f, |c| {
+		let upper: String = c.get(0)?;
+		let root: Option<String> = c.get(1)?;
+		let token: Option<String> = c.get(2)?;
+		link(c, Some((upper, root)), token.filter(|t| !t.trim().is_empty()))
 	})?;
 	db.create_scalar_function("yt_unlink", 0, f, |c| Ok(link::stop(&path(&caller(c)?))))?;
+	// [dpop] YT global 2.20: the user's access token for every link call from now, with a proof by
+	// this node's TLS key - a cell behind a gateway; NULL or '' none. False: not linked
+	db.create_scalar_function("yt_access_token", 1, f, |c| {
+		let token: Option<String> = c.get(0)?;
+		let file = path(&caller(c)?);
+		Ok(link::with(&file, |l| l.node.use_access_token(token.as_deref())).is_some())
+	})?;
+	// [dpop] the node's TLS identity for the application's own etcd client through a gateway:
+	// `cell.key` and `cell.crt` written in its key directory, their paths returned (key, then
+	// certificate, one a line); called again after a restart - the key is a new one
+	db.create_scalar_function("yt_cell_identity", 0, f, |c| {
+		let file = path(&caller(c)?);
+		let made = link::with(&file, |l| l.node.tls.as_ref().map(|t| t.export_identity()))
+			.ok_or_else(|| user(yt_core::lite::not_linked()))?
+			.ok_or_else(|| user(yt_core::lite::not_linked()))?
+			.map_err(user)?;
+		Ok(format!("{}\n{}", made.0.display(), made.1.display()))
+	})?;
+	// [ukey] a user's value sealed on the cell, before SQLite keeps it (yt-cluster secrets.md, user and
+	// tenant keys): yt_seal(column, row key, value) - the column as `db.schema.table.column`, the row's
+	// key as PostgreSQL prints it - under the user's newest session key the cluster handed at sign-in;
+	// yt_open(column, row key, envelope) opens it. NULL stays NULL; another row, column or user does not open
+	db.create_scalar_function("yt_seal", 3, f, |c| {
+		let (column, pk, value) = (text(c, 0)?, bytes(c, 1)?, c.get_raw(2));
+		if matches!(value, ValueRef::Null) {
+			return Ok(None);
+		}
+		let plain = value.as_bytes().map_err(|e| Error::UserFunctionError(e.into()))?.to_vec();
+		let file = path(&caller(c)?);
+		link::with(&file, |l| l.node.seal_for_user(&column, &pk, &plain))
+			.ok_or_else(|| user(yt_core::lite::not_linked()))?.map(Some).map_err(user)
+	})?;
+	db.create_scalar_function("yt_open", 3, f, |c| {
+		let (column, pk, env) = (text(c, 0)?, bytes(c, 1)?, c.get_raw(2));
+		if matches!(env, ValueRef::Null) {
+			return Ok(None);
+		}
+		let env = env.as_bytes().map_err(|e| Error::UserFunctionError(e.into()))?.to_vec();
+		let file = path(&caller(c)?);
+		link::with(&file, |l| l.node.open_for_user(&column, &pk, &env).map(|v| v.to_vec()))
+			.ok_or_else(|| user(yt_core::lite::not_linked()))?.map(Some).map_err(user)
+	})?;
 	// a closure, not `info` itself: the function's lifetimes are not the bound's (E0631)
 	#[allow(clippy::redundant_closure)]
 	db.create_scalar_function("yt_info", 0, f, |c| info(c))?;
@@ -110,6 +166,21 @@ impl yt_core::migrate::Target for Deploy<'_> {
 		let c = self.0.conn().await;
 		schema_guard_tokio::sqlite::migrate(y, &*c, false, file, &Default::default()).await.map(|p| p.statements)
 	}
+}
+
+/// [ukey] argument `i` as text
+fn text(c: &Context<'_>, i: usize) -> Result<String> {
+	c.get::<String>(i)
+}
+
+/// [ukey] argument `i` as bytes: a text's or a blob's, a number as it prints
+fn bytes(c: &Context<'_>, i: usize) -> Result<Vec<u8>> {
+	Ok(match c.get_raw(i) {
+		ValueRef::Text(t) | ValueRef::Blob(t) => t.to_vec(),
+		ValueRef::Integer(n) => n.to_string().into_bytes(),
+		ValueRef::Real(r) => r.to_string().into_bytes(),
+		ValueRef::Null => Vec::new(),
+	})
 }
 
 fn user(e: String) -> Error {
@@ -164,8 +235,9 @@ fn is_root(v: &str) -> bool {
 /// `yt_link`: the settings from module L (`upper` and `upper_root` written there first when
 /// given), a uuid made and kept there on the first link, then the link's thread. Outside a
 /// transaction only: a rollback would take the settings and the uuid while the link runs
-/// (review of 2026-11-14). Given settings relink a file already linked, with them.
-fn link(c: &Context<'_>, given: Option<(String, Option<String>)>) -> Result<String> {
+/// (review of 2026-11-14). Given settings relink a file already linked, with them. `token`
+/// [cell-join]: the user's, to join as a cell - kept in memory only
+fn link(c: &Context<'_>, given: Option<(String, Option<String>)>, token: Option<String>) -> Result<String> {
 	let db = caller(c)?;
 	let file = path(&db);
 	if file.is_empty() {
@@ -218,7 +290,7 @@ fn link(c: &Context<'_>, given: Option<(String, Option<String>)>) -> Result<Stri
 			.unwrap_or_else(std::env::temp_dir);
 		home.join(".yt-lite").join(uuid.to_string())
 	});
-	link::start(link::Settings { path: file, upper, upper_root: root.map(|r| r.trim().to_string()), cluster_db, key_dir, uuid })
+	link::start(link::Settings { path: file, upper, upper_root: root.map(|r| r.trim().to_string()), cluster_db, key_dir, uuid, token })
 		.map_err(user)
 }
 

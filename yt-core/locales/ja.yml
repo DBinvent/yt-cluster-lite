@@ -90,6 +90,7 @@ lite-no-column: "YT-E065 %{table}: ここに列 %{column} はありません"
 lite-keyless-no-old: "YT-E066 %{table}: キーのないテーブルの行で、その旧イメージがありません"
 lite-no-key-value: "YT-E067 %{table}: キー列 %{column} の値がありません"
 lite-statement: "YT-E068 %{sql}: %{error}"
+lite-reseed-waits: "YT-E087 再シードは待機中: このノードの書き込み %{n} 件がまだ上位に送られていません - 配信後に適用します"
 
 # === the CA and the link's TLS (src/tls.rs) ===
 lite-tls-internal: "YT-E069 TLS、%{what}: %{error}"
@@ -110,6 +111,8 @@ lite-sqlite-no-upper: "YT-E083 リンク先の上位クラスタがありませ�
 lite-sqlite-in-tx: "YT-E084 トランザクション内の yt_link: ロールバックするとリンクの実行中にその設定とこのノードの uuid が失われます - トランザクションの外で呼び出してください"
 lite-sync-value: "YT-E085 %{value} は A 行の値ではありません: ytctl --encode-table-cfg が出力する値を指定するか、双方向なら何も指定しないでください"
 lite-sqlite-bad-root: "YT-E086 upper_root %{value} は CA のフィンガープリントではありません: ytctl --skv-status が出力するとおり、SHA256: と 43 文字です"
+lite-sqlite-not-linked: "YT-E088 リンクされていません: 先に yt_link() を呼んでください - ノードの ID は CA が副署されてから作られます"
+lite-ukey-none: "YT-E089 ユーザーキーがありません: クラスタはこのセルにキーを渡していません - まだサインインしていないか、承認でユーザーに結び付けられていません"
 lite-tls-status-ready: "上位クラスターが連署し、ルート %{count} 件を保持しています: 呼び出しは TLS です"
 lite-tls-status-no-pin: "upper_root が固定されていません: 上位クラスターが渡すものは受け取られません"
 lite-tls-status-waiting: "上位クラスターが承認して連署するのを待っています"

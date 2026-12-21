@@ -85,6 +85,12 @@ pub struct DbInputEntity {
     /// SET SESSION YT.JWT = '';
     #[prost(string, tag = "10")]
     pub jwt: ::prost::alloc::string::String,
+    /// \[cell-owner\] YT global (2.1): the row's owner before this change - its table's owner column's (or
+    /// owner group's) value - where the table's A row names one: set by the node the row was written at
+    /// (an UPDATE or a DELETE carries its key and changed columns only), read to give a cell its user's
+    /// rows. Empty: none named, or not known
+    #[prost(string, tag = "11")]
+    pub row_owner: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

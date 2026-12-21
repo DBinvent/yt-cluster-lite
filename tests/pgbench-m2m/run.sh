@@ -41,6 +41,7 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TESTS_ROOT="$(cd "$HERE/.." && pwd)"
+. "$TESTS_ROOT/license.sh" # [license] the test license
 if [ -z "${M2M_LOCKED:-}" ]; then
 	export M2M_LOCKED=1
 	exec "$TESTS_ROOT/nightly/locked.sh" "$HERE/run.sh" "$@"
@@ -194,6 +195,17 @@ cell_up() { # a fresh cluster of N nodes, its pgbench tables under the cell's ru
 		done
 		[ -n "$done_on" ] && [ "$n" -gt 0 ] || { say "$db: the rule not written"; return 1; }
 	done
+	# [license] the suites' test license (../license.sh): the cluster runs with no limits - a cluster write
+	# in the catalog, on the first node that takes it (an older build ignores the setting)
+	local lic_sql; lic_sql="$(license_sql public.yt_config)"
+	if [ -n "$lic_sql" ]; then
+		done_on=""
+		for _ in $(seq 1 30); do
+			for i in $(nodes); do q "$i" postgres "$lic_sql" >/dev/null 2>&1 && { done_on="m2m-y$i"; break 2; }; done
+			sleep 2
+		done
+		[ -n "$done_on" ] || { say "the test license not written"; return 1; }
+	fi
 	say "  up: $N nodes, rule $NODES (wal=half) on $DBS's pgbench tables"
 	# which build each node runs: in the backward-compatibility smoke test, the two
 	if [ -n "$MIXED" ]; then

@@ -15,6 +15,7 @@
 #   merged quorum still shows up as one leader across nine nodes;
 # - module-`Z` carries `<az>.link.<other_az>` rows: the relation layer.
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/../license.sh" # [license] the test license
 
 rh "docker network inspect $YX_NET >/dev/null 2>&1 || docker network create $YX_NET >/dev/null"
 
@@ -114,6 +115,8 @@ for n in "${NODES[@]}"; do
 	sql+="insert into $YX_CFG (name,module,value) values ('tcp_timeout_ms','C','2000');"
 	# [sync-off] (yt-cluster TODO 1) ytserv's WAL unsynced: a test node is killed, never its host
 	[ "${YX_DISK_SYNC:-off}" = on ] || sql+="insert into $YX_CFG (name,module,value) values ('fs_sync','C','false');"
+	# [license] the suites' test license (../license.sh): each cluster runs with no limits
+	sql+="$(license_sql "$YX_CFG")"
 	sql+="insert into $YX_CFG (name,module,value) values ('az','C','${NODE_AZ[$n]}');"
 
 	# Z: this cluster's own node->az rows, the tiers, and the catalogue of OTHER

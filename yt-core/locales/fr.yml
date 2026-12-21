@@ -90,6 +90,7 @@ lite-no-column: "YT-E065 %{table} : aucune colonne %{column} ici"
 lite-keyless-no-old: "YT-E066 %{table} : une ligne d'une table sans clé, et sans son ancienne image"
 lite-no-key-value: "YT-E067 %{table} : aucune valeur pour la colonne de clé %{column}"
 lite-statement: "YT-E068 %{sql} : %{error}"
+lite-reseed-waits: "YT-E087 un réensemencement attend : %{n} écriture(s) de ce nœud encore à remonter - pris une fois livrées"
 
 # === the CA and the link's TLS (src/tls.rs) ===
 lite-tls-internal: "YT-E069 TLS, %{what} : %{error}"
@@ -110,6 +111,8 @@ lite-sqlite-no-upper: "YT-E083 aucun cluster au-dessus auquel se relier : défin
 lite-sqlite-in-tx: "YT-E084 yt_link dans une transaction : un rollback emporterait ses réglages et l'uuid de ce nœud pendant que le lien tourne - appelez-le hors transaction"
 lite-sync-value: "YT-E085 %{value} n'est pas une valeur de ligne A : donnez celle qu'affiche ytctl --encode-table-cfg, ou aucune pour les deux sens"
 lite-sqlite-bad-root: "YT-E086 upper_root %{value} n'est pas une empreinte de CA : SHA256: et 43 caractères, comme l'affiche ytctl --skv-status"
+lite-sqlite-not-linked: "YT-E088 non relié : appelez d'abord yt_link() - l'identité du nœud existe une fois son CA contresigné"
+lite-ukey-none: "YT-E089 aucune clé d'utilisateur : le cluster n'en a remis aucune à cette cellule - elle n'est pas encore connectée, ou son approbation ne l'a liée à aucun utilisateur"
 lite-tls-status-ready: "contresigné par le cluster au-dessus, %{count} racine(s) gardée(s) : les appels sont en TLS"
 lite-tls-status-no-pin: "aucun upper_root épinglé : rien de ce que le cluster au-dessus remet n'est pris"
 lite-tls-status-waiting: "en attente que le cluster au-dessus l'approuve et le contresigne"

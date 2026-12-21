@@ -156,6 +156,9 @@ jobs:
           SUITE: ${{ matrix.suite }}
           KIND: ${{ matrix.kind }}
           PART: ${{ matrix.part }}
+          # [license] the test license (billing D38): an enterprise one of 90 days, the organization's
+          # secret; none: the suite runs limited
+          YT_TEST_LICENSE: ${{ secrets.YT_TEST_LICENSE }}
         # each as the nightly runs it (nightly.sh s_topology, s_topology_py, s_hier, s_topo*, s_rmc)
         run: |
           mkdir -p "$RUNNER_TEMP/logs"

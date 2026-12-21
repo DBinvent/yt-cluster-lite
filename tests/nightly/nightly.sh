@@ -147,6 +147,17 @@ YT_PGXT="${YT_PGXT:-$GIT_ROOT/yt-cluster}"
 # the public repo beside it: the extension (ytpgc) and the protos' crate ytct builds with
 YT_LITE="${YT_LITE:-$GIT_ROOT/yt-cluster-lite}"
 export YT_LITE
+# [license] DBinvent's suites run with no limits (billing D35): the test license (../license.sh) - the
+# file YT_TEST_LICENSE_FILE, signed before each run - handed to every suite as YT_TEST_LICENSE, and to
+# the rmc lane's ssh host as YT_TEST_LICENSE_B64; none: the suites run limited, and that is said
+. "$TESTS/license.sh"
+YT_TEST_LICENSE="$(yt_test_license)"
+export YT_TEST_LICENSE
+if [ -n "$YT_TEST_LICENSE" ]; then
+	echo "  the test license: until $(printf '%s\n' "$YT_TEST_LICENSE" | sed -n "s/^ *until: *['\"]\{0,1\}\([0-9-]*\).*/\1/p" | head -1)"
+else
+	echo "  WARN  no test license (YT_TEST_LICENSE, YT_TEST_LICENSE_FILE): the suites run limited"
+fi
 DIST="${DIST:-$GIT_ROOT/ytcluster_dist}"
 INFRA_APT="${INFRA_APT:-$GIT_ROOT/infra_apt}"
 REPO_DIR="${REPO_DIR:-}"   # the apt repository root, yum/el9 under it: .env
@@ -939,11 +950,13 @@ rmc_sync() {
 	ssh -o BatchMode=yes "$RMC_SSH" "mkdir -p $RMC_DIR" \
 	&& rsync -a --exclude results --exclude run --exclude .env "$TESTS/rmc/" "$RMC_SSH:$RMC_DIR/rmc/" \
 	&& rsync -a --exclude results "$TESTS/topo/" "$RMC_SSH:$RMC_DIR/topo/" \
+	&& rsync -a "$TESTS/license.sh" "$RMC_SSH:$RMC_DIR/" \
 	&& rsync -a "$SUITE_DEB" "$RMC_SSH:$RMC_DIR/"
 }
 rmc_deb() { if [ -n "$RMC_SSH" ]; then echo "\$HOME/$RMC_DIR/$(basename "$SUITE_DEB")"; else echo "$SUITE_DEB"; fi; }
 on_rmc() { # <command line, run in the rmc/ folder>
-	local env="unset DOCKER_HOST; export YT_CLUSTER_DEB=$(rmc_deb) YX_COV_MOUNT='${YX_COV_MOUNT:-}' RMC_ORIGIN=\${RMC_ORIGIN:-all} RMC_JOIN=\${RMC_JOIN:-clone} RMC_LOG_LEVEL=\${RMC_LOG_LEVEL:-info}"
+	# [license] the test license, base64 for the ssh command line
+	local env="unset DOCKER_HOST; export YT_CLUSTER_DEB=$(rmc_deb) YX_COV_MOUNT='${YX_COV_MOUNT:-}' RMC_ORIGIN=\${RMC_ORIGIN:-all} RMC_JOIN=\${RMC_JOIN:-clone} RMC_LOG_LEVEL=\${RMC_LOG_LEVEL:-info} YT_TEST_LICENSE_B64=$(printf '%s' "${YT_TEST_LICENSE:-}" | base64 -w0)"
 	if [ -n "$RMC_SSH" ]; then
 		ssh -o BatchMode=yes -o ServerAliveInterval=30 "$RMC_SSH" "cd $RMC_DIR/rmc && $env && $1"
 	else

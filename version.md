@@ -1,1 +1,1 @@
-1.21.14 - no code change: a release waits for its tag's SQLite extension builds; the approvals demo on rsa 0.10
+1.21.15 - ytserv-gw, the gateway of YT global's cells; DPoP call proofs, user session keys, a cell's join by its user's token

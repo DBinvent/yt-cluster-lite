@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
+# YT global node: its Cloudflare Tunnel (cloudflared, outbound only - the node opens no port for it).
+# The gateway (7443) is not here: the cells' mutual TLS must reach it unbroken, so its name is a DNS-only
+# record to the node's address. ytserv (7421) and the SQL proxy (6432) stay on loopback.
+#
+#   cloudflared tunnel --config cloudflared.yml run <tunnel>
+tunnel: <tunnel id>
+credentials-file: /etc/cloudflared/<tunnel id>.json
+ingress:
+  # the paid tier only: the developers' SQL (the proxy) behind Cloudflare Access - a service token at least.
+  # Their backends reach it through Hyperdrive or `cloudflared access tcp`. The free tier has no such name:
+  # its SQL is DBinvent's web console's, reached by its own name.
+  - hostname: <sql name>.<your zone>
+    service: tcp://localhost:6432
+  - service: http_status:404

@@ -1,6 +1,6 @@
 [package]
 name = "yt-core"
-version = "1.21.13"
+version = "1.21.15"
 edition.workspace = true
 description = "YT Cluster lite: a YT node for one database, linked to a YT cluster above - inside an application, or beside one PostgreSQL instance (yt-lite)"
 
@@ -24,7 +24,7 @@ service = ["tls", "dep:marg", "dep:tokio-postgres", "dep:tokio-stream", "dep:slo
 	"dep:schema_guard_tokio", "schema_guard_tokio/postgres", "dep:yaml-rust2"]
 # the node's CA and the TLS of its calls to the cluster above (src/tls.rs): yt-lite's, and an
 # application's that links its own database (feature turso)
-tls = ["dep:openssl", "dep:tokio-openssl", "dep:hyper-util", "dep:tower", "dep:base64", "tokio/net"]
+tls = ["dep:openssl", "dep:tokio-openssl", "dep:hyper-util", "dep:tower", "dep:base64", "dep:serde_json", "tokio/net", "dep:zeroize"]
 # the lite node inside an application, on Turso, the application's own database
 # (src/turso.rs): its rows captured by triggers, what comes down applied there
 turso = ["tls", "lite-migrate", "dep:turso", "schema_guard_tokio/sqlite"]
@@ -37,6 +37,10 @@ mysql = ["tls", "lite", "dep:sqlx", "dep:schema_guard_tokio", "schema_guard_toki
 # a lite node's store in a database of the SQLite dialect (src/lite.rs): Turso's (feature
 # turso), SQLite's (yt-sqlite, the loadable extension)
 lite = ["dep:serde_json", "dep:prost", "dep:base64"]
+# [gateway] ytserv-gw, a YT global cluster's door (gateway.md): the cells' mutual TLS ended, each
+# call's DPoP header checked, the call passed to ytserv on loopback naming the cell
+gateway = ["tls", "lite", "dep:hyper", "dep:http", "dep:http-body-util", "dep:bytes", "dep:tonic-prost",
+	"hyper-util/server", "hyper-util/http2", "tokio/rt-multi-thread", "tokio/signal"]
 
 [[bin]]
 name = "yt-lite"
@@ -48,6 +52,17 @@ required-features = ["service"]
 name = "yt-lite-mysql"
 path = "src/main_mysql.rs"
 required-features = ["mysql"]
+
+# [gateway] the door of a YT global cluster's node (gateway.md)
+[[bin]]
+name = "ytserv-gw"
+path = "src/main_gw.rs"
+required-features = ["gateway"]
+
+# [gateway] an app's etcd client through the gateway, beside its lite node
+[[example]]
+name = "gateway_etcd"
+required-features = ["gateway"]
 
 [dependencies]
 # the repository's copy here, the published one (crates.io, 1.21.0 on) for yt-core published
@@ -72,6 +87,8 @@ tokio-openssl = { version = "^0.6", optional = true }
 hyper-util = { version = "^0.1", features = ["tokio"], optional = true }
 tower = { version = "^0.5", default-features = false, features = ["util"], optional = true }
 base64 = { version = "^0.23", optional = true }
+# [ukey] a user's session keys wiped when they go (already in the tree)
+zeroize = { version = "^1.9", optional = true }
 # feature turso: the application's database, and its captured rows as JSON
 turso = { version = "=0.9.0-pre.9", optional = true }
 # [migrate] a directory of sge's schemas (S<version>__name.yaml) deployed to the node's own database
@@ -81,6 +98,12 @@ yaml-rust2 = { version = "^0.13", optional = true, default-features = false }
 # [mysql] MySQL, pure Rust: no client library; TLS for MySQL 8's sign-in, no RSA (RUSTSEC-2023-0071)
 sqlx = { version = "0.9.0", optional = true, default-features = false, features = ["mysql", "runtime-tokio", "tls-rustls-ring-webpki"] }
 serde_json = { version = "^1", optional = true }
+# [gateway] the door's HTTP/2: calls passed through by path, undecoded
+hyper = { version = "^1", features = ["server", "http2"], optional = true }
+http = { version = "^1", optional = true }
+http-body-util = { version = "^0.1", optional = true }
+bytes = { version = "^1", optional = true }
+tonic-prost = { version = "^0.14", optional = true }
 
 [dev-dependencies]
 tokio = { version = "^1.52", features = ["macros", "rt", "rt-multi-thread", "time", "sync", "net"] }

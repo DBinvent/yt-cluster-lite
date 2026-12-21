@@ -16,7 +16,10 @@
 //!   table of `public` its name alone.
 //! - **Sync.** Each table the schemas name (a template not) with a primary key is set up as
 //!   `setup` sets one up: its capture triggers and its A row - both ways. One with no key is
-//!   said, not synced. A schema change is followed: run the migration again after one.
+//!   said, not synced. A schema change is followed: run the migration again after one. A schema
+//!   is kept in `yt_migrations` only once its tables are set up: a set-up that failed (MySQL 8's
+//!   binary log refusing a trigger to a user without SUPER, 1419) is tried again by the next run,
+//!   never taken as done.
 //! - **Scripts** run on this node's connection, in the database's own SQL.
 use std::path::{Path, PathBuf};
 
@@ -134,6 +137,31 @@ pub fn files(dir: &Path) -> Result<Vec<File>, String> {
 	Ok(out)
 }
 
+/// [migrate] The roots a migration called from SQL (yt-sqlite's `yt_migrate`) may read: `YT_MIGRATE_DIRS`, paths apart
+/// by `:`, set in the application's environment - not by its SQL, which may be anyone's. Unset or empty: any
+/// directory, as before.
+pub const DIRS_ENV: &str = "YT_MIGRATE_DIRS";
+
+/// [migrate] `dir`, its links resolved, when it is under one of `roots` (`DIRS_ENV`'s value) and so is each file of it
+/// a migration reads - a link out of it refused; `roots` None or empty: any. `Err` why not.
+pub fn allowed(dir: &Path, roots: Option<&str>) -> Result<PathBuf, String> {
+	let real = dir.canonicalize().map_err(|x| format!("{}: {}", dir.display(), x))?;
+	let Some(roots) = roots.filter(|r| !r.trim().is_empty()) else { return Ok(real) };
+	let roots: Vec<PathBuf> = roots.split(':').map(str::trim).filter(|r| !r.is_empty())
+		.filter_map(|r| Path::new(r).canonicalize().ok()).collect();
+	let under = |p: &Path| roots.iter().any(|r| p.starts_with(r));
+	if !under(&real) {
+		return Err(format!("{}: not under {} (the application's environment)", dir.display(), DIRS_ENV));
+	}
+	for f in files(&real)? {
+		let to = f.path.canonicalize().map_err(|x| format!("{}: {}", f.name, x))?;
+		if !under(&to) {
+			return Err(format!("{}: leads out of {} (the application's environment)", f.name, DIRS_ENV));
+		}
+	}
+	Ok(real)
+}
+
 /// The name of a cluster table on a lite node of the SQLite dialect or MySQL: `schema.table`,
 /// `public`'s by its name alone (crate::lite's)
 pub fn local_name(schema: &str, table: &str) -> String {
@@ -215,6 +243,8 @@ impl<C: Conn> Lite<C> {
 				.iter().map(|r| (crate::lite::text(&r[0]).unwrap_or_default(), crate::lite::text(&r[1]).unwrap_or_default())).collect()
 		};
 		let mut to_sync = Vec::new();
+		// a schema's record waits for its tables' set-up; a script's is written once it ran
+		let mut schemas = Vec::new();
 		for f in files(dir)? {
 			let before = ran.get(&f.name);
 			if before == Some(&f.checksum) {
@@ -258,13 +288,10 @@ impl<C: Conn> Lite<C> {
 					"ran".to_string()
 				}
 			};
-			{
-				let c = self.conn().await;
-				let d = c.dialect();
-				c.exec(&format!("INSERT INTO yt_migrations (name, checksum) VALUES (?, ?){}", match d {
-					crate::lite::Dialect::Sqlite => " ON CONFLICT (name) DO UPDATE SET checksum = excluded.checksum",
-					crate::lite::Dialect::Mysql => " ON DUPLICATE KEY UPDATE checksum = VALUES(checksum)",
-				}), vec![Val::Text(f.name.clone()), Val::Text(f.checksum.clone())]).await.map_err(crate::lite::e("yt_migrations"))?;
+			if f.kind == Kind::S {
+				schemas.push((f.name.clone(), f.checksum.clone()));
+			} else {
+				self.record(&f.name, &f.checksum).await?;
 			}
 			report.ran.push((f.name.clone(), what));
 		}
@@ -273,7 +300,21 @@ impl<C: Conn> Lite<C> {
 			self.setup(&t).await?;
 			report.synced.push(t);
 		}
+		for (name, checksum) in schemas {
+			self.record(&name, &checksum).await?;
+		}
 		Ok(report)
+	}
+
+	/// [migrate] a file kept in `yt_migrations` as run, with its MD5
+	async fn record(&self, name: &str, checksum: &str) -> Result<(), String> {
+		let c = self.conn().await;
+		let d = c.dialect();
+		c.exec(&format!("INSERT INTO yt_migrations (name, checksum) VALUES (?, ?){}", match d {
+			crate::lite::Dialect::Sqlite => " ON CONFLICT (name) DO UPDATE SET checksum = excluded.checksum",
+			crate::lite::Dialect::Mysql => " ON DUPLICATE KEY UPDATE checksum = VALUES(checksum)",
+		}), vec![Val::Text(name.to_string()), Val::Text(checksum.to_string())]).await.map_err(crate::lite::e("yt_migrations"))
+			.map(|_| ())
 	}
 }
 
@@ -358,3 +399,7 @@ fn pg_tables(y: &Yaml, file: &str) -> Result<Vec<(String, String, bool)>, String
 		(s.schema_name.clone(), t.table_name.clone(),
 		 t.columns.list.iter().any(|c| c.constraint.as_ref().and_then(|k| k.primary_key).unwrap_or(false))))).collect())
 }
+
+#[cfg(test)]
+#[path = "migrate_test.rs"]
+mod migrate_test;

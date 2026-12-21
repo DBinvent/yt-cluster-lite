@@ -128,12 +128,23 @@ await_nodes
 # YT_LOG_LEVEL (by hand, e.g. debug): ytserv's log level on every node. Read only at
 # its start, so the row is written with the triggers off - as yt_setup writes - and
 # each ytserv is stopped for its entrypoint to start it again.
-if [ -n "${YT_LOG_LEVEL:-}" ]; then
-	echo "-- ytserv log level $YT_LOG_LEVEL"
+# [license] the suites' test license (../license.sh): the cluster runs with no limits - written the same
+# way, with the triggers off on every node, before each ytserv starts again
+. "$TESTS_ROOT/license.sh"
+LIC_SQL="$(license_sql yt_config)"
+if [ -n "${YT_LOG_LEVEL:-}" ] || [ -n "$LIC_SQL" ]; then
+	[ -z "${YT_LOG_LEVEL:-}" ] || echo "-- ytserv log level $YT_LOG_LEVEL"
+	[ -z "$LIC_SQL" ] || echo "-- the test license"
 	for n in "${names[@]}"; do
-		rh "docker exec yt-jepsen-$n psql -X -q -U postgres -d postgres -c \"set session_replication_role = replica; \
-			delete from yt_config where module = 'C' and name = 'log_level'; \
-			insert into yt_config (name, module, value) values ('log_level', 'C', '$YT_LOG_LEVEL')\"" >/dev/null
+		if [ -n "${YT_LOG_LEVEL:-}" ]; then
+			rh "docker exec yt-jepsen-$n psql -X -q -U postgres -d postgres -c \"set session_replication_role = replica; \
+				delete from yt_config where module = 'C' and name = 'log_level'; \
+				insert into yt_config (name, module, value) values ('log_level', 'C', '$YT_LOG_LEVEL')\"" >/dev/null
+		fi
+		if [ -n "$LIC_SQL" ]; then
+			printf 'set session_replication_role = replica;\n%s\n' "$LIC_SQL" \
+				| rh "docker exec -i yt-jepsen-$n psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres" >/dev/null
+		fi
 		rh "docker exec yt-jepsen-$n sh -c 'pkill -x ytserv || true'"
 	done
 	sleep 8

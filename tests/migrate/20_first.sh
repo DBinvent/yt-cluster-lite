@@ -46,6 +46,12 @@ SQL
 check "node 1: mig_hot has its sync trigger" 1 \
 	"$(qc 1 "select count(*) from pg_trigger where tgrelid = 'mig_hot'::regclass and tgname = 'zytsync_public_mig_hot_trigger'")"
 qc 1 "select value from $CFG where module = 'C' and name = 'cluster'" postgres > "$RUN/cluster"
+# [license] the suites' test license (../license.sh): the cluster runs with no limits - a cluster write on
+# node 1, each joiner's written again on the leader (30_join)
+lic_sql="$(license_sql "$CFG")"
+if [ -n "$lic_sql" ]; then
+	err="$(qc 1 "$lic_sql" postgres 2>&1)" && ok "node 1: the test license is written" || bad "node 1: the test license: $err"
+fi
 [ -s "$RUN/cluster" ] && ok "node 1: cluster uuid $(cat "$RUN/cluster")" || bad "node 1: no C cluster row"
 add_member 1
 

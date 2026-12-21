@@ -90,6 +90,7 @@ lite-no-column: "YT-E065 %{table}: здесь нет столбца %{column}"
 lite-keyless-no-old: "YT-E066 %{table}: строка таблицы без ключа и без старого образа строки"
 lite-no-key-value: "YT-E067 %{table}: нет значения ключевого столбца %{column}"
 lite-statement: "YT-E068 %{sql}: %{error}"
+lite-reseed-waits: "YT-E087 повторное заполнение ждет: %{n} запис(ей) этого узла еще не отправлены наверх - примется после доставки"
 
 # === the CA and the link's TLS (src/tls.rs) ===
 lite-tls-internal: "YT-E069 TLS, %{what}: %{error}"
@@ -110,6 +111,8 @@ lite-sqlite-no-upper: "YT-E083 нет кластера выше для связ�
 lite-sqlite-in-tx: "YT-E084 yt_link внутри транзакции: откат унёс бы его настройки и uuid этого узла, пока связь работает - вызывайте его вне транзакции"
 lite-sync-value: "YT-E085 %{value} - не значение строки A: укажите то, что печатает ytctl --encode-table-cfg, или ничего для обоих направлений"
 lite-sqlite-bad-root: "YT-E086 upper_root %{value} - не отпечаток CA: SHA256: и 43 символа, как печатает ytctl --skv-status"
+lite-sqlite-not-linked: "YT-E088 не связано: сначала вызовите yt_link() - удостоверение узла появляется, когда его CA подписан кластером"
+lite-ukey-none: "YT-E089 нет ключей пользователя: кластер не передал их этой ячейке - она ещё не вошла или её одобрение не связало её с пользователем"
 lite-tls-status-ready: "подписан вышестоящим кластером, корней принято: %{count} - вызовы идут по TLS"
 lite-tls-status-no-pin: "upper_root не закреплен: от вышестоящего кластера ничего не принимается"
 lite-tls-status-waiting: "ожидает, пока вышестоящий кластер одобрит и подпишет его"

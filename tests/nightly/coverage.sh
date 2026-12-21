@@ -15,6 +15,9 @@
 #   its counts read in the image itself. Written: <dir>/yui/unit.lcov, e2e.lcov, scan/ (the
 #   scanners' reports, scan.json their counts by severity) and yui.yaml, which report appends to
 #   <yaml>. The scan is a report: its findings never fail this, nor the run.
+#   [unit-first] A failed unit test is still measured (--ignore-run-fail; yui's tests badge says
+#   it failed). No unit profile at all: no yui.yaml and a failure - the scan's lines alone are no
+#   coverage of yui (they once put 8% on the page for 90%), so its badges stay as they were.
 #
 # build: ytserv, ytserv-all (the test clusters run it) and ytctl, release profile,
 #   yt-pgxt's own crates compiled with
@@ -231,9 +234,11 @@ yui() {
 	case "${DOCKER_HOST:-}" in ssh://*|tcp://*) ;; *) die "DOCKER_HOST names no docker host (ssh:// or tcp://)" ;; esac
 	rm -rf "$out"; mkdir -p "$out/scan"
 	# 1. the unit tests, in its checkout (its own target/llvm-cov-target)
-	if (cd "$src" && cargo llvm-cov clean && cargo llvm-cov --bins --no-fail-fast --lcov --output-path "$out/unit.lcov" \
+	# [unit-first] --ignore-run-fail: every test run, a failed one too, and the report still written (without
+	# it: none, unit 0%); it is --no-fail-fast with the report, and cargo-llvm-cov refuses the two together
+	if (cd "$src" && cargo llvm-cov clean && cargo llvm-cov --bins --ignore-run-fail --lcov --output-path "$out/unit.lcov" \
 		--ignore-filename-regex "$IGNORE") >"$out/unit.log" 2>&1; then
-		echo "  OK    yui: unit tests measured"
+		echo "  OK    yui: unit tests measured (failed ones too: their count below)"
 	else
 		echo "  WARN  yui: unit tests not all measured ($out/unit.log)"
 	fi
@@ -322,6 +327,9 @@ def read(path):
 unit, scan = read(f"{e['OUT']}/unit.lcov"), read(f"{e['OUT']}/e2e.lcov")
 if not unit and not scan:
     raise SystemExit("  FAIL  yui coverage: nothing measured - no unit profile, no scan profile")
+# [unit-first] the scan alone is a small part of yui's lines: no number, no yui.yaml, the badges kept
+if not unit:
+    raise SystemExit("  FAIL  yui coverage: no unit profile (unit.log) - the scan's lines alone are not drawn")
 lines = {}
 for src in (unit, scan):
     for f, ls in src.items():

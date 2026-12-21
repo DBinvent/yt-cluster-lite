@@ -464,13 +464,32 @@ impl Pg {
 		let mut c = self.session(&self.apply).await?;
 		let at = self.cursor().await?;
 		let Some(upto) = to_pos(&batch.upto) else { return Ok(at) };
-		if Some(upto) <= at {
+		// [reseed] the tables' whole content: taken wherever the cursor is
+		if Some(upto) <= at && !batch.reseed {
 			return Ok(at);
 		}
 		let mut plans = Vec::new();
 		let (mut not_held, mut not_synced) = (0, 0);
 		let syncs = self.syncs_now().await?;
-		for item in batch.items.iter().filter(|i| Some((i.term, i.subterm)) > at && (i.term, i.subterm) <= upto) {
+		// [reseed] YT global 2.13: away longer than the history above holds - the tables that come
+		// down emptied, then the rows sent inserted, in the one transaction; not while a write of
+		// this node's own waits to go up
+		if batch.reseed {
+			let waiting = self.waiting().await?;
+			if waiting > 0 {
+				return Err(t!("lite-reseed-waits", n = waiting));
+			}
+			// the tables the source names only: one it does not send is kept as it is
+			let mut down: Vec<&String> = syncs.iter().filter(|(n, s)| s.down && batch.seeded.iter().any(|t| t == *n)).map(|(n, _)| n).collect();
+			down.sort();
+			for name in down {
+				let (schema, table) = name.split_once('.').unwrap_or(("public", name.as_str()));
+				if self.columns(&c, schema, table).await?.is_some() {
+					plans.push((format!("DELETE FROM {}.{}", ident(schema), ident(table)), vec![], false));
+				}
+			}
+		}
+		for item in batch.items.iter().filter(|i| batch.reseed || (Some((i.term, i.subterm)) > at && (i.term, i.subterm) <= upto)) {
 			for row in &item.data {
 				let t = row.table.as_ref().ok_or_else(|| t!("lite-row-no-table"))?;
 				// what the az of the node above holds, in every database of its cluster: this

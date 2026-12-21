@@ -191,7 +191,26 @@ yt-lite-mysql mysql://user:pw@host:3306/app --uuid <uuid> --upper http://node1:7
   down as UTC. A boolean is a `tinyint(1)`.
 - **Names** as on Turso: a table of schema `s` is the MySQL table `s.t` (a name with a dot,
   quoted) in the URL's database.
-- MySQL 8 signs in with TLS here (no RSA): a server makes its certificate by itself.
+- MySQL 8 signs in with TLS here (no RSA): a server makes its certificate by itself. The URL's
+  `ssl-mode` is taken (`required`, `verify_ca` with `ssl-ca=<file>`, `verify_identity`); a user made
+  `REQUIRE SSL` is served (tests/ytglobal/20_mysql_tls.sh).
+- **MySQL 8's binary log** (on by default) refuses the capture triggers (1419) to a user without
+  SUPER unless the server has `log_bin_trust_function_creators` on: set it, or deploy as such a
+  user. A schema whose triggers were refused is not kept as run: the next `--migrate` tries again.
+- **A cell of a YT global cluster:** `--token <token>` (or `--token @<file>`, out of the process
+  list) joins as a cell of `--cluster-db` with the user's token, its signed-in session's; the join
+  waits for the token's checks there, not for an operator. Held in memory only, sent with each
+  sign-in until one is granted.
+- **Behind a gateway** (`ytserv-gw`, [gateway.md](gateway.md)): `--access-token <token>` (or
+  `@<file>`, read again every minute) - every link call carries the user's access token and a
+  proof by the node's TLS key (DPoP). A `--token` is that token too unless one is given.
+
+## A YT global cluster's door: ytserv-gw
+
+With the `gateway` feature, `ytserv-gw`: the only port a YT global cluster's cells reach. It
+ends their mutual TLS, checks each call's access token and its DPoP proof, and passes the call
+to ytserv on loopback naming the cell - [gateway.md](gateway.md). An app's side, an etcd client
+included, in [samples/gateway](../samples/gateway/README.md).
 
 ## Inside an application: Turso
 
@@ -252,7 +271,8 @@ tokio::spawn(yt_core::leaf::run(node, status.clone(), |said| println!("{said}"))
   files reach the node only through these. The server keeps its own files under these
   names.
 
-`src/tls.rs` holds the CA and the TLS (feature `tls`). `src/db.rs` is what a store is;
+`src/tls.rs` holds the CA and the TLS (feature `tls`), `src/dpop.rs` a call's proof of
+possession, `src/gateway/` the door (feature `gateway`). `src/db.rs` is what a store is;
 `src/pg.rs` and `src/service.rs` are the PostgreSQL store and the unix socket service, and
 `src/lite.rs` the store in a database of the SQLite dialect, which `src/turso.rs` runs on Turso
 and [yt-sqlite](../yt-sqlite/README.md), the SQLite loadable extension, on SQLite.
@@ -267,6 +287,7 @@ yt-lite also needs the OpenSSL headers (`libssl-dev`).
 ```
 cargo build --release      # yt-lite at target/release/yt-lite
 cargo build --no-default-features    # the library alone, without yt-lite
+cargo build --release --features gateway --bin ytserv-gw    # the door
 ```
 
 ## Tests

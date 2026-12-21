@@ -1,0 +1,57 @@
+# tests/ytglobal - YT global end to end
+
+The suites that run YT global's node for tenants (`yt-mt`) the way its developers and their users meet it, and
+try to break it. How it is put together, its configuration samples and its terms:
+[samples/ytglobal](../../samples/ytglobal/README.md).
+
+| Suite | What it proves | Needs |
+|---|---|---|
+| `10_mt.sh` (M lines) | a node sets itself up; a tenant provisioned; SQLite cells linked through the gateway with a token, and the app's etcd client with a DPoP proof per call | the node's image |
+| `20_mysql_tls.sh` (T lines) | yt-lite-mysql deploys a schema to MySQL 8 over TLS, each ssl-mode | MySQL 8.4's image, yt-lite-mysql |
+| `30_sizing.sh` (Z lines) | how many tenants one node takes on the docker host: connections, memory, disk per step | the node's image |
+| `40_attack.sh` (A lines, `attack.sh`) | cross access, by attack: another user's row from a cell, a stolen token, a replayed proof, a guessed secret, SQL injection, another database, a config table | the node's image |
+| `50_e2e.sh` (E lines) | the free tier from sign-up to wipe: sign-up and eligibility, the tenant, the developer's own sign-in, a user and its cell, sge on both sides, rows both ways, bans and lifts with their notices, env keys and functions in the sandbox, the wipe | the node's image, the back office |
+
+Each suite's header lists every line it asserts, with its settings.
+
+## What they need
+
+- **A docker host** (`YX_HOST` in `tests/.env`: `local` or `user@host` reached by ssh) holding the node's image,
+  `YTG_IMAGE` (`dbinvent/yt-mt:local`). The image is built by DBinvent from the YT Cluster package and its
+  `tenants` build of ytserv; it is not on Docker Hub. To run against a node of your own instead, build one from
+  [samples/ytglobal](../../samples/ytglobal/README.md) and point the suites' container steps at it.
+- **This repository built:** yt-sqlite's extension (`cargo build --release` in `yt-sqlite`: `YT_SQLITE_EXT`), and
+  for `20_mysql_tls.sh` yt-lite-mysql (`cargo build --release -p yt-core --features mysql --bin yt-lite-mysql`).
+- **Python 3** with `cryptography` (the cells and the stand-in sign-in: `cell.py`, `jwt.py`, `attack.py`).
+- **For `50_e2e.sh`** also the back office (DBinvent's, not published: `YT_BO`, `YT_BO_BIN`), and `YTG_E2E_ADDR`: this host's address as the docker host's containers reach it. Everything
+  outward is a stand-in of the run's own: the sign-ins (Better Auth), Cloudflare's API and Telegram
+  (`cf_stub.py`) - nothing leaves the test.
+
+## Settings (tests/.env)
+
+| Setting | Default | |
+|---|---|---|
+| `YX_HOST` | `local` | the docker host |
+| `YTG_IMAGE` | `dbinvent/yt-mt:local` | the node's image |
+| `YTG_DOOR_HOST` | `YX_HOST`'s address | the docker host's address as this host reaches it |
+| `YTG_DOOR_PORT`, `YTG_E2E_PORT` | `17449`, `17451` | the gateway's published port (10/40, 50) |
+| `YTG_E2E_ADDR` | - | (50) this host's address from the containers; the sign-ins and the stub listen on 17460-17462 |
+| `YT_BO` | - | (50) the back office's checkout: its sign-in's `id/` with `node_modules` |
+| `YT_BO_BIN` | - | (50) the back office server's release binary |
+| `YTG_SIZING_STEPS`, `YTG_SIZING_MEM`, `YTG_SIZING_CPUS`, `YTG_SIZING_WRITES` | `10 20 40`, `4g`, `2`, `60` | (30) the steps and the container's limits |
+| `YTG_MYSQL_IMAGE`, `YTG_MYSQL_PORT` | `mysql:8.4`, `13306` | (20) |
+| `YTG_KEEP` | `0` | `1` keeps the container after a passed run; a failed one is always kept, for its logs |
+
+## Run
+
+From `tests/`, one suite at a time, under the suites' lock (one run on the docker host at a time):
+
+```
+nightly/locked.sh ytglobal/10_mt.sh
+nightly/locked.sh ytglobal/40_attack.sh
+YT_BO=<checkout> YT_BO_BIN=<binary> YTG_E2E_ADDR=<this host's address> timeout 3600 nightly/locked.sh ytglobal/50_e2e.sh
+```
+
+Each line prints `OK` or `FAIL` with what it saw; the run ends with the counts and exits non-zero on a failure.
+A failed run keeps its container: `docker logs <name>` holds the node's log and its services' (ytserv, the SQL
+proxy, the gateway).

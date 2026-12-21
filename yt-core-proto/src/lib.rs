@@ -157,7 +157,8 @@ impl DbInputEntity {
 			origin: None,
 			iso: 0,
 			user_role: "".to_string(),
-			jwt: "".to_string()
+			jwt: "".to_string(),
+			row_owner: String::new(),
 		}
 	}
 
@@ -218,6 +219,7 @@ impl DbInputEntity {
 			iso: self.iso,
 			user_role: self.user_role.clone(),
 			jwt: self.jwt.clone(),
+			row_owner: self.row_owner.clone(),
 		}
 	}
 

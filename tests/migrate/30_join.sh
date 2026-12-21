@@ -92,6 +92,13 @@ for m in $(members) "$k"; do
 	has() { [ "$(roster "$m")" = 1 ]; }
 	wait_for 60 has && ok "node $m's roster holds node $k" || bad "node $m's roster lacks node $k"
 done
+# [license] the suites' test license (../license.sh) written again on the leader: a cluster write node $k
+# takes too, before its writer starts
+lic_sql="$(license_sql "$CFG")"
+if [ -n "$lic_sql" ]; then
+	err="$(qc "$l" "$lic_sql" postgres 2>&1)" && ok "node $k: the test license is written again on the leader" \
+		|| bad "node $k: the test license on the leader, node $l: $err"
+fi
 
 # 6. it writes too, now that it is in
 add_member "$k"

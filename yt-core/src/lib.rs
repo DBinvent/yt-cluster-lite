@@ -30,6 +30,15 @@ pub mod service;
 // the node's CA and its TLS to the cluster above
 #[cfg(feature = "tls")]
 pub mod tls;
+// [dpop] YT global 2.20: a call's proof of possession - made by a lite node, checked by the gateway
+#[cfg(feature = "tls")]
+pub mod dpop;
+
+#[cfg(feature = "tls")]
+pub mod ukey;
+// [gateway] ytserv-gw: a YT global cluster's door (gateway.md)
+#[cfg(feature = "gateway")]
+pub mod gateway;
 // a lite node's store in a database of the SQLite dialect: Turso's, SQLite's
 #[cfg(feature = "lite")]
 pub mod lite;

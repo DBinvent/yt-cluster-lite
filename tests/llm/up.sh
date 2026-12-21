@@ -13,6 +13,7 @@
 #   5. the three ClickHouse nodes (each waits for that file), Keeper, then
 #      data/ch.sql with the read-only user llm_ro
 . "$(dirname "$0")/lib.sh"
+. "$(dirname "$0")/../license.sh" # [license] the test license
 
 docker image inspect "$IMAGE" >/dev/null 2>&1 || die "no image $IMAGE - run build.sh first"
 for f in "$LLM_CA" "$LLM_CLIENT_CERT" "$LLM_CLIENT_KEY"; do
@@ -101,6 +102,8 @@ SQL
     for t in $TABLES; do
         echo "CREATE TRIGGER zytsync_${t//./_}_trigger AFTER INSERT OR UPDATE OR DELETE ON $t FOR EACH ROW EXECUTE PROCEDURE public.yt_synchronize();"
     done
+    # [license] the suites' test license (../license.sh): the cluster runs with no limits
+    license_sql public.yt_config; echo
     echo "COMMIT;"
 }
 for n in "${NODES[@]}"; do

@@ -76,6 +76,7 @@ then four times as many, until one is found or the whole file was read.
 """
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -348,6 +349,34 @@ def render(b: dict) -> bytes:
     raise OSError(f"{url}: {err}")
 
 
+COVERAGE_BADGES = ("coverage.svg", "yui-coverage.svg")
+
+
+def shown_percent(path: Path) -> float | None:
+    """The percent a coverage badge on disk shows (its <title>, `yui coverage: 90%`); none: None."""
+    try:
+        m = re.search(r"<title>[^<]*?([\d.]+)%</title>", path.read_text(errors="replace"))
+    except OSError:
+        return None
+    return float(m.group(1)) if m else None
+
+
+def never_lower(images: list[tuple[Path, dict]]) -> list[tuple[Path, dict]]:
+    """[never-lower] A coverage badge never shows less than the one it would replace: a lower
+    figure keeps the badge as it is, said on stderr - a measurement gone wrong (a failed test
+    without its unit report showed the scan's lines alone: yui 8% for 90%) never reaches the page."""
+    kept = []
+    for path, b in images:
+        if path.name in COVERAGE_BADGES:
+            old, new = shown_percent(path), float(str(b.get("message", "")).rstrip("%") or "nan")
+            if old is not None and new < old:
+                print(f"badge: {path.name} stays at {old:g}% - {b['message']} is lower, and the coverage"
+                      f" shown never goes down", file=sys.stderr)
+                continue
+        kept.append((path, b))
+    return kept
+
+
 def write(files: list[tuple[Path, bytes]]) -> None:
     """Replace the files at once, each from a temp file written first: a reader sees the old
     file or the new one, and a full disk or a bad directory changes none of them."""
@@ -371,9 +400,14 @@ def main() -> int:
         try:
             images = [(out.with_name(name), b) for name, b in
                       scan_badges(json.load(open(sys.argv[sys.argv.index("--scan") + 1])))]
-            if "--yui" in sys.argv:
-                yui = yaml.safe_load(open(sys.argv[sys.argv.index("--yui") + 1])) or {}
+            yui_file = Path(sys.argv[sys.argv.index("--yui") + 1]) if "--yui" in sys.argv else None
+            if yui_file and yui_file.exists():
+                yui = yaml.safe_load(open(yui_file)) or {}
                 images += [(out.with_name(name), b) for name, b in yui_badges(yui.get("yui"))]
+            elif yui_file:
+                # [unit-first] coverage.sh yui wrote none (no unit profile): the scan's badges alone
+                print(f"badge: no {yui_file.name}: the yui badges stay as they are", file=sys.stderr)
+            images = never_lower(images)
             if "--print" in sys.argv:
                 for _, b in images:
                     print(f"{b['label']} | {b['message']} ({b['color']})")
@@ -410,6 +444,7 @@ def main() -> int:
             table = coverage_table(data)
         except (AttributeError, KeyError, TypeError, ValueError) as err:
             print(f"badge: {COVERAGE_TABLE.name} stays as it is: {err}", file=sys.stderr)
+    images = never_lower(images)
     if "--print" in sys.argv:
         for _, b in images:
             print(f"{b['label']} | {b['message']} ({b['color']})\n{SHIELDS}?{urllib.parse.urlencode(b)}")

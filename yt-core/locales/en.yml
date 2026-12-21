@@ -90,6 +90,7 @@ lite-no-column: "YT-E065 %{table}: no column %{column} here"
 lite-keyless-no-old: "YT-E066 %{table}: a row of a table without a key, and without its old image"
 lite-no-key-value: "YT-E067 %{table}: no value of key column %{column}"
 lite-statement: "YT-E068 %{sql}: %{error}"
+lite-reseed-waits: "YT-E087 a re-seed waits: %{n} write(s) of this node still to go up - taken once they are delivered"
 
 # === the CA and the link's TLS (src/tls.rs) ===
 lite-tls-internal: "YT-E069 TLS, %{what}: %{error}"
@@ -110,6 +111,8 @@ lite-sqlite-no-upper: "YT-E083 no cluster above to link to: set upper (yt_config
 lite-sqlite-in-tx: "YT-E084 yt_link inside a transaction: a rollback would take its settings and this node's uuid while the link runs - call it outside one"
 lite-sync-value: "YT-E085 %{value} is no A row value: give the one ytctl --encode-table-cfg prints, or none for both ways"
 lite-sqlite-bad-root: "YT-E086 upper_root %{value} is no CA fingerprint: SHA256: and 43 characters, as ytctl --skv-status prints it"
+lite-sqlite-not-linked: "YT-E088 not linked: call yt_link() first - the node's identity is made once its CA is countersigned"
+lite-ukey-none: "YT-E089 no user keys: the cluster handed this cell none - it is not signed in yet, or its approval bound it to no user"
 lite-tls-status-ready: "countersigned by the cluster above, %{count} root(s) held: calls are TLS"
 lite-tls-status-no-pin: "no upper_root pinned: nothing the cluster above hands over is taken"
 lite-tls-status-waiting: "waiting for the cluster above to approve and countersign it"

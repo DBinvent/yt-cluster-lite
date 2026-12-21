@@ -60,6 +60,9 @@ const CA_KEY: &str = "ca.key";
 const CA_CERT: &str = "ca.crt";
 const CA_SIGNED: &str = "ca-signed.crt";
 const ROOTS: &str = "roots.pem";
+/// [dpop] the node's TLS identity, for the application's own clients (`export_identity`)
+const CELL_KEY: &str = "cell.key";
+const CELL_CERT: &str = "cell.crt";
 
 fn e<E: std::fmt::Display>(what: &'static str) -> impl Fn(E) -> String {
 	move |x| t!("lite-tls-internal", what = what, error = x)
@@ -359,6 +362,44 @@ impl Tls {
 		&self.fp
 	}
 
+	/// [dpop] The headers of one call of `path` with the user's access `token` at `now` (unix
+	/// seconds): the proof signed by this node's TLS key - the key of the certificate its calls
+	/// present, which the gateway matches the proof with. For a link call and an app's etcd call alike.
+	pub fn dpop_headers(&self, path: &str, token: &str, now: i64) -> Result<[(&'static str, String); 2], String> {
+		let (key, _) = self.node_cert()?;
+		crate::dpop::headers(&key, path, token, now)
+	}
+
+	/// [gateway] What this node serves TLS with: its TLS key and certificate, and its CA as the
+	/// cluster countersigned it (none before)
+	pub fn identity(&self) -> Result<(PKey<Private>, X509, Option<X509>), String> {
+		let (k, c) = self.node_cert()?;
+		let signed = self.held.lock().unwrap_or_else(|x| x.into_inner()).signed.clone();
+		Ok((k, c, signed))
+	}
+
+	/// [dpop] The node's TLS identity written for the application's own clients - its etcd client
+	/// through a gateway (YT global 2.10, 2.20): `cell.key` (0600) and `cell.crt` (PEM: the node's
+	/// certificate, then its CA as the cluster countersigned it) in the key directory, the key the
+	/// one its DPoP proofs are signed with. Written again on each call: the key changes at every
+	/// start and before its certificate runs out. Refused before the CA is countersigned: no
+	/// gateway would take the chain
+	pub fn export_identity(&self) -> Result<(PathBuf, PathBuf), String> {
+		let (key, cert, signed) = self.identity()?;
+		let signed = signed.ok_or_else(|| "the CA is not countersigned yet: no identity to give".to_string())?;
+		let mut pem = cert.to_pem().map_err(e("cell.crt"))?;
+		pem.extend(signed.to_pem().map_err(e("cell.crt"))?);
+		put(&self.dir, CELL_KEY, &key.private_key_to_pem_pkcs8().map_err(e("cell.key"))?, true)?;
+		put(&self.dir, CELL_CERT, &pem, false)?;
+		Ok((self.dir.join(CELL_KEY), self.dir.join(CELL_CERT)))
+	}
+
+	/// [gateway] The cluster's roots as held
+	pub fn roots(&self) -> Vec<X509> {
+		let h = self.held.lock().unwrap_or_else(|x| x.into_inner());
+		h.roots.iter().filter_map(|r| X509::from_der(r).ok()).collect()
+	}
+
 	pub fn dir(&self) -> &Path {
 		&self.dir
 	}
@@ -490,8 +531,11 @@ impl Tls {
 			}
 			store.set_flags(X509VerifyFlags::PARTIAL_CHAIN).map_err(|x| io(&x))?;
 			b.set_cert_store(store.build());
-			b.set_verify_callback(SslVerifyMode::PEER | SslVerifyMode::FAIL_IF_NO_PEER_CERT, |ok, ctx| {
-				ok && (ctx.error_depth() != 0 || ctx.current_cert().and_then(cert_uuid).is_some())
+			// [gateway] no roots held yet, a root pinned: the far end's chain is checked against the
+			// pin once the handshake is done (`pinned_chain`) - a gateway sends the root with its chain
+			let by_pin = roots.is_empty() && self.pin.is_some();
+			b.set_verify_callback(SslVerifyMode::PEER | SslVerifyMode::FAIL_IF_NO_PEER_CERT, move |ok, ctx| {
+				(ok || by_pin) && (ctx.error_depth() != 0 || ctx.current_cert().and_then(cert_uuid).is_some())
 			});
 			b.set_alpn_protos(b"\x02h2").map_err(|x| io(&x))?;
 			let mut cfg = b.build().configure().map_err(|x| io(&x))?;
@@ -504,7 +548,37 @@ impl Tls {
 		let mut s = SslStream::new(ssl, t).map_err(|x| io(&x))?;
 		let _ = openssl::error::ErrorStack::get();
 		tokio::time::timeout(timeout, Pin::new(&mut s).connect()).await.map_err(|x| io(&x))?.map_err(|x| io(&x))?;
+		if roots.is_empty()
+			&& let Some(pin) = self.pin.as_deref() {
+				let chain: Vec<X509> = s.ssl().peer_cert_chain().map(|c| c.iter().map(|x| x.to_owned()).collect()).unwrap_or_default();
+				pinned_chain(&chain, pin).map_err(|x| io(&x))?;
+			}
 		Ok(s)
+	}
+}
+
+/// [gateway] Whether `chain` - a far end's, its leaf first - holds the root `pin` names (its key's
+/// fingerprint) and its leaf chains to that root and names a uuid: what a node with no roots yet
+/// takes from a far end that sends its root (a gateway)
+pub fn pinned_chain(chain: &[X509], pin: &str) -> Result<(), String> {
+	let leaf = chain.first().ok_or("no certificate from the far end")?;
+	if cert_uuid(leaf).is_none() {
+		return Err("the far end's certificate names no uuid".to_string());
+	}
+	let root = chain.iter().find(|c| cert_fp(c).as_deref() == Some(pin))
+		.ok_or_else(|| format!("the far end sent no root of {pin}"))?;
+	let mut store = X509StoreBuilder::new().map_err(e("store"))?;
+	store.add_cert(root.clone()).map_err(e("store"))?;
+	let store = store.build();
+	let mut untrusted = openssl::stack::Stack::new().map_err(e("chain"))?;
+	for c in chain.iter().skip(1) {
+		untrusted.push(c.clone()).map_err(e("chain"))?;
+	}
+	let mut ctx = openssl::x509::X509StoreContext::new().map_err(e("verify"))?;
+	if ctx.init(&store, leaf, &untrusted, |c| c.verify_cert()).map_err(e("verify"))? {
+		Ok(())
+	} else {
+		Err(format!("the far end's certificate does not chain to {pin}"))
 	}
 }
 
@@ -659,6 +733,40 @@ mod tests {
 		assert!(!n.ready() && matches!(n.news(), Some(Err(x)) if x.contains("upper_root")));
 		let _ = std::fs::remove_dir_all(&d);
 		let _ = std::fs::remove_dir_all(dir("nopin"));
+	}
+
+	/// [dpop] the identity an application's own client presents: refused before the CA is
+	/// countersigned; then the node's key (0600) and its chain - the leaf, the countersigned CA - which
+	/// chains to the pinned root, the key the one the proofs are signed with
+	#[test]
+	fn the_identity_for_the_apps_clients() {
+		let (ukey, upper) = make_ca("aaaaaaaa-aaaa-5aaa-8aaa-aaaaaaaaaaaa").unwrap();
+		let pin = cert_fp(&upper).unwrap();
+		let d = dir("identity");
+		let t = Tls::open(&d, UUID, Some(&pin)).unwrap();
+		assert!(t.export_identity().unwrap_err().contains("not countersigned"));
+		t.take(&LinkGrant { granted: true, ca_signed: countersign(&upper, &ukey, &t.ca),
+			ca_roots: vec![upper.to_der().unwrap()], ..Default::default() });
+		let (k, c) = t.export_identity().unwrap();
+		#[cfg(unix)]
+		{
+			use std::os::unix::fs::PermissionsExt;
+			assert_eq!(std::fs::metadata(&k).unwrap().permissions().mode() & 0o777, 0o600);
+		}
+		let chain = X509::stack_from_pem(&std::fs::read(&c).unwrap()).unwrap();
+		assert_eq!(chain.len(), 2);
+		assert_eq!(cert_uuid(&chain[0]).as_deref(), Some(UUID));
+		let mut with_root = chain.clone();
+		with_root.push(upper.clone());
+		assert!(pinned_chain(&with_root, &pin).is_ok(), "the leaf chains to the pinned root through its CA");
+		let key = PKey::private_key_from_pem(&std::fs::read(&k).unwrap()).unwrap();
+		assert!(chain[0].public_key().unwrap().public_eq(&key));
+		let [_, (_, proof)] = t.dpop_headers("/etcdserverpb.KV/Range", "tok", 1_800_000_000).unwrap();
+		let jwk = crate::dpop::jwk_of(&chain[0].public_key().unwrap()).unwrap();
+		assert_eq!(crate::dpop::check(&proof, "/etcdserverpb.KV/Range", "tok", 1_800_000_000).unwrap().jkt,
+			crate::dpop::thumbprint(&jwk).unwrap(), "the proofs are the exported key's");
+		assert!(pinned_chain(&chain, &pin).unwrap_err().contains("no root"), "without the root sent: not taken");
+		let _ = std::fs::remove_dir_all(&d);
 	}
 
 	#[test]

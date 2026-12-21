@@ -32,6 +32,9 @@ jobs:
       PG: "16"                         # the lite node's PostgreSQL, the extension built for it
       YT_IMAGE: dbinvent/yt:1.21       # the cluster above: yt-lite links to 1.21 and later
       E2E_WORK: ${{ github.workspace }}/e2e-work
+      # [license] the test license (billing D38): an enterprise one of 90 days, the organization's secret;
+      # none (a fork's pull request): the cluster runs limited
+      YT_TEST_LICENSE: ${{ secrets.YT_TEST_LICENSE }}
     defaults:
       run:
         shell: bash

@@ -25,7 +25,10 @@ instrumented yui ([coverage.sh](coverage.sh) yui).
 
 | Lines | Covered | By unit tests | By the web scan | Unit tests |
 |--:|--:|--:|--:|--:|
-| 10,321 | 7.5% | 0.0% | 7.5% | 843 passed, 1 failed |
+| 21,740 | 90.0% | 89.3% | 3.6% | 846 passed |
+
+Measured again by hand on 2026-12-19 13:37 UTC ([scan.sh](scan.sh)): the run's own measurement had no
+unit profile, as one unit test failed, and showed the web scan's lines alone.
 
 ## By suite
 

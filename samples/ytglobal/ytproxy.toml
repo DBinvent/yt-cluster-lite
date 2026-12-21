@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
+# YT global node: the SQL proxy (ytproxy) in front of the tenants' databases, on loopback.
+# Row security by PostgreSQL itself (rls): a person's session enters the tenant's role (SET, the extension's
+# session lock), labac read from each tenant's own database (per_database). A tenant the back office froze
+# (over a limit) has its writes refused. ytproxy reads its secrets from this file only: write the backend's
+# password and the console login's hash into it at start from files only its user may read, keep this file
+# 0600 and its user's, and never put either into a database.
+listen = "127.0.0.1:6432"
+admin_listen = "127.0.0.1:6480"
+nodes = ["127.0.0.1:5432"]
+local = "127.0.0.1:5432"
+
+# a database administrator's login of a console: entered as its database's owner role, never a role of the
+# whole instance (owner_logins below); its secret is `ytproxy --hash <password>`'s output
+[[users]]
+name = "<console login>"
+secret = '<ytproxy --hash output>'
+
+# the proxy's own login on the node (pg_hba.conf: loopback, scram)
+[[backend]]
+user = "ytproxy"
+password = "<from its password file>"
+
+[security]
+mode = "rls"
+# a host name the URL parser takes (an empty one is refused); host= then names the socket
+db_url = "postgresql://postgres@localhost/postgres?host=/var/run/postgresql"
+per_database = true
+rls_login = "ytproxy"
+owner_logins = ["<console login>"]
+
+[local_check]
+conninfo = "host=/var/run/postgresql user=postgres dbname=postgres"
+
+[tenant]
+frozen = true

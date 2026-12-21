@@ -1864,7 +1864,7 @@ dependencies = [
 
 [[package]]
 name = "yt-core"
-version = "1.21.13"
+version = "1.21.15"
 dependencies = [
  "base64 0.23.1",
  "hyper-util",
@@ -1879,11 +1879,12 @@ dependencies = [
  "tower",
  "yaml-rust2",
  "yt-core-proto",
+ "zeroize",
 ]
 
 [[package]]
 name = "yt-core-proto"
-version = "1.21.13"
+version = "1.21.15"
 dependencies = [
  "diff_doc",
  "prost",
@@ -1897,7 +1898,7 @@ dependencies = [
 
 [[package]]
 name = "yt-sqlite"
-version = "1.21.14"
+version = "1.21.15"
 dependencies = [
  "openssl",
  "rusqlite",
@@ -1909,6 +1910,12 @@ dependencies = [
  "yt-core",
  "yt-core-proto",
 ]
+
+[[package]]
+name = "zeroize"
+version = "1.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
 
 [[package]]
 name = "zlib-rs"

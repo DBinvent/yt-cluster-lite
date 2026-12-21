@@ -4,6 +4,7 @@ set -uo pipefail
 
 MIG_HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TESTS_ROOT="$(cd "$MIG_HERE/.." && pwd)"
+. "$TESTS_ROOT/license.sh" # [license] the test license
 # Settings: yt-cluster-lite/tests/.env (not committed, see env.example); the environment wins.
 if [ -f "$TESTS_ROOT/.env" ]; then
 	_mig_keep="$(export -p)"; set -a; . "$TESTS_ROOT/.env"; set +a; eval "$_mig_keep"; unset _mig_keep

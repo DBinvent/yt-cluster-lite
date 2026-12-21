@@ -39,10 +39,18 @@ pub struct LinkSignIn {
     pub ca_roots_hash: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "18")]
     pub ca_proof: ::prost::alloc::vec::Vec<u8>,
+    /// \[cell-join\] YT global 2.11: a cell's join credential - its user's token from the identity
+    /// provider (an app's sign-in): with it the cluster puts the join on its database's gated
+    /// queue, approved by a script; empty, the join waits for its owner as before
+    #[prost(string, tag = "19")]
+    pub token: ::prost::alloc::string::String,
+    /// \[cell-join\] the database the cell names - its tenant's, as the token's organization owns it
+    #[prost(string, tag = "20")]
+    pub db: ::prost::alloc::string::String,
 }
 /// The answer to a sign-in
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LinkGrant {
     /// signed in: the operator approved this CA
     #[prost(bool, tag = "5")]
@@ -72,6 +80,26 @@ pub struct LinkGrant {
     /// set it
     #[prost(string, tag = "12")]
     pub az: ::prost::alloc::string::String,
+    /// \[ukey\] to a cell bound to a database's user (its approval's scope): that user's session
+    /// keys, one per version, each derived from the user's master on the cluster - never the
+    /// master. Over the sign-in's mutual TLS; the cell keeps them in memory only
+    #[prost(message, repeated, tag = "17")]
+    pub user_keys: ::prost::alloc::vec::Vec<UserKey>,
+}
+/// \[ukey\] A user's session key of one version (yt-cluster secrets.md, user and tenant keys): what
+/// seals the user's columns and secrets as `u/<user>/<version>`
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UserKey {
+    #[prost(uint32, tag = "1")]
+    pub version: u32,
+    #[prost(bytes = "vec", tag = "2")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
+    /// the user and the database it is the key of
+    #[prost(string, tag = "3")]
+    pub user: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub db: ::prost::alloc::string::String,
 }
 /// A position in the SOURCE cluster's history: everything up to and including
 /// this subterm of this term has been examined, whether it crossed or not.
@@ -137,6 +165,16 @@ pub struct RelayBatch {
     /// node a lite node delivers to - what a caller itself sends here is not read
     #[prost(string, tag = "6")]
     pub lite: ::prost::alloc::string::String,
+    /// \[reseed\] YT global 2.13: the caller's cursor is before the history the source holds (or it
+    /// had none): `items` are the tables' whole content - every row of each table that comes down,
+    /// as inserts - and the receiver empties its copies of those tables first; `upto` is where the
+    /// history goes on from
+    #[prost(bool, tag = "7")]
+    pub reseed: bool,
+    /// \[reseed\] the tables `items` hold whole, as `<schema>.<table>` of the cell's database - each
+    /// named, with rows or none: the receiver empties its copies of these only
+    #[prost(string, repeated, tag = "8")]
+    pub seeded: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Where the receiver - for a hub, the slowest member it heard from - now is.
 #[derive(serde::Serialize, serde::Deserialize)]
