@@ -244,9 +244,11 @@ rh "docker exec -d $NAME bash -c 'cd /var/lib/postgresql && set -a && . $MT/bo.e
 bo_up() { rh "docker exec $NAME curl -fsS --max-time 5 http://127.0.0.1:8100/health"; }
 if wait_for 60 bo_up && [ "$(q bo "select to_regclass('public.ytg_tenant') is not null")" = t ]; then
 	CLUSTER="$(q postgres "select value from public.yt_config where module = 'C' and name = 'cluster'" 2>/dev/null || true)"
+	# its disk's size: an instance without one takes no database (YG-E024)
+	DISK="$(rh "docker exec $NAME df -B1 --output=size /var/lib/postgresql" | tail -1 | tr -dc 0-9 || true)"
 	q bo "insert into ytg_host (name) values ('docker-host') on conflict do nothing;
-		insert into ytg_instance (host_id, name, tier, door, root, cluster, pg_url)
-		select id, 'm1', 'free', '$DOOR_HOST:$PORT', '$ROOT', '$CLUSTER', 'postgres://yt_bo@127.0.0.1:5432/postgres' from ytg_host where name = 'docker-host'
+		insert into ytg_instance (host_id, name, tier, door, root, cluster, pg_url, disk_bytes)
+		select id, 'm1', 'free', '$DOOR_HOST:$PORT', '$ROOT', '$CLUSTER', 'postgres://yt_bo@127.0.0.1:5432/postgres', ${DISK:-0} from ytg_host where name = 'docker-host'
 		on conflict (name) do nothing" >/dev/null
 	ok "E2 the back office up beside the yt-mt, its records made, the yt-mt its instance m1"
 else bad "E2 the back office did not start: $(rh "docker exec $NAME tail -5 $MT/bo.log")"; summary; fi

@@ -1,0 +1,84 @@
+name: ytglobal
+
+# [ytglobal] YT global's free tier end to end (tests/ytglobal/50_e2e.sh): a developer registers and gets its
+# database, a user registers at the developer's own sign-in and its cell joins, sge on both sides, rows both
+# ways, a cell's ban and a developer's with their lifts and notices, env keys and functions in the sandbox, the
+# account wiped. Everything outward - the sign-ins, Cloudflare's API, Telegram - is the run's own stand-in.
+#
+# The cells run this repository's yt-sqlite, built here. The node, the back office and the sign-in service are
+# DBinvent's and not published: they come in one private image, pulled with the secrets DOCKERHUB_USER and
+# DOCKERHUB_TOKEN (read only). Without them - a fork, or before they are set - the job is skipped and says so.
+# Never on a push or a pull request: nobody else's code runs beside those secrets. No release waits for it.
+on:
+  schedule:
+    - cron: "20 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ytglobal
+  cancel-in-progress: false
+
+jobs:
+  ready:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.s.outputs.go }}
+    steps:
+      - id: s
+        env:
+          U: ${{ secrets.DOCKERHUB_USER }}
+          T: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$U" ] && [ -n "$T" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"
+          else echo "::warning::the free tier's e2e did not run: DOCKERHUB_USER and DOCKERHUB_TOKEN are not set"; fi
+
+  free-tier:
+    needs: ready
+    if: needs.ready.outputs.go == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      IMAGE: dbinvent/yt-global-e2e:latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: yt-cluster-lite
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: yt-cluster-lite
+          persist-credentials: false
+      # the image first: a token that does not work is known in seconds. Logged out again before anything
+      # else runs, the token in this step's environment alone
+      - name: the node, the back office and the sign-in service
+        env:
+          U: ${{ secrets.DOCKERHUB_USER }}
+          T: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          printf '%s' "$T" | docker login -u "$U" --password-stdin
+          docker pull -q "$IMAGE" || { docker logout; exit 1; }
+          docker logout
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      # protoc for yt-core-proto's build.rs, the OpenSSL headers, as sqlite.yml; cryptography for the cells
+      - run: sudo apt-get update -q && sudo apt-get install -y -q protobuf-compiler libssl-dev python3-cryptography
+      - name: yt-sqlite, the cells' extension
+        run: cargo build --release --manifest-path yt-sqlite/Cargo.toml
+      # the runner's own python3: its sqlite3 loads extensions
+      - name: the free tier, sign-up to wipe
+        env:
+          YTG_LOGS: ${{ runner.temp }}/logs
+        run: PATH="/usr/bin:$PATH" tests/ytglobal/e2e_image.sh "$IMAGE"
+      - name: the logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ytglobal-logs
+          path: ${{ runner.temp }}/logs
+          if-no-files-found: ignore

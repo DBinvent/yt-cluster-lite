@@ -14,6 +14,11 @@ try to break it. How it is put together, its configuration samples and its terms
 
 Each suite's header lists every line it asserts, with its settings.
 
+`50_e2e.sh` also runs on GitHub, daily and by hand: the workflow
+[ytglobal](../../.github/workflows/ytglobal.yml), through `e2e_image.sh`. The node, the back office and the
+sign-in service come out of one private image of DBinvent's there; in a fork, which has no login for it, the job
+is skipped.
+
 ## What they need
 
 - **A docker host** (`YX_HOST` in `tests/.env`: `local` or `user@host` reached by ssh) holding the node's image,
@@ -53,5 +58,8 @@ YT_BO=<checkout> YT_BO_BIN=<binary> YTG_E2E_ADDR=<this host's address> timeout 3
 ```
 
 Each line prints `OK` or `FAIL` with what it saw; the run ends with the counts and exits non-zero on a failure.
+With an image that holds the closed parts, `50_e2e.sh` needs no settings: `ytglobal/e2e_image.sh <image>` takes them
+out of it and runs the suite on this machine's own docker (`YTG_LOGS=<directory>` for a failed run's logs).
+
 A failed run keeps its container: `docker logs <name>` holds the node's log and its services' (ytserv, the SQL
 proxy, the gateway).
