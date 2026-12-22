@@ -27,9 +27,6 @@ instrumented yui ([coverage.sh](coverage.sh) yui).
 |--:|--:|--:|--:|--:|
 | 21,740 | 90.0% | 89.3% | 3.6% | 846 passed |
 
-Measured again by hand on 2026-12-19 13:37 UTC ([scan.sh](scan.sh)): the run's own measurement had no
-unit profile, as one unit test failed, and showed the web scan's lines alone.
-
 ## By suite
 
 The share of all those lines each one ran alone. They overlap, so they do not add up.

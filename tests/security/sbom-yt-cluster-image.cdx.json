@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:a38261d1-ef02-4bc6-aa8f-2e99899c4b1e",
+  "serialNumber": "urn:uuid:ee8bce16-6ab7-4a1c-920d-a84a6af0a8fe",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-19T04:55:47+00:00",
+    "timestamp": "2026-12-22T04:48:47+00:00",
     "tools": {
       "components": [
         {
@@ -20,94 +20,18 @@
       ]
     },
     "component": {
-      "bom-ref": "pkg:oci/yt@sha256%3Aa710896d2ff44b765158af9ec1183974662f93b7cdebf536a605043c6f240f13?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
+      "bom-ref": "pkg:oci/yt@sha256%3A655478a5f7e1f39206f849cf86d15c192ba31e3fbbe7e7cefd9d6535e7843c2a?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
       "type": "container",
       "name": "dbinvent/yt:latest",
-      "purl": "pkg:oci/yt@sha256%3Aa710896d2ff44b765158af9ec1183974662f93b7cdebf536a605043c6f240f13?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
+      "purl": "pkg:oci/yt@sha256%3A655478a5f7e1f39206f849cf86d15c192ba31e3fbbe7e7cefd9d6535e7843c2a?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
       "properties": [
         {
           "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:124ea2c068e687df12dad4e7fa5e47b9f87623207542322e3ccc825966aae2ed"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:1cea4bed840891a3ffb2fd364a470901101a596ff9f7495c3beb86e1e18851db"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:1d118cc5b7c8d38f93a6debfbcebe0389128bbcbd6292a9d45ddd21f62b02aef"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:4dc2e8dc0b130e97962e44412f8c7d49cc7eee2103a3d909d521712fa1bde410"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:577e5f98317246131a7bdf43bee551462cc529932a3ab82cf369e93098e6fd09"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:7d1e1a4e2fd36f2c73e862d33cc2615fbb7eaa6116e5e6320ed54366cde2cb48"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:848db6fa6f80e0f88fa686e96ca710afae76cd8aa820b2179c34eef99fe3f577"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:acd176e29b50549237d4e99e774ca7f1b92a357a9f8963d9e05e6f80dfafc401"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:b146d9a3689df3dc507a73d91f355072db807ca82c88ba011436e501780757ff"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:b14e92aa2b268feca6ea75e1dae90500750881bb1b8ec9924fd6c56340713c85"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:b985d562523f74d87a20b932b495484b61a1971afc799572553801b44a0222e4"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:beb69c3dc9fd44e6f83d6a0e0a31cbd24e05959fc3ced47d2f0b8bbf155947db"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:bfbd0c279de5fe2b1dd539714eaf7558b06a1f4814f4d86d5c7d522d6d3d22bb"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:c97f3715dbccbd184bb8b3e3e93fc8598d67025305fc65f895a67b3ce6645638"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:e18059c15caa9cc5c2d95c6aff3f2272f197f8964b0819ed1081b0357350b11d"
-        },
-        {
-          "name": "aquasecurity:trivy:DiffID",
-          "value": "sha256:fb3c48a9118f5f068337f841b1b47c190cdb61ba3dd6dbd2743d48927c4ee795"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:ImageID",
-          "value": "sha256:ae1169f095ac77b1235a684bda110324d7331a3c7320d97b5c0a6c21a61b8dc8"
+          "value": "sha256:4d11d07dda590238ea62476bbdb3f782a74864af9de016634651cbfbe3a993fa"
         },
         {
           "name": "aquasecurity:trivy:Labels:org.opencontainers.image.description",
@@ -135,7 +59,7 @@
         },
         {
           "name": "aquasecurity:trivy:Labels:org.opencontainers.image.version",
-          "value": "1.21.21"
+          "value": "1.21.22"
         },
         {
           "name": "aquasecurity:trivy:Reference",
@@ -143,7 +67,7 @@
         },
         {
           "name": "aquasecurity:trivy:RepoDigest",
-          "value": "dbinvent/yt@sha256:a710896d2ff44b765158af9ec1183974662f93b7cdebf536a605043c6f240f13"
+          "value": "dbinvent/yt@sha256:655478a5f7e1f39206f849cf86d15c192ba31e3fbbe7e7cefd9d6535e7843c2a"
         },
         {
           "name": "aquasecurity:trivy:RepoTag",
@@ -155,14 +79,14 @@
         },
         {
           "name": "aquasecurity:trivy:Size",
-          "value": "926170112"
+          "value": "518356480"
         }
       ]
     }
   },
   "components": [
     {
-      "bom-ref": "4f668fba-69c2-487a-937e-c6e15190795a",
+      "bom-ref": "a6ae0e15-22f7-41a5-9109-49adb218304f",
       "type": "operating-system",
       "name": "debian",
       "version": "13.8",
@@ -201,11 +125,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -233,6 +157,12 @@
       },
       "name": "apt",
       "version": "3.0.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "15c2030e0fb46580af4f1b4cc303f4bd26da781b004e99763bc9eff7cf8e19b8"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -264,11 +194,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -296,6 +226,12 @@
       },
       "name": "base-files",
       "version": "13.8+deb13u8",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f5a0546098f38bad5843380521781fe7214e5a283d3bed63f79c505545f262af"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -317,11 +253,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -349,6 +285,12 @@
       },
       "name": "base-passwd",
       "version": "3.6.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cf31c6956ab5f65815d9d9ea1615c4f78ecd2893c31119658248a4756cee83e7"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -365,11 +307,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -397,6 +339,12 @@
       },
       "name": "bash",
       "version": "5.2.37-2+b10",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2fd7b04f1b7caa29c4e683f5216e6af354a41e3cdcf6e75394d7cda680f9ab82"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -458,11 +406,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -515,11 +463,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -555,11 +503,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -612,11 +560,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -648,6 +596,12 @@
       },
       "name": "bsdutils",
       "version": "1:2.41.5-0+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d935a5102752a1108bdf1e815c89a84ac88d1949bf049a784178f946a09b14da"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -739,11 +693,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -796,11 +750,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -828,6 +782,12 @@
       },
       "name": "coreutils",
       "version": "9.7-3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1299ab6f9389a288eb2f5f3dd222c26cc777b9a2d5ecb6ee4cbd340cebcdada2"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -869,11 +829,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -905,6 +865,12 @@
       },
       "name": "dash",
       "version": "0.5.12-12",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a8902cb6d8650134764a25fb80aec8589d858ef71ece1680a62e84816c37bb04"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -931,11 +897,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -967,6 +933,12 @@
       },
       "name": "debconf",
       "version": "1.5.91",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1ddc7e6c5925f748eefb7ca811d98e049f18c158bb21fbc7e122262ce6011e49"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -978,11 +950,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1010,6 +982,12 @@
       },
       "name": "debian-archive-keyring",
       "version": "2025.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9ea7778e443144ca490668737a8ab22dd3e748bb99e805e22ec055abeb3c7fac"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1021,11 +999,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1053,6 +1031,12 @@
       },
       "name": "debianutils",
       "version": "5.23.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "720e43fda316676076498b4224ad3318049deafe60cc7c601011048de03ee97d"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1079,11 +1063,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1111,6 +1095,12 @@
       },
       "name": "diffutils",
       "version": "1:3.10-4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d3412669f7ae53ba895c3a509620ea7494ec1a36faa204c5215442ced381a479"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1207,11 +1197,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1247,6 +1237,12 @@
       },
       "name": "dpkg",
       "version": "1.22.22",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3e800c6d75e8e709007ed1c356e5fa8509a75c1694fb0a1183709abc9cfdc1f3"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1268,11 +1264,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1300,6 +1296,12 @@
       },
       "name": "findutils",
       "version": "4.10.0-3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3edf02b016456b6a98cefdbab99c5ce6f829b786f63affe970badea221aecfc7"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1416,11 +1418,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1452,6 +1454,12 @@
       },
       "name": "gcc-14-base",
       "version": "14.2.0-19",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1483,11 +1491,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1519,6 +1527,12 @@
       },
       "name": "grep",
       "version": "3.11-4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2d78ed07d86a530ebf538f05cb2415f37c8daf908596bc32fc2563cc7e88c55a"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1535,11 +1549,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1571,6 +1585,12 @@
       },
       "name": "gzip",
       "version": "1.13-1+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "74cf12212beee4ab8d473bdc0107abf9e8cef737492198e2f4944a19f142b0ac"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1602,11 +1622,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1638,6 +1658,12 @@
       },
       "name": "hostname",
       "version": "3.25",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9c2a27e5d4d87137211fe46631b05b2ee8892ec76aae926304e4485ba02e1015"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1649,11 +1675,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1681,6 +1707,12 @@
       },
       "name": "init-system-helpers",
       "version": "1.69~deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "addf78073e1cbc5a5508937e11d2571055e29835e00ee8fab52a66775649378f"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1702,11 +1734,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1770,11 +1802,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1806,6 +1838,12 @@
       },
       "name": "libacl1",
       "version": "2.3.2-2+b1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "08074f01e384bc07c0c2d79a58cf4a6523f71cf75d1808101c79617656c9a39d"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1832,11 +1870,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1899,11 +1937,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1935,6 +1973,12 @@
       },
       "name": "libapt-pkg7.0",
       "version": "3.0.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "577eb8f489de419290102364892dbd13ca256297b61f96d61b114fd4ac18be41"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -1966,11 +2010,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -1998,6 +2042,12 @@
       },
       "name": "libattr1",
       "version": "1:2.5.2-3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "606b5ee12ea2786be607a17f40c1fb5e65c76ceaff66665bdf8f8c6c1b71d1fb"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -2024,11 +2074,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2064,6 +2114,12 @@
       },
       "name": "libaudit-common",
       "version": "1:4.0.2-2+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b9d32e5ff04fd747aacb7d6b3ebbbbf734ddefb2f1695f0b1b2a4b5e51b1052e"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -2085,11 +2141,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2125,6 +2181,12 @@
       },
       "name": "libaudit1",
       "version": "1:4.0.2-2+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3d1dd3f031a56f01b747e2acc0e14575212580e6fa63d800c44cb0a31f1edfd7"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -2146,11 +2208,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2190,11 +2252,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2226,6 +2288,12 @@
       },
       "name": "libblkid1",
       "version": "2.41.5-0+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -2317,11 +2385,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2364,11 +2432,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2400,6 +2468,12 @@
       },
       "name": "libbsd0",
       "version": "0.12.2-2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e5a85986fa6bec3307ab1bc860736b478b331882bc45e17675a7bdf88eecb43a"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -2476,11 +2550,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2512,6 +2586,12 @@
       },
       "name": "libbz2-1.0",
       "version": "1.0.8-6",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cba4cda04244b5e481bb15524bc3c983a7d1b6f330013b9b381706a2fcb65310"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -2528,11 +2608,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2730,11 +2810,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:fb3c48a9118f5f068337f841b1b47c190cdb61ba3dd6dbd2743d48927c4ee795"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1a564f044627c2d3614f21c523d7251003ef3512ed6dd3a2a478d9cf9e8e2712"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -2932,11 +3012,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:fb3c48a9118f5f068337f841b1b47c190cdb61ba3dd6dbd2743d48927c4ee795"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1a564f044627c2d3614f21c523d7251003ef3512ed6dd3a2a478d9cf9e8e2712"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3134,11 +3214,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:fb3c48a9118f5f068337f841b1b47c190cdb61ba3dd6dbd2743d48927c4ee795"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1a564f044627c2d3614f21c523d7251003ef3512ed6dd3a2a478d9cf9e8e2712"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3170,6 +3250,12 @@
       },
       "name": "libcap-ng0",
       "version": "0.8.5-4+b1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "20a9e4b0619a3eb2566338223bed135dde5a601eaa2f8fdd5f20b94506addcac"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -3201,11 +3287,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3237,6 +3323,12 @@
       },
       "name": "libcap2",
       "version": "1:2.75-10+deb13u1+b3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "89fc4d34fc7a28ad6f0fcd0c561ab253b9dedf6f77f5a000b47c276c8295bf67"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -3258,11 +3350,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3374,11 +3466,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3410,15 +3502,21 @@
       },
       "name": "libcrypt1",
       "version": "1:4.4.38-1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0ebc144d662e3197982d1bf3a7b8b35ca845e54c68811de0328b1f0d7c67585c"
+        }
+      ],
       "purl": "pkg:deb/debian/libcrypt1@4.4.38-1?arch=amd64&distro=debian-13.8&epoch=1",
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3475,11 +3573,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3515,11 +3613,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3612,11 +3710,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3648,6 +3746,12 @@
       },
       "name": "libdb5.3t64",
       "version": "5.3.28+dfsg2-9",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "18d02510ee78b67e4504ba050176797a200ff24214a7cd318082ab60ad7bf3fc"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -3709,11 +3813,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3745,6 +3849,12 @@
       },
       "name": "libdebconfclient0",
       "version": "0.280",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "25acadc8b394bc86d05df16e70975e523f8f839a7d8d6d5e22c1cafdcef741aa"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -3766,11 +3876,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3787,53 +3897,6 @@
         {
           "name": "aquasecurity:trivy:SrcVersion",
           "value": "0.280"
-        }
-      ]
-    },
-    {
-      "bom-ref": "pkg:deb/debian/libedit2@3.1-20250104-1?arch=amd64&distro=debian-13.8",
-      "type": "library",
-      "supplier": {
-        "name": "LLVM Packaging Team <pkg-llvm-team@lists.alioth.debian.org>"
-      },
-      "name": "libedit2",
-      "version": "3.1-20250104-1",
-      "licenses": [
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        }
-      ],
-      "purl": "pkg:deb/debian/libedit2@3.1-20250104-1?arch=amd64&distro=debian-13.8",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
-        },
-        {
-          "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "libedit2@3.1-20250104-1"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "debian"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcName",
-          "value": "libedit"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcRelease",
-          "value": "1"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcVersion",
-          "value": "3.1-20250104"
         }
       ]
     },
@@ -3886,11 +3949,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3922,15 +3985,21 @@
       },
       "name": "libgcc-s1",
       "version": "14.2.0-19",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150"
+        }
+      ],
       "purl": "pkg:deb/debian/libgcc-s1@14.2.0-19?arch=amd64&distro=debian-13.8",
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -3978,11 +4047,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4045,11 +4114,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4112,11 +4181,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4148,6 +4217,12 @@
       },
       "name": "libgmp10",
       "version": "2:6.3.0+dfsg-3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d0d0265eb01770f17afd0f7c8c0622f80479dcfbbe13653a0debeec61464e622"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -4189,11 +4264,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4305,11 +4380,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4377,11 +4452,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4417,11 +4492,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4464,11 +4539,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4500,6 +4575,12 @@
       },
       "name": "libhogweed6t64",
       "version": "3.10.1-1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b059ed155115ac09da295322de48ee1ed58ef5fa45edcc9e12ff0e94636ef25f"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -4551,11 +4632,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4603,11 +4684,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4685,11 +4766,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4732,11 +4813,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4789,11 +4870,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4836,11 +4917,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4898,11 +4979,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4945,11 +5026,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -4992,11 +5073,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -5028,6 +5109,12 @@
       },
       "name": "liblastlog2-2",
       "version": "2.41.5-0+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "abb76aecbf51479e6e193873dfddaa1b88667dc0b1db82a11286a67550ba1557"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -5119,11 +5206,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -5281,11 +5368,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -5310,82 +5397,6 @@
       ]
     },
     {
-      "bom-ref": "pkg:deb/debian/libllvm19@19.1.7-3%2Bb1?arch=amd64&distro=debian-13.8&epoch=1",
-      "type": "library",
-      "supplier": {
-        "name": "LLVM Packaging Team <pkg-llvm-team@lists.alioth.debian.org>"
-      },
-      "name": "libllvm19",
-      "version": "1:19.1.7-3+b1",
-      "licenses": [
-        {
-          "license": {
-            "name": "APACHE-2-LLVM-EXCEPTIONS"
-          }
-        },
-        {
-          "license": {
-            "id": "Apache-2.0"
-          }
-        },
-        {
-          "license": {
-            "id": "MIT"
-          }
-        },
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        },
-        {
-          "license": {
-            "name": "solar-public-domain"
-          }
-        },
-        {
-          "license": {
-            "id": "Python-2.0"
-          }
-        }
-      ],
-      "purl": "pkg:deb/debian/libllvm19@19.1.7-3%2Bb1?arch=amd64&distro=debian-13.8&epoch=1",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
-        },
-        {
-          "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "libllvm19@1:19.1.7-3+b1"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "debian"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcEpoch",
-          "value": "1"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcName",
-          "value": "llvm-toolchain-19"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcRelease",
-          "value": "3"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcVersion",
-          "value": "19.1.7"
-        }
-      ]
-    },
-    {
       "bom-ref": "pkg:deb/debian/liblz4-1@1.10.0-4?arch=amd64&distro=debian-13.8",
       "type": "library",
       "supplier": {
@@ -5393,6 +5404,12 @@
       },
       "name": "liblz4-1",
       "version": "1.10.0-4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c31ec4c7c82755a38b2f3fe066fc0c5518cc91a601a268fbcd19bdacb1f22e1e"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -5414,11 +5431,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -5450,6 +5467,12 @@
       },
       "name": "liblzma5",
       "version": "5.8.1-1+deb13u2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -5526,11 +5549,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -5562,6 +5585,12 @@
       },
       "name": "libmd0",
       "version": "1.1.0-2+b1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7244ec3839b61fac0c1884fe08aaa040f26e8f1f35f1f5d3482eacefd30d1b44"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -5613,11 +5642,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -5649,6 +5678,12 @@
       },
       "name": "libmount1",
       "version": "2.41.5-0+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6d00f45f2e80e078e906e3eedecd3ba6913e39fef49bff361ee583f17f00ec05"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -5740,11 +5775,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -5780,11 +5815,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -5816,6 +5851,12 @@
       },
       "name": "libnettle8t64",
       "version": "3.10.1-1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1b03d4a9cd9c8143ba50fe6396f36937e901a317d492d179f4596862c1731cfe"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -5867,11 +5908,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -5934,11 +5975,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6026,11 +6067,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6073,11 +6114,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:1cea4bed840891a3ffb2fd364a470901101a596ff9f7495c3beb86e1e18851db"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:8cdb35e48808b5c9d82bc28df275d1bbc3bef41092f66aae7cae150c53137b2b"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6125,11 +6166,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6227,11 +6268,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6263,6 +6304,12 @@
       },
       "name": "libpam-modules-bin",
       "version": "1.7.0-5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cc72066d008444317738e8e931d6131b301466b4e2dd5ef5baa75fb1a45d61a7"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -6324,11 +6371,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6360,6 +6407,12 @@
       },
       "name": "libpam-modules",
       "version": "1.7.0-5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9679ade117f8775ac0471f48a92652ab8e8dcda4e2ff06de75158cded9cfd83c"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -6421,11 +6474,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6457,6 +6510,12 @@
       },
       "name": "libpam-runtime",
       "version": "1.7.0-5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b02792c9ed6174db695a653b95ef3629fdac3a73ba1eff1754ab161b5711bfbf"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -6518,11 +6577,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6554,6 +6613,12 @@
       },
       "name": "libpam0g",
       "version": "1.7.0-5",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4f5bde27d8df2de6ea8990319b42d9974f56a3ba9907ce7296fd0f8964fc9fb1"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -6615,11 +6680,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6651,6 +6716,12 @@
       },
       "name": "libpcre2-8-0",
       "version": "10.46-1~deb13u3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e226f661d918f04daf38cdbc4806b7ed7d6ef95c7eb0ade692fc350e31970040"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -6682,11 +6753,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6839,11 +6910,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -6951,11 +7022,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7063,11 +7134,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7135,11 +7206,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7196,11 +7267,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7253,11 +7324,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7330,11 +7401,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7382,11 +7453,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7509,11 +7580,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7636,11 +7707,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7672,6 +7743,12 @@
       },
       "name": "libseccomp2",
       "version": "2.6.0-2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "89d5138e05fb6a86b9afd8b54dc0fb4b14f4c27c05e6c5f767c2132bdf808531"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -7683,11 +7760,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7719,6 +7796,12 @@
       },
       "name": "libselinux1",
       "version": "3.8.1-1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "68bb8d32bd8d6d7d2f5952a169db03d1484b46ae1e52abccdec42a19dccea5d5"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -7735,11 +7818,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7771,6 +7854,12 @@
       },
       "name": "libsemanage-common",
       "version": "3.8.1-1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "65375d886749c236bd1da4d9990b7c2469d2fe66019a28e5614f6814376d3dcb"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -7792,11 +7881,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7828,6 +7917,12 @@
       },
       "name": "libsemanage2",
       "version": "3.8.1-1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f97da7505d17ad3bdd8fc56302256df7e158e5e0d8b02cb766654199cbc406a9"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -7849,11 +7944,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7885,6 +7980,12 @@
       },
       "name": "libsepol2",
       "version": "3.8.1-1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3595d2d3a6d24695e7953f4f00cdfe6974c9242d9a8dfee8998e77fbf7b2ba09"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -7916,11 +8017,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -7973,11 +8074,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8009,6 +8110,12 @@
       },
       "name": "libsmartcols1",
       "version": "2.41.5-0+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d96bac9c8805685f2734885098a214b82950da6ebb182c27a6b7a124a0323392"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -8100,11 +8207,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8136,6 +8243,12 @@
       },
       "name": "libsqlite3-0",
       "version": "3.46.1-7+deb13u2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0a459adaffd901109f7811ab65f58e7a957b4907d05539cf3d1184efdcde0468"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -8157,11 +8270,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8209,11 +8322,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8271,11 +8384,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8333,11 +8446,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:c97f3715dbccbd184bb8b3e3e93fc8598d67025305fc65f895a67b3ce6645638"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1c50fdadfc41c6a90439376ba9cfd896256923fcb96ce80558a43d9f3dbefe4a"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8369,15 +8482,21 @@
       },
       "name": "libstdc++6",
       "version": "14.2.0-19",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ab1fa05837aa7a92aae748fd07a18a35f7d18bb4a71c4724fe2bbf0e32089de0"
+        }
+      ],
       "purl": "pkg:deb/debian/libstdc%2B%2B6@14.2.0-19?arch=amd64&distro=debian-13.8",
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8455,11 +8574,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8491,6 +8610,12 @@
       },
       "name": "libsystemd0",
       "version": "257.13-1~deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ab0d4127b5e46e6f8c015a1db15a62ba9ae274cdefa150083adf90ada0600ea1"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -8537,11 +8662,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8599,11 +8724,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8651,11 +8776,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8708,11 +8833,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8744,6 +8869,12 @@
       },
       "name": "libtinfo6",
       "version": "6.5+20250216-2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8b9f6a7983e9418564e48a627518de4c03917b56efe68d7f3e93bd8fffa1cc10"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -8765,11 +8896,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8801,6 +8932,12 @@
       },
       "name": "libudev1",
       "version": "257.13-1~deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5d41c284f5a93b05bc7d648b61a02dd2bb9ff05b2261ad1a8b7d96044a0cfa88"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -8847,11 +8984,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -8989,11 +9126,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9056,11 +9193,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9092,6 +9229,12 @@
       },
       "name": "libuuid1",
       "version": "2.41.5-0+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -9183,11 +9326,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9235,11 +9378,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9275,11 +9418,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9311,6 +9454,12 @@
       },
       "name": "libxxhash0",
       "version": "0.8.3-2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "81da7064d56fc044f5db4bb3c1e80ff50a4986dcbbf80d958eeca565b44c157f"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -9332,11 +9481,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9357,63 +9506,6 @@
         {
           "name": "aquasecurity:trivy:SrcVersion",
           "value": "0.8.3"
-        }
-      ]
-    },
-    {
-      "bom-ref": "pkg:deb/debian/libz3-4@4.13.3-1?arch=amd64&distro=debian-13.8",
-      "type": "library",
-      "supplier": {
-        "name": "LLVM Packaging Team <pkg-llvm-team@lists.alioth.debian.org>"
-      },
-      "name": "libz3-4",
-      "version": "4.13.3-1",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        },
-        {
-          "license": {
-            "id": "GPL-2.0-or-later"
-          }
-        },
-        {
-          "license": {
-            "id": "GPL-2.0-only"
-          }
-        }
-      ],
-      "purl": "pkg:deb/debian/libz3-4@4.13.3-1?arch=amd64&distro=debian-13.8",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
-        },
-        {
-          "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "libz3-4@4.13.3-1"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "debian"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcName",
-          "value": "z3"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcRelease",
-          "value": "1"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcVersion",
-          "value": "4.13.3"
         }
       ]
     },
@@ -9451,11 +9543,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:1cea4bed840891a3ffb2fd364a470901101a596ff9f7495c3beb86e1e18851db"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:8cdb35e48808b5c9d82bc28df275d1bbc3bef41092f66aae7cae150c53137b2b"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9653,11 +9745,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:fb3c48a9118f5f068337f841b1b47c190cdb61ba3dd6dbd2743d48927c4ee795"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1a564f044627c2d3614f21c523d7251003ef3512ed6dd3a2a478d9cf9e8e2712"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9715,11 +9807,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9755,6 +9847,12 @@
       },
       "name": "login",
       "version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8fc5869532a73d577c4abb5ed917e048bbd72148702ea1dcadd3817064f3e887"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -9846,11 +9944,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9882,6 +9980,12 @@
       },
       "name": "mawk",
       "version": "1.3.4.20250131-1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ade14470c4dff8921bca6ca8b1ea20eadc0f2178b48caff3c74534b17a633292"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -9903,11 +10007,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -9939,6 +10043,12 @@
       },
       "name": "mount",
       "version": "2.41.5-0+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "eb70a615114ac40123768beb20e302554d5cb7edb33290be7e418ebe1075c878"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -10030,11 +10140,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10066,6 +10176,12 @@
       },
       "name": "ncurses-base",
       "version": "6.5+20250216-2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "190e775260a38973c415a36ae99f33ad1b37ea6ca99929d7c5d53843fc23e914"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -10087,11 +10203,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10123,6 +10239,12 @@
       },
       "name": "ncurses-bin",
       "version": "6.5+20250216-2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "40a525f4761e9ed4b8adcd1783cb9a6467ff8008215ae99b3597825bdefc61e4"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -10144,11 +10266,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10191,11 +10313,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10249,11 +10371,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:c97f3715dbccbd184bb8b3e3e93fc8598d67025305fc65f895a67b3ce6645638"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:1c50fdadfc41c6a90439376ba9cfd896256923fcb96ce80558a43d9f3dbefe4a"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10311,11 +10433,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10373,11 +10495,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10413,6 +10535,12 @@
       },
       "name": "perl-base",
       "version": "5.40.1-6+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b795464137a0f4d443fc9284f4b93e883fb83883cb533adf300ac660807a352a"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -10534,11 +10662,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10691,11 +10819,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10848,11 +10976,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -10873,103 +11001,6 @@
         {
           "name": "aquasecurity:trivy:SrcVersion",
           "value": "5.40.1"
-        }
-      ]
-    },
-    {
-      "bom-ref": "pkg:deb/debian/postgresql-18-jit@18.7-1.pgdg13%2B5?arch=amd64&distro=debian-13.8",
-      "type": "library",
-      "supplier": {
-        "name": "Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>"
-      },
-      "name": "postgresql-18-jit",
-      "version": "18.7-1.pgdg13+5",
-      "licenses": [
-        {
-          "license": {
-            "id": "PostgreSQL"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-regex"
-          }
-        },
-        {
-          "license": {
-            "id": "TCL"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-pg-dump"
-          }
-        },
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-Unicode"
-          }
-        },
-        {
-          "license": {
-            "name": "double-metaphone"
-          }
-        },
-        {
-          "license": {
-            "id": "GPL-1.0-only"
-          }
-        },
-        {
-          "license": {
-            "id": "Artistic-2.0"
-          }
-        },
-        {
-          "license": {
-            "name": "nagaysau-ishii"
-          }
-        },
-        {
-          "license": {
-            "id": "BSD-2-Clause"
-          }
-        }
-      ],
-      "purl": "pkg:deb/debian/postgresql-18-jit@18.7-1.pgdg13%2B5?arch=amd64&distro=debian-13.8",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
-        },
-        {
-          "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "postgresql-18-jit@18.7-1.pgdg13+5"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "debian"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcName",
-          "value": "postgresql-18"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcRelease",
-          "value": "1.pgdg13+5"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcVersion",
-          "value": "18.7"
         }
       ]
     },
@@ -11042,11 +11073,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11067,118 +11098,6 @@
         {
           "name": "aquasecurity:trivy:SrcVersion",
           "value": "18.7"
-        }
-      ]
-    },
-    {
-      "bom-ref": "pkg:deb/debian/postgresql-19@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
-      "type": "library",
-      "supplier": {
-        "name": "Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>"
-      },
-      "name": "postgresql-19",
-      "version": "19.0-2.pgdg13+1",
-      "licenses": [
-        {
-          "license": {
-            "id": "PostgreSQL"
-          }
-        },
-        {
-          "license": {
-            "name": "APACHE-2-LLVM-EXCEPTIONS"
-          }
-        },
-        {
-          "license": {
-            "id": "Apache-2.0"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-regex"
-          }
-        },
-        {
-          "license": {
-            "id": "TCL"
-          }
-        },
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-Unicode"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-Whitley"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-pg-dump"
-          }
-        },
-        {
-          "license": {
-            "id": "BSL-1.0"
-          }
-        },
-        {
-          "license": {
-            "name": "double-metaphone"
-          }
-        },
-        {
-          "license": {
-            "id": "GPL-1.0-only"
-          }
-        },
-        {
-          "license": {
-            "id": "Artistic-2.0"
-          }
-        },
-        {
-          "license": {
-            "id": "BSD-2-Clause"
-          }
-        }
-      ],
-      "purl": "pkg:deb/debian/postgresql-19@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
-        },
-        {
-          "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "postgresql-19@19.0-2.pgdg13+1"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "debian"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcName",
-          "value": "postgresql-19"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcRelease",
-          "value": "2.pgdg13+1"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcVersion",
-          "value": "19.0"
         }
       ]
     },
@@ -11251,11 +11170,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11276,118 +11195,6 @@
         {
           "name": "aquasecurity:trivy:SrcVersion",
           "value": "18.7"
-        }
-      ]
-    },
-    {
-      "bom-ref": "pkg:deb/debian/postgresql-client-19@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
-      "type": "library",
-      "supplier": {
-        "name": "Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>"
-      },
-      "name": "postgresql-client-19",
-      "version": "19.0-2.pgdg13+1",
-      "licenses": [
-        {
-          "license": {
-            "id": "PostgreSQL"
-          }
-        },
-        {
-          "license": {
-            "name": "APACHE-2-LLVM-EXCEPTIONS"
-          }
-        },
-        {
-          "license": {
-            "id": "Apache-2.0"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-regex"
-          }
-        },
-        {
-          "license": {
-            "id": "TCL"
-          }
-        },
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-Unicode"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-Whitley"
-          }
-        },
-        {
-          "license": {
-            "name": "Custom-pg-dump"
-          }
-        },
-        {
-          "license": {
-            "id": "BSL-1.0"
-          }
-        },
-        {
-          "license": {
-            "name": "double-metaphone"
-          }
-        },
-        {
-          "license": {
-            "id": "GPL-1.0-only"
-          }
-        },
-        {
-          "license": {
-            "id": "Artistic-2.0"
-          }
-        },
-        {
-          "license": {
-            "id": "BSD-2-Clause"
-          }
-        }
-      ],
-      "purl": "pkg:deb/debian/postgresql-client-19@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
-      "properties": [
-        {
-          "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
-        },
-        {
-          "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgID",
-          "value": "postgresql-client-19@19.0-2.pgdg13+1"
-        },
-        {
-          "name": "aquasecurity:trivy:PkgType",
-          "value": "debian"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcName",
-          "value": "postgresql-19"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcRelease",
-          "value": "2.pgdg13+1"
-        },
-        {
-          "name": "aquasecurity:trivy:SrcVersion",
-          "value": "19.0"
         }
       ]
     },
@@ -11415,11 +11222,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11463,11 +11270,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11488,50 +11295,42 @@
       ]
     },
     {
-      "bom-ref": "pkg:deb/debian/postgresql@19%2B297.pgdg13%2B1?arch=all&distro=debian-13.8",
+      "bom-ref": "pkg:deb/debian/postgresql@18?arch=all&distro=debian-13.8&epoch=999",
       "type": "library",
       "supplier": {
-        "name": "Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>"
+        "name": "DBinvent <support@dbinvent.com>"
       },
       "name": "postgresql",
-      "version": "19+297.pgdg13+1",
-      "licenses": [
-        {
-          "license": {
-            "id": "GPL-2.0-or-later"
-          }
-        },
-        {
-          "license": {
-            "id": "GPL-2.0-only"
-          }
-        }
-      ],
-      "purl": "pkg:deb/debian/postgresql@19%2B297.pgdg13%2B1?arch=all&distro=debian-13.8",
+      "version": "999:18",
+      "purl": "pkg:deb/debian/postgresql@18?arch=all&distro=debian-13.8&epoch=999",
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "postgresql@19+297.pgdg13+1"
+          "value": "postgresql@999:18"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
           "value": "debian"
         },
         {
+          "name": "aquasecurity:trivy:SrcEpoch",
+          "value": "999"
+        },
+        {
           "name": "aquasecurity:trivy:SrcName",
-          "value": "postgresql-common"
+          "value": "postgresql"
         },
         {
           "name": "aquasecurity:trivy:SrcVersion",
-          "value": "297.pgdg13+1"
+          "value": "18"
         }
       ]
     },
@@ -11579,11 +11378,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11660,11 +11459,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:6b65a749671500de9e8bbefd61c72deda33d6a645862acf77a3cc0559191582b"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:a7263c26aee2e67a2491f7ca76e6bea9f5284b3f7c43a7f19d0b8d772aea3bca"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11696,6 +11495,12 @@
       },
       "name": "sed",
       "version": "4.9-2+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7071270ed4f6adda55bc4f926347fb847bacaffbdee3dff917bc6006ed7e3775"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -11747,11 +11552,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11814,11 +11619,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11846,6 +11651,12 @@
       },
       "name": "sqv",
       "version": "1.3.0-3+b2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "97760aa17acceee0cace13d9edbed781d891b43e0dec0d6ddc4bd5e4c3ac65aa"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -11862,11 +11673,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11909,11 +11720,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -11987,11 +11798,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12023,6 +11834,12 @@
       },
       "name": "sysvinit-utils",
       "version": "3.14-4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c7e957360dff89675b491e501b00047cf750695178cabab167c92fc260d358ec"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -12054,11 +11871,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12090,6 +11907,12 @@
       },
       "name": "tar",
       "version": "1.35+dfsg-3.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "214c02e1aa291076a3147b8a4c4cae02fadf4c67df629186e3e313726faef1de"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -12141,11 +11964,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12188,11 +12011,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12224,6 +12047,12 @@
       },
       "name": "tzdata",
       "version": "2026f-0+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2c1c561091402883430d0d47c57a3c0aa00b44afc8a6239265065a87211a5c11"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -12235,11 +12064,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12282,11 +12111,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:9b489198d6b13e3ae3bdb12d9919e0522758b2e2b5d6441715e96c7eac28b31c"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:54f8fbab6faf4ad95fff1b11f27480d53dcde6e2697d3677fcb7734679df6e81"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12314,6 +12143,12 @@
       },
       "name": "util-linux",
       "version": "2.41.5-0+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7d5b1176cc3d8cc6b290b3ec17af458f362d9200845f30da22057a8198744430"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -12405,11 +12240,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12517,11 +12352,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:1cea4bed840891a3ffb2fd364a470901101a596ff9f7495c3beb86e1e18851db"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:8cdb35e48808b5c9d82bc28df275d1bbc3bef41092f66aae7cae150c53137b2b"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12557,11 +12392,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:d31205173cdfde1000cae996b0ae723ab0d8c68bdffd1f9a56e3ceede5dc7ea1"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:97a09abfe79eaf493c217a74c8883140855d24435ba34432929e57e605183519"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12589,6 +12424,12 @@
       },
       "name": "zlib1g",
       "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb"
+        }
+      ],
       "licenses": [
         {
           "license": {
@@ -12600,11 +12441,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12666,11 +12507,11 @@
       "properties": [
         {
           "name": "aquasecurity:trivy:LayerDiffID",
-          "value": "sha256:1cea4bed840891a3ffb2fd364a470901101a596ff9f7495c3beb86e1e18851db"
+          "value": "sha256:8b4e245eaae9ac957ed0c58cbfc9e0301e6c5486b05a01709938173201d76262"
         },
         {
           "name": "aquasecurity:trivy:LayerDigest",
-          "value": "sha256:8cdb35e48808b5c9d82bc28df275d1bbc3bef41092f66aae7cae150c53137b2b"
+          "value": "sha256:858f34707e4aaf99aa89df788840ae5d2f1f8d32998702fd9875ab7fa191614a"
         },
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -12697,7 +12538,7 @@
   ],
   "dependencies": [
     {
-      "ref": "4f668fba-69c2-487a-937e-c6e15190795a",
+      "ref": "a6ae0e15-22f7-41a5-9109-49adb218304f",
       "dependsOn": [
         "pkg:deb/debian/apt@3.0.4?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/bash@5.2.37-2%2Bb10?arch=amd64&distro=debian-13.8",
@@ -12723,7 +12564,6 @@
         "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8",
         "pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/perl@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/postgresql-18-jit@18.7-1.pgdg13%2B5?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/sed@4.9-2%2Bdeb13u1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/tini@0.19.0-3%2Bb8?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
@@ -13045,14 +12885,6 @@
       ]
     },
     {
-      "ref": "pkg:deb/debian/libedit2@3.1-20250104-1?arch=amd64&distro=debian-13.8",
-      "dependsOn": [
-        "pkg:deb/debian/libbsd0@0.12.2-2?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8"
-      ]
-    },
-    {
       "ref": "pkg:deb/debian/libffi8@3.4.8-2?arch=amd64&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8"
@@ -13206,20 +13038,6 @@
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libsasl2-2@2.1.28%2Bdfsg1-9?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8"
-      ]
-    },
-    {
-      "ref": "pkg:deb/debian/libllvm19@19.1.7-3%2Bb1?arch=amd64&distro=debian-13.8&epoch=1",
-      "dependsOn": [
-        "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libedit2@3.1-20250104-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libffi8@3.4.8-2?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libgcc-s1@14.2.0-19?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libstdc%2B%2B6@14.2.0-19?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libz3-4@4.13.3-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libzstd1@1.5.7%2Bdfsg-1%2Bdeb13u1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/zlib1g@1.3.dfsg%2Breally1.3.1-1%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
       ]
     },
     {
@@ -13592,14 +13410,6 @@
       ]
     },
     {
-      "ref": "pkg:deb/debian/libz3-4@4.13.3-1?arch=amd64&distro=debian-13.8",
-      "dependsOn": [
-        "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libgcc-s1@14.2.0-19?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libstdc%2B%2B6@14.2.0-19?arch=amd64&distro=debian-13.8"
-      ]
-    },
-    {
       "ref": "pkg:deb/debian/libzstd1@1.5.7%2Bdfsg-1%2Bdeb13u1?arch=amd64&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8"
@@ -13700,16 +13510,6 @@
       ]
     },
     {
-      "ref": "pkg:deb/debian/postgresql-18-jit@18.7-1.pgdg13%2B5?arch=amd64&distro=debian-13.8",
-      "dependsOn": [
-        "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libgcc-s1@14.2.0-19?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libllvm19@19.1.7-3%2Bb1?arch=amd64&distro=debian-13.8&epoch=1",
-        "pkg:deb/debian/libstdc%2B%2B6@14.2.0-19?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/postgresql-18@18.7-1.pgdg13%2B5?arch=amd64&distro=debian-13.8"
-      ]
-    },
-    {
       "ref": "pkg:deb/debian/postgresql-18@18.7-1.pgdg13%2B5?arch=amd64&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/debconf@1.5.91?arch=all&distro=debian-13.8",
@@ -13738,49 +13538,7 @@
       ]
     },
     {
-      "ref": "pkg:deb/debian/postgresql-19@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
-      "dependsOn": [
-        "pkg:deb/debian/debconf@1.5.91?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u2?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libicu76@76.1-4?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libldap2@2.6.10%2Bdfsg-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/liblz4-1@1.10.0-4?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libnuma1@2.0.19-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libpam0g@1.7.0-5?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libpq5@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libselinux1@3.8.1-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/liburing2@2.9-1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libxml2@2.12.7%2Bdfsg%2Breally2.9.14-2.1%2Bdeb13u3?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libxslt1.1@1.1.35-1.2%2Bdeb13u3?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libzstd1@1.5.7%2Bdfsg-1%2Bdeb13u1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/locales@2.41-12%2Bdeb13u6?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/postgresql-client-19@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/postgresql-common@297.pgdg13%2B1?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/ssl-cert@1.1.3?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/tzdata@2026f-0%2Bdeb13u1?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/zlib1g@1.3.dfsg%2Breally1.3.1-1%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
-      ]
-    },
-    {
       "ref": "pkg:deb/debian/postgresql-client-18@18.7-1.pgdg13%2B5?arch=amd64&distro=debian-13.8",
-      "dependsOn": [
-        "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/liblz4-1@1.10.0-4?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libpq5@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libreadline8t64@8.2-6?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/libzstd1@1.5.7%2Bdfsg-1%2Bdeb13u1?arch=amd64&distro=debian-13.8",
-        "pkg:deb/debian/postgresql-client-common@297.pgdg13%2B1?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/sensible-utils@0.0.25?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/zlib1g@1.3.dfsg%2Breally1.3.1-1%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
-      ]
-    },
-    {
-      "ref": "pkg:deb/debian/postgresql-client-19@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
       "dependsOn": [
         "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/liblz4-1@1.10.0-4?arch=amd64&distro=debian-13.8",
@@ -13812,10 +13570,9 @@
       ]
     },
     {
-      "ref": "pkg:deb/debian/postgresql@19%2B297.pgdg13%2B1?arch=all&distro=debian-13.8",
+      "ref": "pkg:deb/debian/postgresql@18?arch=all&distro=debian-13.8&epoch=999",
       "dependsOn": [
-        "pkg:deb/debian/debconf@1.5.91?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/postgresql-19@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8"
+        "pkg:deb/debian/postgresql-18@18.7-1.pgdg13%2B5?arch=amd64&distro=debian-13.8"
       ]
     },
     {
@@ -13923,7 +13680,7 @@
         "pkg:deb/debian/libpq-dev@19.0-2.pgdg13%2B1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/libprotobuf-c1@1.5.1-1?arch=amd64&distro=debian-13.8",
         "pkg:deb/debian/postgresql-client-common@297.pgdg13%2B1?arch=all&distro=debian-13.8",
-        "pkg:deb/debian/postgresql@19%2B297.pgdg13%2B1?arch=all&distro=debian-13.8"
+        "pkg:deb/debian/postgresql@18?arch=all&distro=debian-13.8&epoch=999"
       ]
     },
     {
@@ -13944,9 +13701,9 @@
       ]
     },
     {
-      "ref": "pkg:oci/yt@sha256%3Aa710896d2ff44b765158af9ec1183974662f93b7cdebf536a605043c6f240f13?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
+      "ref": "pkg:oci/yt@sha256%3A655478a5f7e1f39206f849cf86d15c192ba31e3fbbe7e7cefd9d6535e7843c2a?arch=amd64&repository_url=index.docker.io%2Fdbinvent%2Fyt",
       "dependsOn": [
-        "4f668fba-69c2-487a-937e-c6e15190795a"
+        "a6ae0e15-22f7-41a5-9109-49adb218304f"
       ]
     }
   ],

@@ -3,7 +3,7 @@
 [![trivy](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml/badge.svg)](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml) - the daily Trivy workflow on the image as Docker Hub
 serves it: it fails on a HIGH or CRITICAL finding with a fix.
 
-The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261219-004941, 2026-12-19 04:57 UTC:
+The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261222-034500, 2026-12-22 04:50 UTC:
 Trivy 0.69.3 on YT Cluster's crates - the lock file of the source the run tested - and on the
 image `dbinvent/yt:latest` as Docker Hub serves it: every known vulnerability counted by severity, the CRITICAL
 and HIGH ones listed.
@@ -47,7 +47,7 @@ Report Summary
 ┌──────────────────────────────────┬────────┬─────────────────┐
 │              Target              │  Type  │ Vulnerabilities │
 ├──────────────────────────────────┼────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │ debian │       984       │
+│ dbinvent/yt:latest (debian 13.8) │ debian │       991       │
 └──────────────────────────────────┴────────┴─────────────────┘
 Legend:
 - '-': Not scanned
@@ -58,7 +58,7 @@ Report Summary
 ┌──────────────────────────────────┬────────┬─────────────────┐
 │              Target              │  Type  │ Vulnerabilities │
 ├──────────────────────────────────┼────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │ debian │       67        │
+│ dbinvent/yt:latest (debian 13.8) │ debian │       69        │
 └──────────────────────────────────┴────────┴─────────────────┘
 Legend:
 - '-': Not scanned
@@ -67,7 +67,7 @@ Legend:
 
 dbinvent/yt:latest (debian 13.8)
 ================================
-Total: 67 (HIGH: 66, CRITICAL: 1)
+Total: 69 (HIGH: 68, CRITICAL: 1)
 
 ┌───────────────────┬─────────────────┬──────────┬──────────────┬──────────────────────────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
 │      Library      │  Vulnerability  │ Severity │    Status    │          Installed Version           │ Fixed Version │                            Title                             │
@@ -203,6 +203,14 @@ Total: 67 (HIGH: 66, CRITICAL: 1)
 │                   │ CVE-2026-119586 │          │              │                                      │               │ sqlite: sqlite: Arbitrary command execution via .recover     │
 │                   │                 │          │              │                                      │               │ command                                                      │
 │                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-119586                  │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-154739 │          │              │                                      │               │ sqlite: SQLite: Arbitrary code execution via heap buffer     │
+│                   │                 │          │              │                                      │               │ overflow in FTS5 NEAR...                                     │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-154739                  │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-154740 │          │              │                                      │               │ sqlite: sqlite: Arbitrary code execution via heap buffer     │
+│                   │                 │          │              │                                      │               │ overflow in FTS5                                             │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-154740                  │
 ├───────────────────┼─────────────────┤          │              ├──────────────────────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
 │ libsystemd-shared │ CVE-2026-16742  │          │              │ 257.13-1~deb13u1                     │               │ systemd: systemd-homed: Local privilege escalation via       │
 │                   │                 │          │              │                                      │               │ missing home-record signature verification                   │

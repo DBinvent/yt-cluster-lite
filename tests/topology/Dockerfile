@@ -66,6 +66,12 @@ RUN pip3 install --quiet --no-cache-dir --break-system-packages clickhouse_conne
 # and libpq-dev, and dpkg cannot pull them - it unpacks, fails, and the follow-up
 # `apt -f install` REMOVES the package again, leaving an image that builds
 # cleanly and contains nothing.
+# [pg19] The published package depends on `postgresql`, whose PGDG package pulls the newest major in beside 18
+# (postgresql-19): pg_config is then 19's, the extension lands where 18 does not look, and 18 does not start. A
+# local package of that name, its version above the repository's, stands for 18 alone - as in dbinvent/yt's image.
+RUN m=/tmp/pg-meta && mkdir -p "$m/DEBIAN" \
+    && printf 'Package: postgresql\nVersion: 999:18\nArchitecture: all\nDepends: postgresql-18\nMaintainer: DBinvent <support@dbinvent.com>\nDescription: PostgreSQL 18 alone, the major of this image\n' > "$m/DEBIAN/control" \
+    && dpkg-deb --build "$m" /tmp/pg-meta.deb && dpkg -i /tmp/pg-meta.deb && rm -rf "$m" /tmp/pg-meta.deb
 COPY yt-cluster.deb /tmp/yt-cluster.deb
 # libexpat1 is NOT in the deb's Depends but the vendored libpython3.12 links it,
 # so ytserv exits 127 at startup on a minimal image. A real node happens to have
@@ -77,7 +83,8 @@ COPY yt-cluster.deb /tmp/yt-cluster.deb
 # refresh the index it installs against, or the build has a silent expiry date.
 RUN apt-get-update -q \
     && apt-get-install -qy /tmp/yt-cluster.deb libexpat1 \
-    && rm -f /tmp/yt-cluster.deb && rm -rf /var/lib/apt/lists/*
+    && rm -f /tmp/yt-cluster.deb && rm -rf /var/lib/apt/lists/* \
+    && { [ "$(ls /usr/lib/postgresql)" = 18 ] || { echo "PostgreSQL 18 alone expected, found:" $(ls /usr/lib/postgresql) >&2; exit 1; }; }
 # The python stdlib the deb now REQUIRES has to actually be there, or server
 # functions fail at the first dispatch with `init_fs_encoding` - which is the
 # whole reason for the dependency. Fail the build instead.

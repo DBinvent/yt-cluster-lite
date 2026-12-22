@@ -69,6 +69,25 @@ jobs:
               raise SystemExit("no suite of these: " + " ".join(asked))
           print("matrix=" + json.dumps({"include": pick}))
           EOF
+      # [one-download] the published package (PostgreSQL 18), once for all the suites: the apt host serves it
+      # in some 8 minutes, which each of the ten jobs took out of its own time
+      - name: the published package
+        if: ${{ !inputs.image && !inputs.deb_url }}
+        run: |
+          curl -fsSL https://apt.dbinvent.com/dev.gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/dbinvent.gpg
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/dbinvent.gpg] https://apt.dbinvent.com yt-cluster restricted" \
+            | sudo tee /etc/apt/sources.list.d/dbinvent.list >/dev/null
+          sudo apt-get update -q
+          mkdir -p "$RUNNER_TEMP/deb"
+          (cd "$RUNNER_TEMP/deb" && apt-get download -q yt-cluster)
+      - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.image && !inputs.deb_url }}
+        with:
+          name: yt-cluster-deb
+          path: ${{ runner.temp }}/deb/yt-cluster_*_amd64.deb
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0   # a deb is compressed already
 
   suite:
     needs: plan
@@ -85,6 +104,12 @@ jobs:
         with:
           ref: ${{ inputs.tests_ref || '' }}
           path: yt-cluster-lite
+
+      - uses: actions/download-artifact@v7
+        if: ${{ !inputs.image && !inputs.deb_url }}
+        with:
+          name: yt-cluster-deb
+          path: ${{ runner.temp }}/deb
 
       - name: the yt-cluster package
         env:
@@ -109,12 +134,7 @@ jobs:
             [ -n "$DEB_SHA256" ] || { echo "deb_url without deb_sha256"; exit 1; }
             echo "$DEB_SHA256  $deb" | sha256sum -c -
           else
-            # the published one (PostgreSQL 18)
-            curl -fsSL https://apt.dbinvent.com/dev.gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/dbinvent.gpg
-            echo "deb [arch=amd64 signed-by=/usr/share/keyrings/dbinvent.gpg] https://apt.dbinvent.com yt-cluster restricted" \
-              | sudo tee /etc/apt/sources.list.d/dbinvent.list >/dev/null
-            sudo apt-get update -q
-            (cd "$RUNNER_TEMP/deb" && apt-get download -q yt-cluster)
+            # the published one, as the plan job fetched it
             deb="$(ls "$RUNNER_TEMP"/deb/yt-cluster_*_amd64.deb | head -1)"
           fi
           [ -f "$deb" ] || { echo "no yt-cluster package"; exit 1; }

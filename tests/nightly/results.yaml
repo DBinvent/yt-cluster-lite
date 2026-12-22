@@ -3933,3 +3933,111 @@
   published: null
   ab: "base cw 39.7/s ok, cwc 40.7/s ok, one-node 40.8/s ok | peer_stream cw 39.2/s ok, cwc 39.9/s ok | one_pc one-node 41.0/s ok, kill ok (row on every voter)"
   note: "tested green; a run for coverage alone publishes nothing; coverage 89.0% of yt-cluster's lines, ytserv 93.5% (on the badge) (nightly/coverage.yaml); yui 7.5% (its unit tests and the web scan); yui: 12,159 test cases: 843 unit tests passed, 1 failed; web scan high/medium/low: ZAP 0/0/0 of 68 rules, Nuclei 0/0/0 of 11,247 templates"
+- run: "20261221-210042"
+  started: "2026-12-21T21:00:42Z"
+  finished: "2026-12-22T00:00:42Z"
+  minutes: 180
+  trigger: changes
+  changed: ["etcd", "rppd", "sge", "signon", "yt-cluster", "yt-cluster-lite", "ytcluster_ui", "ytproxy"]
+  sources: {"diff-data": "49f41e7", "diff-doc-rs": "38ded46", "etcd": "87175e4", "infra_apt": "1947209", "marg": "2110f74", "rppd": "5c4eed0", "schema_guard": "909341d", "sge": "a7da371", "shim": "410ee3c", "signon": "6c5476a", "yt-cluster": "1eb7a4c+dirty", "yt-cluster-lite": "1e7da5b", "ytcluster_dist": "b0305f1", "ytcluster_ui": "df95654+dirty", "ytproxy": "6d072a0"}
+  version: {deb: "1.21.22", ytserv: "1.21.22", bumped: true}
+  steps:
+    - {name: build, result: pass, minutes: 59}
+  suites:
+    - {name: "lxc", passed: 99, failed: 0, minutes: 3, result: pass}
+    - {name: "llm", passed: 161, failed: 0, minutes: 12, result: pass}
+    - {name: "mpp", passed: 70, failed: 0, minutes: 4, result: pass}
+    - {name: "migrate", passed: 145, failed: 0, minutes: 34, result: pass}
+    - {name: "hier", passed: 111, failed: 0, minutes: 10, result: pass}
+    - {name: "topo-faults", passed: 200, failed: 0, minutes: 16, result: pass}
+    - {name: "topo-membership", passed: 129, failed: 0, minutes: 9, result: pass}
+    - {name: "topology-3", passed: 473, failed: 0, minutes: 39, result: pass}
+    - {name: "topology-py", passed: 346, failed: 1, minutes: 44, result: fail}
+    - {name: "topology-4", passed: 408, failed: 0, minutes: 42, result: pass}
+    - {name: "topology-2", passed: 399, failed: 0, minutes: 46, result: pass}
+    - {name: "topology-1", passed: 356, failed: 0, minutes: 29, result: pass}
+    - {name: "rmc", passed: 1006, failed: 0, minutes: 36, result: pass}
+    - {name: "topo", passed: 474, failed: 0, minutes: 36, result: pass}
+    - {name: "jepsen-1", passed: 13, failed: 1, minutes: 39, result: fail}
+    - {name: "unit", passed: 2963, failed: 0, minutes: 59, result: pass}
+    - {name: "deps", passed: 2088, failed: 0, minutes: 9, result: pass}
+    - {name: "jepsen-2", passed: 3, failed: 0, minutes: 15, result: pass}
+    - {name: "pgbench-m2m", passed: 5, failed: 0, minutes: 46, result: pass}
+  totals: {passed: 9449, failed: 2}
+  result: fail
+  published: null
+  ab: "base cw 34.0/s ok, cwc 33.8/s ok, one-node 33.2/s ok | peer_stream cw 32.8/s ok, cwc 31.6/s ok | one_pc one-node 34.5/s ok, kill ok (row on every voter)"
+  note: "not published: a suite failed"
+- run: "20261222-000206"
+  started: "2026-12-22T00:02:06Z"
+  finished: "2026-12-22T02:12:12Z"
+  minutes: 130
+  trigger: changes
+  changed: ["rppd"]
+  sources: {"diff-data": "49f41e7", "diff-doc-rs": "38ded46", "etcd": "87175e4", "infra_apt": "1947209", "marg": "2110f74", "rppd": "5c4eed0+dirty", "schema_guard": "909341d", "sge": "a7da371", "shim": "410ee3c", "signon": "6c5476a", "yt-cluster": "1eb7a4c+dirty", "yt-cluster-lite": "1e7da5b+dirty", "ytcluster_dist": "b0305f1", "ytcluster_ui": "df95654+dirty", "ytproxy": "6d072a0"}
+  version: {deb: "1.21.22", ytserv: "1.21.22", bumped: false}
+  steps:
+    - {name: build, result: pass, minutes: 34}
+    - {name: release, result: fail, minutes: 86}
+  suites:
+    - {name: "lxc", passed: 99, failed: 0, minutes: 3, result: pass, from: "20261221-210042"}
+    - {name: "llm", passed: 161, failed: 0, minutes: 12, result: pass, from: "20261221-210042"}
+    - {name: "mpp", passed: 70, failed: 0, minutes: 4, result: pass, from: "20261221-210042"}
+    - {name: "migrate", passed: 145, failed: 0, minutes: 34, result: pass, from: "20261221-210042"}
+    - {name: "hier", passed: 111, failed: 0, minutes: 10, result: pass, from: "20261221-210042"}
+    - {name: "topo-faults", passed: 200, failed: 0, minutes: 16, result: pass, from: "20261221-210042"}
+    - {name: "topo-membership", passed: 129, failed: 0, minutes: 9, result: pass, from: "20261221-210042"}
+    - {name: "topology-3", passed: 473, failed: 0, minutes: 39, result: pass, from: "20261221-210042"}
+    - {name: "topology-4", passed: 408, failed: 0, minutes: 42, result: pass, from: "20261221-210042"}
+    - {name: "topology-2", passed: 399, failed: 0, minutes: 46, result: pass, from: "20261221-210042"}
+    - {name: "topology-1", passed: 356, failed: 0, minutes: 29, result: pass, from: "20261221-210042"}
+    - {name: "rmc", passed: 1006, failed: 0, minutes: 36, result: pass, from: "20261221-210042"}
+    - {name: "topo", passed: 474, failed: 0, minutes: 36, result: pass, from: "20261221-210042"}
+    - {name: "unit", passed: 2963, failed: 0, minutes: 59, result: pass, from: "20261221-210042"}
+    - {name: "deps", passed: 2088, failed: 0, minutes: 9, result: pass, from: "20261221-210042"}
+    - {name: "jepsen-2", passed: 3, failed: 0, minutes: 15, result: pass, from: "20261221-210042"}
+    - {name: "pgbench-m2m", passed: 5, failed: 0, minutes: 46, result: pass, from: "20261221-210042"}
+    - {name: "topology-py", passed: 347, failed: 0, minutes: 43, result: pass}
+    - {name: "jepsen-1", passed: 14, failed: 0, minutes: 43, result: pass}
+  totals: {passed: 9451, failed: 0}
+  result: fail
+  published: null
+  note: "rerun of 20261221-210042's failed suites (topology-py jepsen-1), the others carried from it; tested green, but the release build or the publish failed"
+- run: "20261222-034500"
+  started: "2026-12-22T03:45:00Z"
+  finished: "2026-12-22T04:48:32Z"
+  minutes: 64
+  trigger: changes
+  changed: ["--rerun-failed"]
+  sources: {"diff-data": "49f41e7", "diff-doc-rs": "38ded46", "etcd": "87175e4", "infra_apt": "1947209", "marg": "2110f74", "rppd": "5c4eed0+dirty", "schema_guard": "909341d", "sge": "a7da371", "shim": "410ee3c", "signon": "6c5476a", "yt-cluster": "1eb7a4c+dirty", "yt-cluster-lite": "1e7da5b+dirty", "ytcluster_dist": "b0305f1", "ytcluster_ui": "61a5013", "ytproxy": "6d072a0"}
+  version: {deb: "1.21.22", ytserv: "1.21.22", bumped: false}
+  steps:
+    - {name: build, result: pass, minutes: 34, from: "20261222-000206"}
+    - {name: release, result: pass, minutes: 49}
+    - {name: security-gate, result: pass, minutes: 6}
+    - {name: publish, result: pass, minutes: 8}
+  suites:
+    - {name: "lxc", passed: 99, failed: 0, minutes: 3, result: pass, from: "20261221-210042"}
+    - {name: "llm", passed: 161, failed: 0, minutes: 12, result: pass, from: "20261221-210042"}
+    - {name: "mpp", passed: 70, failed: 0, minutes: 4, result: pass, from: "20261221-210042"}
+    - {name: "migrate", passed: 145, failed: 0, minutes: 34, result: pass, from: "20261221-210042"}
+    - {name: "hier", passed: 111, failed: 0, minutes: 10, result: pass, from: "20261221-210042"}
+    - {name: "topo-faults", passed: 200, failed: 0, minutes: 16, result: pass, from: "20261221-210042"}
+    - {name: "topo-membership", passed: 129, failed: 0, minutes: 9, result: pass, from: "20261221-210042"}
+    - {name: "topology-3", passed: 473, failed: 0, minutes: 39, result: pass, from: "20261221-210042"}
+    - {name: "topology-4", passed: 408, failed: 0, minutes: 42, result: pass, from: "20261221-210042"}
+    - {name: "topology-2", passed: 399, failed: 0, minutes: 46, result: pass, from: "20261221-210042"}
+    - {name: "topology-1", passed: 356, failed: 0, minutes: 29, result: pass, from: "20261221-210042"}
+    - {name: "rmc", passed: 1006, failed: 0, minutes: 36, result: pass, from: "20261221-210042"}
+    - {name: "topo", passed: 474, failed: 0, minutes: 36, result: pass, from: "20261221-210042"}
+    - {name: "unit", passed: 2963, failed: 0, minutes: 59, result: pass, from: "20261221-210042"}
+    - {name: "deps", passed: 2088, failed: 0, minutes: 9, result: pass, from: "20261221-210042"}
+    - {name: "jepsen-2", passed: 3, failed: 0, minutes: 15, result: pass, from: "20261221-210042"}
+    - {name: "pgbench-m2m", passed: 5, failed: 0, minutes: 46, result: pass, from: "20261221-210042"}
+    - {name: "topology-py", passed: 347, failed: 0, minutes: 43, result: pass, from: "20261222-000206"}
+    - {name: "jepsen-1", passed: 14, failed: 0, minutes: 43, result: pass, from: "20261222-000206"}
+    - {name: "codes", passed: 2, failed: 0, minutes: 0, result: pass}
+  totals: {passed: 9453, failed: 0}
+  result: pass
+  published: {deb: "1.21", rpm: "1.21.22", tgz: "1.21.22", image: "dbinvent/yt:1.21.22"}
+  note: "rerun of 20261222-000206's failed steps (release), the build and the suites carried from it"
