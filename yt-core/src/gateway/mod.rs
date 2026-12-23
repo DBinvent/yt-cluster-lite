@@ -31,11 +31,15 @@ use filter::{Admitted, Asked, Conn, Refusal, Seen, Tenants, View};
 
 /// the header naming the cell upstream (ytserv's `CELL_HEADER`)
 pub const CELL_HEADER: &str = "x-yt-cell";
+/// the header telling upstream of a call refused here: the path a joined cell asked for (ytserv's `REFUSED_HEADER`)
+pub const REFUSED_HEADER: &str = "x-yt-refused";
 /// headers a cell's call never takes upstream
-const STRIPPED: [&str; 4] = ["authorization", crate::dpop::DPOP_HEADER, CELL_HEADER, "x-yt-tls"];
+const STRIPPED: [&str; 5] = ["authorization", crate::dpop::DPOP_HEADER, CELL_HEADER, "x-yt-tls", REFUSED_HEADER];
 /// how often the cells' state is read from etcd, and the gateway signs in
 const ROUND: Duration = Duration::from_secs(30);
 const CONNECT: Duration = Duration::from_secs(5);
+/// how often an open call is held against the cells' state again
+const OPEN_CHECK: Duration = Duration::from_secs(5);
 
 /// The door's settings (gateway.md's command line)
 #[derive(Debug, Clone)]
@@ -77,6 +81,16 @@ pub(crate) fn view_request(me: &str) -> Result<tonic::Request<range::RangeReques
 	let mut r = tonic::Request::new(range::RangeRequest { key: filter::PREFIX.as_bytes().to_vec(),
 		range_end: prefix_end(filter::PREFIX.as_bytes()) });
 	r.metadata_mut().insert(CELL_HEADER, me.parse().map_err(|_| format!("{CELL_HEADER}: not a header value: {me}"))?);
+	Ok(r)
+}
+
+/// What tells ytserv of a refused call: the cell named as on any call passed up, the path it asked for
+pub(crate) fn refused_request(cell: &str, path: &str) -> Result<tonic::Request<()>, String> {
+	let mut r = tonic::Request::new(());
+	let short: String = path.chars().filter(|c| c.is_ascii_graphic()).take(160).collect();
+	for (h, v) in [(CELL_HEADER, cell), (REFUSED_HEADER, short.as_str())] {
+		r.metadata_mut().insert(h, v.parse().map_err(|_| format!("{h}: not a header value: {v}"))?);
+	}
 	Ok(r)
 }
 
@@ -124,11 +138,33 @@ fn grpc_message(body: &[u8]) -> Option<&[u8]> {
 	body.get(5..5 + n)
 }
 
-/// A response body that ends with `grpc-status` 16 once the token it was let through with expires
+/// A response body that ends with `grpc-status` 16 once the token it was let through with expires, or with a
+/// refusal's own once the cells' state lets the call through no more ([`filter::ended`])
 struct Until {
 	inner: tonic::body::Body,
 	sleep: Pin<Box<tokio::time::Sleep>>,
+	over: Box<dyn Fn() -> Option<Refusal> + Send>,
+	tick: tokio::time::Interval,
 	done: bool,
+}
+
+impl Until {
+	fn new(inner: tonic::body::Body, left: Duration, each: Duration, over: Box<dyn Fn() -> Option<Refusal> + Send>) -> Until {
+		let mut tick = tokio::time::interval_at(tokio::time::Instant::now() + each, each);
+		tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+		Until { inner, sleep: Box::pin(tokio::time::sleep(left)), over, tick, done: false }
+	}
+
+	/// the call's end, with this status
+	fn end(&mut self, s: tonic::Status) -> Frame<Bytes> {
+		self.done = true;
+		let mut t = http::HeaderMap::new();
+		t.insert("grpc-status", http::HeaderValue::from(s.code() as i32));
+		if let Ok(m) = http::HeaderValue::from_str(s.message()) {
+			t.insert("grpc-message", m);
+		}
+		Frame::trailers(t)
+	}
 }
 
 impl HttpBody for Until {
@@ -140,11 +176,12 @@ impl HttpBody for Until {
 			return Poll::Ready(None);
 		}
 		if self.sleep.as_mut().poll(cx).is_ready() {
-			self.done = true;
-			let mut t = http::HeaderMap::new();
-			t.insert("grpc-status", http::HeaderValue::from_static("16"));
-			t.insert("grpc-message", http::HeaderValue::from_static("the token expired"));
-			return Poll::Ready(Some(Ok(Frame::trailers(t))));
+			return Poll::Ready(Some(Ok(self.end(tonic::Status::unauthenticated("the token expired")))));
+		}
+		while self.tick.poll_tick(cx).is_ready() {
+			if let Some(r) = (self.over)() {
+				return Poll::Ready(Some(Ok(self.end(r.status()))));
+			}
 		}
 		let r = Pin::new(&mut self.inner).poll_frame(cx);
 		if let Poll::Ready(None) = r {
@@ -226,6 +263,17 @@ impl Door {
 		Ok(n)
 	}
 
+	/// ytserv told of a call of `cell` refused here: an empty fetch in the cell's name with [`REFUSED_HEADER`] -
+	/// never answered with rows
+	async fn tell_refused(&self, cell: &str, path: &str) -> Result<(), String> {
+		let ch = self.channel().await?;
+		let mut g = tonic::client::Grpc::new(ch);
+		g.ready().await.map_err(|e| e.to_string())?;
+		let to = http::uri::PathAndQuery::from_static("/link.Link/fetch");
+		let r: Result<tonic::Response<()>, tonic::Status> = g.unary(refused_request(cell, path)?, to, tonic_prost::ProstCodec::default()).await;
+		r.map(|_| ()).map_err(|e| e.message().to_string())
+	}
+
 	/// The acceptor of now: the gateway's certificate, its countersigned CA and the cluster's roots
 	/// beside it (a cell with no roots yet checks the chain by its pin); a client certificate asked,
 	/// checked after the handshake (`conn_of`)
@@ -286,7 +334,13 @@ impl Door {
 		let asked = Asked { path: &path, authorization: authorization.as_deref(), proof: proof.as_deref(), join_db: join_db.as_deref() };
 		let admitted: Admitted = match filter::check_any(&conn, &view, &asked, keys.as_deref(), &self.cfg.rules, &self.seen, now()) {
 			Ok(a) => a,
-			Err(r) => return refuse(r),
+			Err(r) => {
+				// a joined cell asking for a path that is none of the door's: its user's attempt, ytserv's to count
+				if filter::told(&conn, &view, &path) {
+					let _ = tokio::time::timeout(CONNECT, self.tell_refused(&conn.cell, &path)).await;
+				}
+				return refuse(r);
+			}
 		};
 		{
 			let mut db = counted.db.lock().unwrap_or_else(|e| e.into_inner());
@@ -317,7 +371,12 @@ impl Door {
 			Ok(r) => {
 				let (parts, body) = r.into_parts();
 				let left = Duration::from_secs((admitted.exp - now()).max(0) as u64);
-				let until = Until { inner: body, sleep: Box::pin(tokio::time::sleep(left)), done: false };
+				let (door, conn) = (self.clone(), conn.clone());
+				let over = move || {
+					let view = door.view.read().unwrap_or_else(|e| e.into_inner()).clone();
+					filter::ended(&conn, &view, &admitted, &path)
+				};
+				let until = Until::new(body, left, OPEN_CHECK, Box::new(over));
 				Ok(Response::from_parts(parts, tonic::body::Body::new(until)))
 			}
 			Err(e) => Ok(tonic::Status::unavailable(format!("upstream: {e}")).into_http()),

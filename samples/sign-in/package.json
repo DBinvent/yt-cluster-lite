@@ -1,0 +1,21 @@
+{
+  "name": "app-sign-in",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An app's own registration and sign-in on Cloudflare, for its cells behind a YT global gateway",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
+    "migration": "node scripts/migration.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@better-auth/oauth-provider": "1.7.31",
+    "better-auth": "1.7.31"
+  },
+  "devDependencies": {
+    "wrangler": "^4.124.0"
+  }
+}

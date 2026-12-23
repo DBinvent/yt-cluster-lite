@@ -11,6 +11,14 @@ pub const PATHS: [&str; 4] = ["/link.Link/", "/etcdserverpb.", "/v3electionpb.",
 /// the one call of a cell not joined yet
 pub const SIGNIN: &str = "/link.Link/signin";
 
+/// Whether ytserv is told of a refused call: one of a path that is none of the door's, by a cell that is joined
+/// and proven - its user's attempt. Not a client library's own health or reflection call; not a token or a proof
+/// refused, which an expired one, a clock off or a user signed in anew also are
+pub fn told(conn: &Conn, view: &View, path: &str) -> bool {
+	conn.chained && view.cells.contains_key(&conn.cell) && !conn.fps.iter().any(|f| view.revoked.contains(f))
+		&& !PATHS.iter().any(|p| path.starts_with(p)) && !path.starts_with("/grpc.")
+}
+
 /// What a connection's TLS handshake proved of the cell
 #[derive(Debug, Clone, Default)]
 pub struct Conn {
@@ -58,6 +66,8 @@ pub struct View {
 	pub cas: Vec<Vec<u8>>,
 	/// [tenant-issuer] a tenant database's own sign-in, when it has one
 	pub issuers: HashMap<String, Issuer>,
+	/// [sec-audit] the banned users, each `<db>:<user>`
+	pub banned: HashSet<String>,
 }
 
 /// the keys' prefix
@@ -65,7 +75,7 @@ pub const PREFIX: &str = "/yt/gw/";
 
 impl View {
 	/// The view of the keys under [`PREFIX`]: `cell/<uuid>` = `<db>:<user>`, `crl/<fp>`, `db/<db>` = `<org>`,
-	/// `ca/<fp>` = PEM, `iss/<db>` = `<issuer> <JWKS>`; a key of another form is passed over
+	/// `ca/<fp>` = PEM, `iss/<db>` = `<issuer> <JWKS>`, `ban/<db>:<user>`; a key of another form is passed over
 	pub fn of(kvs: &[(Vec<u8>, Vec<u8>)]) -> View {
 		let mut v = View::default();
 		for (k, val) in kvs {
@@ -78,6 +88,8 @@ impl View {
 				}
 			} else if let Some(fp) = rest.strip_prefix("crl/") {
 				v.revoked.insert(fp.to_string());
+			} else if let Some(who) = rest.strip_prefix("ban/") {
+				v.banned.insert(who.to_string());
 			} else if let Some(db) = rest.strip_prefix("db/") {
 				if !val.is_empty() {
 					v.owners.insert(db.to_string(), val.to_string());
@@ -265,6 +277,21 @@ impl Tenants {
 
 	pub fn live(&self, db: &str) -> usize {
 		self.live.lock().unwrap_or_else(|e| e.into_inner()).get(db).copied().unwrap_or(0)
+	}
+}
+
+/// Why a call let through goes on no more, by the state of now: its certificate revoked, its cell taken away or
+/// bound to another database, its user banned. Its sign-in - a cell with no database yet - by the first alone
+pub fn ended(conn: &Conn, view: &View, admitted: &Admitted, path: &str) -> Option<Refusal> {
+	if conn.fps.iter().any(|f| view.revoked.contains(f)) {
+		return Some(Refusal::Unauthenticated("the certificate is revoked".to_string()));
+	}
+	match view.cells.get(&admitted.cell) {
+		_ if path == SIGNIN => None,
+		Some((db, _)) if *db != admitted.db => Some(Refusal::Denied("the cell is another database's now".to_string())),
+		Some((db, user)) if view.banned.contains(&format!("{db}:{user}")) => Some(Refusal::Denied("the user is banned".to_string())),
+		Some(_) => None,
+		None => Some(Refusal::Denied("the cell is no more".to_string())),
 	}
 }
 

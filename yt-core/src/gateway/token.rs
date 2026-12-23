@@ -72,6 +72,12 @@ pub fn check_own(token: &str, keys: &Keys, issuer: &str, audience: &str, now: i6
 	check_with(token, keys, issuer, audience, None, now)
 }
 
+/// A subject that may be a cell's user, as the node takes it: `*` is the database's own backend, `:` and `/` part its
+/// names in the keys
+fn subject_ok(s: &str) -> bool {
+	(1..=255).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_graphic() && !matches!(b, b':' | b'/' | b'*'))
+}
+
 fn check_with(token: &str, keys: &Keys, issuer: &str, audience: &str, org_claim: Option<&str>, now: i64) -> Result<Claims, String> {
 	let jws = Jws::parse(token).map_err(|e| format!("token: {e}"))?;
 	let kid = jws.header.get("kid").and_then(|v| v.as_str()).unwrap_or("");
@@ -96,6 +102,9 @@ fn check_with(token: &str, keys: &Keys, issuer: &str, audience: &str, org_claim:
 		return Err("token: not valid yet".to_string());
 	}
 	let sub = jws.str_claim("sub").filter(|s| !s.is_empty()).ok_or("token: no sub")?.to_string();
+	if !subject_ok(&sub) {
+		return Err("token: its sub is no user's: 1 to 255 printable ASCII characters, none of : / *".into());
+	}
 	let org = match org_claim {
 		Some(name) => jws.claims.get(name).and_then(|v| match v {
 			Value::String(s) => Some(s.clone()),

@@ -51,6 +51,8 @@
 #    jepsen: four of jepsen/'s cases (jepsen/nightly_cases.sh) on YX_HOST, about
 #    20 minutes - the ones that found most of jepsen/findings.md, judged as their
 #    retests were, as a suite of its own.
+#    ytglobal: YT global's free tier end to end (ytglobal/50_e2e.sh), its node on this run's deb,
+#    its closed parts from their checkouts beside this one - without them skipped, said.
 #    LANE_HOST set: three lanes at once, one suites.tsv - unit here, the only
 #    suite this host runs; LANE_SUITES (topology, topology-py) on LANE_HOST; the rest, in turn,
 #    on YX_HOST and RMC_SSH, lxc and migrate on LXC_SSH. LANE_HOST's images are built
@@ -263,18 +265,18 @@ for d in sorted(os.listdir(root)):
 PY
 }
 DEPS_REPOS="${DEPS_REPOS:-$( { echo $DEPS_FIXED; own_deps; } | tr ' ' '\n' | grep -v '^$' | sort -u | tr '\n' ' ')}"
-ALL_SUITES="unit deps $TOPOLOGY_PARTS topology-py hier lxc migrate llm mpp topo topo-faults topo-membership rmc $JEPSEN_PARTS pgbench-m2m"
+ALL_SUITES="unit deps $TOPOLOGY_PARTS topology-py hier lxc migrate llm mpp topo topo-faults topo-membership rmc ytglobal $JEPSEN_PARTS pgbench-m2m"
 # [short] the short set (owner, 2026-11-09): every suite but topo* and jepsen - `--suites short`;
 # it publishes when every suite of it passed, as a whole run does
-SHORT_SUITES="unit deps hier lxc migrate llm mpp rmc"
+SHORT_SUITES="unit deps hier lxc migrate llm mpp rmc ytglobal"
 # [tui] ytctl's TUI is tested apart from the nightly (owner, 2026-11-09): yt-pgxt's
 # ytctl/tests/tui_test.sh, a suite per feature. Here ytctl's unit tests (unit) and its simple
 # use (lxc: install with --batch, purge, reinstall) only
 # suites a coverage measurement does not count, whose counts nothing collects: migrate
 # installs the package as an operator does, and jepsen's nodes run it in an image of
 # their own - asking for them would have every night measure again, since no measurement
-# can list them
-COV_EXEMPT="migrate deps $JEPSEN_PARTS pgbench-m2m"
+# can list them; ytglobal's node runs a ytserv of its own build
+COV_EXEMPT="migrate deps ytglobal $JEPSEN_PARTS pgbench-m2m"
 NIGHTLY_SUITES="$(expand_suites "${NIGHTLY_SUITES:-$ALL_SUITES}")"
 NIGHTLY_PUBLISH="${NIGHTLY_PUBLISH:-1}"
 # Where the builds' containers run (the extension, the glibc/EL9/musl targets):
@@ -1010,6 +1012,22 @@ s_jepsen() { # <half>
 s_pgbench_m2m() {
 	cd "$TESTS/pgbench-m2m" && M2M_LOCKED=1 M2M_OUT="$LOGS/pgbench-m2m" ./run.sh --deb "$SUITE_DEB"
 }
+# [ytglobal] YT global's free tier from sign-up to wipe, its separation and its bans (ytglobal/50_e2e.sh), on
+# YX_HOST: the node made on an image of this run's deb, with the parts that are not published - by yt-cluster's
+# docker/yt-mt/e2e-image.sh, the image GitHub's ytglobal.yml runs too, never pushed here. The node's and the
+# cells' logs of a failed run in the run's logs (ytglobal/); its container goes either way
+s_ytglobal() {
+	local make="$YT_PGXT/docker/yt-mt/e2e-image.sh" base=dbinvent/yt-mt-base rc=0
+	[ -x "$make" ] || { echo "SKIP ytglobal: no checkout of the parts that are not published"; return 77; }
+	[ "${YX_HOST:-local}" = local ] || export DOCKER_HOST="ssh://$YX_HOST"
+	DEB="$DEB" PUSH=0 TRIVY_GATE=0 IMAGE="$base" REPO_DIR="$REPO_DIR" INFRA_APT="$INFRA_APT" "$DIST/docker/publish.sh" "$DEB_V" \
+		|| { echo "  FAIL  ytglobal: no image of $(basename "$DEB")"; return 1; }
+	BASE="$base:$DEB_V" "$make" || { echo "  FAIL  ytglobal: the node's image not built ($make)"; return 1; }
+	(cd "$YT_LITE/yt-sqlite" && cargo build --release) || { echo "  FAIL  ytglobal: yt-sqlite's extension not built"; return 1; }
+	YTG_LOGS="$LOGS/ytglobal" "$TESTS/ytglobal/e2e_image.sh" dbinvent/yt-global-e2e:local || rc=1
+	on_docker_host "docker rm -f ytg-e2e >/dev/null 2>&1; docker volume rm ytg-e2e >/dev/null 2>&1; true" || true
+	return $rc
+}
 # a failed suite's node logs, one file per container, before the next suite's
 # layout replaces the containers; returns 1, the suite stays failed
 rmc_logs() { # <suite>
@@ -1053,7 +1071,7 @@ cov_suite() { # <suite>: where it writes its counts - a fresh volume, or lxc's f
 	unset YX_COV_MOUNT YX_COV_OUT YX_BIN_DIR
 	[ "$COVERAGE" = 1 ] || return 0
 	case "$1" in
-		unit|none|migrate) ;;
+		unit|none|migrate|ytglobal) ;;
 		lxc) mkdir -p "$COV/e2e/lxc"
 			export YX_COV_OUT="$COV/e2e/lxc" YX_BIN_DIR="$YT_PGXT/target/coverage/release" ;;
 		*) export YX_COV_MOUNT="-v $(cov_vol "$1"):/var/lib/yt-cluster-cov"
@@ -1068,7 +1086,7 @@ s_unit_cov() { bash "$HERE/coverage.sh" unit; }
 cov_report() {
 	local s
 	for s in $NIGHTLY_SUITES; do
-		case "$s" in unit|lxc|migrate) continue ;; esac
+		case "$s" in unit|lxc|migrate|ytglobal) continue ;; esac
 		mkdir -p "$COV/e2e/$s"
 		cov_on "$s" "docker run --rm -u 0 -v $(cov_vol "$s"):/c --entrypoint tar $(cov_image "$s") -C /c -cf - . 2>/dev/null; docker volume rm -f $(cov_vol "$s") >/dev/null 2>&1; true" \
 			| tar -x -C "$COV/e2e/$s" 2>/dev/null
@@ -1096,6 +1114,7 @@ run_suite() { # <suite>: where it writes its counts, then the suite - SUITE_MAX_
 		topo-membership) suite topo-membership s_topo_membership ;;
 		rmc) suite rmc s_rmc ;;
 		jepsen-[1-9]) suite "$1" s_jepsen "${1#jepsen-}" ;;
+		ytglobal) suite ytglobal s_ytglobal ;;
 		pgbench-m2m) suite pgbench-m2m s_pgbench_m2m ;;
 		*) printf '%s\t0\t1\t0\tfail\t-\n' "$1" >> "$ROWS"; say "   unknown suite $1"; return 1 ;;
 	esac

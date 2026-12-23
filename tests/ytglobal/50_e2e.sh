@@ -11,7 +11,7 @@
 # it (the identities and the stub listen here, ports 17460-17462); YT_BO - the back office's checkout (DBinvent's,
 # not published), its id/ with its node_modules; YT_BO_BIN - its server's release binary (cargo build --release
 # --features yt-global); YTG_E2E_PORT
-# (17451, the door); YTG_KEEP=1 keeps the container after a passed run (a failed one is always kept).
+# (17451, the door); python3 with venv (grpcio for the direct calls, E17.1); YTG_KEEP=1 keeps the container after a passed run (a failed one is always kept).
 #
 # ## What is asserted
 #
@@ -35,7 +35,8 @@
 #     tenant (POST /v1/ytg/tenants/<id>/issuer): its keys read by the back office into the tenant's own row; a
 #     developer may not name a sign-in off its own domain (YG-E019)
 # E11 a user registers there (an address, verified) and gets an access token for the door - no organization
-# E12 its cell joins through the door with that token, checked against the tenant's own sign-in alone
+# E12 its cell joins through the door with that token, checked against the tenant's own sign-in alone, and nobody asked
+#     to approve it (yt_sec.join_check in the tenant's database)
 # E13 a token of DBinvent's identity, even of the organization that owns the tenant, is not let in there
 # E14 the user's token bound to its cell's key (DPoP, cnf.jkt): the cell goes on with it; another cell that
 #     holds the same token is not let in
@@ -45,6 +46,43 @@
 #     directory outside the application's YT_MIGRATE_DIRS refused
 # E17 DML both ways on it: insert, update, delete from the cell reach the tenant's database; the ones of its
 #     db-admin reach the cell
+# E17.1 the application that embeds a cell sends and gets: a trigger of its own in its SQLite writes a synced table -
+#     its row reaches the tenant's database; its direct calls through the door, with the cell's identity - a key of
+#     its own written and read, a row delivered, the database's rows fetched
+# E17.2 a cell's configuration changed to pull what is not its user's: a table the developer never opened to cells
+#     brings nothing; `cluster_db` changed to another tenant's database and linked again: refused, no row of it comes
+# E17.3 the consequence: that user banned at once - its cell's rows, its etcd and link calls refused; nobody is told
+#     of it by message (no route is set), its developer reads it in its database
+# E17.4 the developer lifts the ban, in its own database only; the row held while banned comes in
+# E17.5 the etcd's separation: another tenant's range read or written, every key, the node's own keys, a management
+#     call - each refused and the user banned at once; another user's range and a path that is none of the door's -
+#     refused and counted: 5 watch, 5 more ban; the other user's key as it was
+# E17.6 the same for a developer: calls at the back office that are not its own (another organization's tenant, its
+#     operators') - refused and counted: 5 watch, 5 more ban, DBinvent told (Telegram), every call of it refused
+#     (YG-E037) until DBinvent lifts it. And at yui (run after E26: its sign-in is E21's): a config table written -
+#     banned at once, at the back office too; roles, databases, the server's files and settings - counted, banned
+# E17.7 a developer's registration is filtered (E6: a company's gets a month), its users' is not: a user of the same
+#     company's address registers at the developer's sign-in and its cell joins
+# B1-B11, the ways round the free tier's rules, each closed:
+# B1  a table opened to cells says whose its rows are: an owner column - each user's cell has its own rows alone, a row
+#     in another's name refused and counted - or shared; neither said: refused (YG-E040)
+# B2  a free database past its 500 MB: its writes stopped within a minute and a half
+# B3  one user's share: a row of more than cell_limits' bytes refused; past its writes of the day that user waits, the
+#     others go on
+# B4  a banned developer's mailbox under another spelling, a new organization: refused (YG-E037); a banned user signed
+#     up again: its device is not let in as the new user's
+# B5  one free tier a person: the same mailbox spelled another way (YG-E025), the same Cloudflare account under another
+#     organization (YG-E039), an address not verified (YG-E038)
+# B6  a user named *, or with : or / in its id, is not taken (YG-E006)
+# B7  a watch open when its user is banned is ended
+# B8  a banned developer's database held - its writes refused - and let go with the lift
+# B9  fifty refused calls a day, none close to another: watched. B10 a watch ends by itself a day on
+# B11 the developer's sign-in signs with a new key: a user of it joins, one of the old key goes on
+# D1  a user's device past its number waits; its developer sees it at yui and lets it in, another it refuses; another
+#     developer cannot. D2 its banned users there, lifted there
+# O1  DBinvent's operators' page (the dash's sessions, DASH_OPERATORS): the developers' bans, lifted there; any other
+#     account 403. O2 a company's license waits for a review, DBinvent told (Telegram): approved for a year, or refused.
+#     O3 a database's free period extended, its tier changed
 # E18 the developer's notice routes, set in its dashboard: Telegram (its bot, its chat) and email (Cloudflare Email
 #     Sending, its own account): kept in its database with their keys sealed - no plain key there; another
 #     developer sets none for this tenant
@@ -132,10 +170,10 @@ bo() {
 accounts() { printf '%s' "$1" > "$W/accounts.json"; }
 yx() { rh "docker exec $NAME gosu postgres ytctl $* --yes -U postgres -d postgres -t public.yt_config" 2>&1 || true; }
 info() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$W/$1/info.json" "$2" 2>/dev/null || true; }
-cell() { # cell <name> <token>: a cell process for 900 s, linked through the door
+cell() { # cell <name> <token>: a cell process for 3300 s, linked through the door
 	mkdir -p "$W/$1"
 	mkdir -p "$W/$1/schema"
-	YT_MIGRATE_DIRS="$W/$1/schema" python3 "$HERE/cell.py" "$W/$1" "$EXT" "http://$DOOR_HOST:$PORT" "$ROOT" "$DB" "$2" 900 >"$W/$1/cell.log" 2>&1 &
+	YT_MIGRATE_DIRS="$W/$1/schema" python3 "$HERE/cell.py" "$W/$1" "$EXT" "http://$DOOR_HOST:$PORT" "$ROOT" "$DB" "$2" 3300 >"$W/$1/cell.log" 2>&1 &
 	PIDS+=("$!")
 }
 in_cell() { # in_cell <name> <sql>: its rows, once the cell ran it
@@ -145,20 +183,31 @@ in_cell() { # in_cell <name> <sql>: its rows, once the cell ran it
 	cat "$W/$1/in/$n.out"
 }
 granted() { [ "$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(bool(d.get("granted")) and bool(d.get("tls")))' "$W/$1/info.json" 2>/dev/null)" = True ]; }
-approve() { # approve <cell> <user>: its join approved and its database and user written, as the yt-mt's operator (M6)
-	local u fp o
-	wait_for 60 test -s "$W/$1/info.json" || true
-	u="$(info "$1" uuid)"; fp="$(info "$1" fingerprint)"
-	for _ in $(seq 1 40); do
-		o="$(yx --skv-approve "$u" --fingerprint "$fp")"
-		case "$o" in *Approved*|*"already"*) break ;; esac
-		sleep 3
-	done
-	q postgres "begin; delete from public.yt_config where module = 'K' and name = 'db:$u';
-		insert into public.yt_config (name, module, value) values ('db:$u', 'K', '$DB:$2'); select yt_complete(true); commit;" >/dev/null || true
+device() { # device <cell> <user>: what the tenant's database says of its device: "<state> <by>"
+	q $DB "select state || ' ' || by from yt_sec.device where uuid::text = '$(info "$1" uuid)' and who = '$2' order by asked desc limit 1" 2>/dev/null
+}
+# admitted <cell> <user>: let in with nobody asked - its join checked in the tenant's database, its scope written
+admitted() {
+	wait_for 180 granted "$1" || true
+	[ "$(device "$1" "$2")" = "approved auto" ] && [ "$(q postgres "select value from public.yt_config where module = 'K' and name = 'db:$(info "$1" uuid)'" 2>/dev/null)" = "$DB:$2" ]
 }
 t_row() { [ "$(q $DB "select v from public.t where id = $1" 2>/dev/null)" = "$2" ]; }
 joins() { [ "$(q postgres "select count(*) from public.yt_config where module = 'J' and name like '%$(info "$1" uuid)%'" 2>/dev/null)" != 0 ]; }
+
+# tg_seen <who> <words>: DBinvent's bot told its chat of `who`, the text with `words`
+tg_seen() {
+	python3 - "$W/calls.jsonl" "$1" "$2" <<'PY'
+import json, sys
+n = 0
+for l in open(sys.argv[1]):
+    c = json.loads(l)
+    b = c.get("body") or {}
+    if c["path"] == "/bot<token>/sendMessage" and c["keyed"] and str(b.get("chat_id")) == "-100999" \
+            and sys.argv[2] in b.get("text", "") and sys.argv[3] in b.get("text", ""):
+        n += 1
+print(n)
+PY
+}
 
 # ── E1 the yt-mt, with the back office's role ───────────────────────────────
 accounts "{\"bots\": [\"$OPSBOT\"]}"
@@ -178,6 +227,7 @@ rh "docker run -d --name $NAME --hostname $NAME --label com.dbinvent.keep=ytg-te
 	-e YT_MT_JWKS_URL=http://$ADDR:$ID_PORT/api/auth/jwks -e YT_MT_BO_ADDR=127.0.0.1 \
 	-e YT_NOTIFY_TELEGRAM_API=http://$ADDR:$STUB_PORT -e YT_NOTIFY_CF_API=http://$ADDR:$STUB_PORT/client/v4 -e YT_MT_SSO=/dev/null \
 	-e YT_MT_WRITES_A_DAY=20000 -e YT_MT_WRITES_A_SECOND=10 -e YT_MT_TENANT_CONNECTION_LIMIT=20 -e YT_MT_TENANT_STATEMENT_TIMEOUT=2s \
+	-e YT_MT_CELL_LIMITS=65536,60,8388608 \
 	-p $PORT:7443 $IMG" >/dev/null
 conf=""; end=$((SECONDS + 900))
 while [ "$SECONDS" -lt "$end" ]; do
@@ -185,9 +235,9 @@ while [ "$SECONDS" -lt "$end" ]; do
 	[ -n "$conf" ] && break; sleep 5
 done
 if [ "$conf" = "[yt-mt-conf] bo: the back office" ] && [ "$(q postgres "select rolcreaterole and not rolsuper and not rolcreatedb and rolcanlogin from pg_roles where rolname = 'yt_bo'")" = t ] \
-	&& [ "$(q postgres "select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'yt_mt' and p.prosecdef")" = "create_tenant,detach,drop_tenant,isolate,lock_info,read_only,wipe_tenant" ] \
+	&& [ "$(q postgres "select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'yt_mt' and p.prosecdef")" = "create_tenant,detach,dev_account,drop_tenant,isolate,lock_info,read_only,wipe_tenant" ] \
 	&& [ "$(q postgres "select has_function_privilege('public', 'yt_info(text)', 'execute')")" = f ]; then
-	ok "E1 the yt-mt set itself up; the back office's role: CREATEROLE, a login, no superuser - yt_mt's 6 catalog functions and lock_info; yt_info no PUBLIC's"
+	ok "E1 the yt-mt set itself up; the back office's role: CREATEROLE, a login, no superuser - yt_mt's 7 catalog functions and lock_info; yt_info no PUBLIC's"
 else
 	bad "E1 the yt-mt or its back office part: [$conf] $(rh "docker logs $NAME 2>&1 | grep -a 'yt-mt' | tail -3")"; summary
 fi
@@ -210,11 +260,13 @@ rh "docker exec -i $NAME bash -c 'cat > /usr/local/bin/bo-call && chmod 755 /usr
 #!/bin/bash
 # bo-call <method> <path>: stdin's first line the bearer token, the rest the JSON body; the body, then the status
 read -r t
+# session:<token>, a dash account's instead: its cookie
+case "$t" in session:*) h="cookie: signon_session=${t#session:}" ;; *) h="authorization: Bearer $t" ;; esac
 body="$(cat || true)"
 if [ -n "$body" ]; then
-	curl -sS --max-time 180 -X "$1" -H "authorization: Bearer $t" -H "content-type: application/json" --data-binary "$body" -w '\n%{http_code}' "http://127.0.0.1:8100$2"
+	curl -sS --max-time 180 -X "$1" -H "$h" -H "content-type: application/json" --data-binary "$body" -w '\n%{http_code}' "http://127.0.0.1:8100$2"
 else
-	curl -sS --max-time 180 -X "$1" -H "authorization: Bearer $t" -w '\n%{http_code}' "http://127.0.0.1:8100$2"
+	curl -sS --max-time 180 -X "$1" -H "$h" -w '\n%{http_code}' "http://127.0.0.1:8100$2"
 fi
 X
 q postgres "select 'create database bo' where not exists (select 1 from pg_database where datname = 'bo') \gexec" >/dev/null
@@ -235,10 +287,14 @@ YTG_TEST_EMAIL='$TEST_MAIL'
 YTG_TEST_ORG='$TEST_ORG'
 YTG_CF_API='http://$ADDR:$STUB_PORT/client/v4'
 YTG_SEC_PULL_SEC=5
+DASH_OPERATORS='ops@example.com'
+LICENSE_KEY_FILE='$MT/license-test.pem'
 YTG_TELEGRAM_API='http://$ADDR:$STUB_PORT'
 NOTIFY_TELEGRAM_TOKEN='$OPSBOT'
 NOTIFY_TELEGRAM_CHAT='-100999'
 ENV
+# a license key of this run's own
+rh "docker exec $NAME bash -c 'openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $MT/license-test.pem 2>/dev/null; chown postgres:postgres $MT/license-test.pem; chmod 600 $MT/license-test.pem'"
 rh "docker exec $NAME bash -c 'echo \"127.0.0.1:5432:*:yt_bo:\$(cat $MT/yt_bo.pw)\" > /var/lib/postgresql/.pgpass && chown postgres:postgres /var/lib/postgresql/.pgpass && chmod 600 /var/lib/postgresql/.pgpass'"
 rh "docker exec -d $NAME bash -c 'cd /var/lib/postgresql && set -a && . $MT/bo.env && exec gosu postgres $BO_NAME > $MT/bo.log 2>&1'"
 bo_up() { rh "docker exec $NAME curl -fsS --max-time 5 http://127.0.0.1:8100/health"; }
@@ -271,7 +327,7 @@ else bad "E4 no tenant: $CODE $BODY $(rh "docker exec $NAME tail -5 $MT/bo.log")
 r1="$(qbo $DB "select count(*) from public.yt_config" || true)"
 r2="$(qbo postgres "create database bo_try" || true)"
 r3="$(qbo postgres "select yt_info('U+create:a_bocannotmake:public.%')" || true)"
-r4="$(qbo $DB "select yt_mt.setting('writes_a_day', '0')" || true)"
+r4="$(qbo $DB "select yt_mt.setting('etcd_limits', '0,0,0')" || true)"
 r5="$(q $DB "select has_function_privilege('$DB', 'yt_info(text)', 'execute')" || true)"
 r6="$(dba $DB "select yt_info('U+drop:a_notatenant01')" || true)"
 if [[ "$r1" == *"permission denied"* ]] && [[ "$r2" == *"permission denied"* ]] && [[ "$r3" == *"permission denied"* ]] \
@@ -283,6 +339,7 @@ else bad "E5 the back office's role: config [$r1] create database [$r2] yt_info 
 idp $ID_PORT /test/account "{\"email\": \"ann@acme.example\", \"password\": \"$(pwd_)\", \"verify\": true, \"org\": {\"name\": \"Acme\", \"slug\": \"acme\"}}" >/dev/null
 ANN="$(devtok ann@acme.example || true)"
 bo POST /v1/ytg/tenants "$ANN" '{}'
+ANN_DB="$(jv "$BODY" 'd["db"]' || true)"
 days="$(q bo "select extract(day from free_until - created)::int from ytg_tenant where db = '$(jv "$BODY" 'd["db"]')'" 2>/dev/null || true)"
 if [ "$CODE" = 201 ] && [ "$(jv "$BODY" 'd["personal"]')" = False ] && [ "$days" = 30 ] && [[ "$(jv "$BODY" 'd["why"]')" == *"a company's email domain"* ]]; then
 	ok "E6 a company's developer: its free tier ends 30 days on - $(jv "$BODY" 'd["why"]')"
@@ -344,16 +401,15 @@ else bad "E11 the user: [$r] its token [$uc]"; fi
 
 # ── E12 its cell joins through the door ─────────────────────────────────────
 dba $DB "create table if not exists public.t (id bigint primary key, v text)" >/dev/null || true
-bo POST "/v1/ytg/tenants/$TID/tables" "$TEST_TOK" '{"table": "public.t"}'
+bo POST "/v1/ytg/tenants/$TID/tables" "$TEST_TOK" '{"table": "public.t", "shared": true}'
 tables="$CODE"
 cell c1 "$UTOK"
-approve c1 "$UNA"
-if [ "$tables" = 200 ] && wait_for 180 granted c1; then
+if [ "$tables" = 200 ] && admitted c1 "$UNA"; then
 	in_cell c1 "insert into t values (1, 'from una')" >/dev/null || true
 	if wait_for 120 t_row 1 "from una"; then
-		ok "E12 its cell joined through the door with its sign-in's token (the tenant's own issuer), its row reached $DB"
+		ok "E12 its cell joined through the door with its sign-in's token (the tenant's own issuer), nobody asked to approve it; its row reached $DB"
 	else bad "E12 joined, but its row did not reach $DB: $(info c1 problem)"; fi
-else bad "E12 the cell did not join: table [$tables $BODY] link [$(cat "$W/c1/link.out" 2>/dev/null)] info [$(head -c 300 "$W/c1/info.json" 2>/dev/null)]"; fi
+else bad "E12 the cell did not join: table [$tables $BODY] its device [$(device c1 "$UNA")] link [$(cat "$W/c1/link.out" 2>/dev/null)] info [$(head -c 300 "$W/c1/info.json" 2>/dev/null)]"; fi
 
 # ── E13 DBinvent's identity's token is not let in there ─────────────────────
 idp $ID_PORT /test/account "{\"email\": \"una@gmail.com\", \"password\": \"$(pwd_)\", \"verify\": true, \"org_id\": \"$TEST_ORG\"}" >/dev/null
@@ -398,7 +454,7 @@ rh "docker cp - $NAME:/usr/local/bin/" < <(tar -C "$(dirname "$(command -v sge)"
 rh "docker exec -i $NAME bash -c 'mkdir -p /tmp/sg && cat > /tmp/sg/S1__items.yaml'" <<< "$SCHEMA"
 sg="$(rh "docker exec $NAME bash -c 'cd /tmp/sg && sge --db_url \"host=127.0.0.1 port=6432 user=yui_dba password=\$(cat $MT/yui_dba.pw) dbname=$DB sslmode=disable\" --source_dir /tmp/sg migrate 2>&1'" || true)"
 own="$(q $DB "select pg_get_userbyid(relowner) from pg_class where oid = to_regclass('public.items')" || true)"
-bo POST "/v1/ytg/tenants/$TID/tables" "$TEST_TOK" '{"table": "public.items"}'
+bo POST "/v1/ytg/tenants/$TID/tables" "$TEST_TOK" '{"table": "public.items", "shared": true}'
 if [ "$own" = "$DB" ] && [ "$CODE" = 200 ]; then
 	ok "E15 sge migrated the developer's schema into $DB through ytproxy, as its owner; public.items set up for its cells"
 else bad "E15 sge on $DB: owner [$own] sge [$(printf '%s' "$sg" | tail -3 | tr '\n' ' ')] tables [$CODE $BODY]"; fi
@@ -432,6 +488,307 @@ if [ "$up1$down1$both$gone" = yesyesyesyes ]; then
 	ok "E17 DML both ways on public.items: insert, update and delete of the cell reached $DB, its db-admin's reached the cell"
 else bad "E17 DML: up [$up1] down [$down1] updates [$both] deletes [$gone] - $(info c1 problem)"; fi
 
+# ── E17.1 the application that embeds a cell sends and gets ──────────────────
+GWU="$(rh "docker exec $NAME cat $MT/gw.uuid" || true)"
+TEN="${DB#a_}"; BOB_TEN="${BOB_DB#a_}"
+if ! { python3 -m venv "$W/venv" && "$W/venv/bin/pip" install -q grpcio cryptography; } > "$W/venv.log" 2>&1; then
+	bad "E17.1 grpcio not installed in the run's venv: $(tail -2 "$W/venv.log")"
+fi
+# newuser <email>: a user registered at the developer's sign-in -> NU its id, NT its token for the door
+newuser() {
+	NU="$(jv "$(idp $DEV_PORT /test/account "{\"email\": \"$1\", \"password\": \"$(pwd_)\", \"verify\": true}")" 'd["user"]')"
+	NT="$(jv "$(idp $DEV_PORT /test/token "{\"email\": \"$1\", \"client\": \"app\"}")" 'd["access_token"]')"
+}
+# direct <cell> <user> <token> <op> [<arg>...]: one call of the application that embeds the cell (direct.py) -> its line
+direct() {
+	GATEWAY="$DOOR_HOST:$PORT" GATEWAY_UUID="$GWU" KEY_DIR="$W/$1/key" CELL_USER="$2" ACCESS_TOKEN="$3" \
+		"$W/venv/bin/python" "$HERE/direct.py" "${@:4}" 2>&1 | tail -1 || true
+}
+# a user's state in the tenant's database, as its developer reads it
+ust() { dba $DB "select yt_sec.state('$1')" 2>/dev/null | tail -1; }
+ust_is() { [ "$(ust "$1")" = "$2" ]; }
+item_is() { [ "$(q $DB "select name from public.items where id = $1" 2>/dev/null)" = "$2" ]; }
+ITEMS='create table if not exists items (id bigint primary key, name varchar(80), qty integer)'
+newuser dan@acme.example; DAN="$NU"; DTOK="$NT"
+mkdir -p "$W/c5"
+# its own table, never synced, and its own trigger: each row of it an item sent
+printf '%s\n;;\n' "$ITEMS" "select yt_setup('items')" "create table basket (id integer primary key, name text, qty int)" > "$W/c5/prelink.sql"
+printf '%s' "create trigger basket_sent after insert on basket begin insert into items (id, name, qty) values (new.id, new.name, new.qty); end" >> "$W/c5/prelink.sql"
+cell c5 "$DTOK"
+admitted c5 "$DAN" || true
+in_cell c5 "insert into basket values (101, 'by its trigger', 1)" >/dev/null || true
+trig="$(wait_for 120 item_is 101 "by its trigger" && echo yes || echo "no: $(info c5 problem)")"
+wait_for 60 test -s "$W/c5/identity" || true
+# the link stopped: from here on the application makes the calls itself
+in_cell c5 "select yt_unlink()" >/dev/null || true
+d_put="$(direct c5 "$DAN" "$DTOK" put "/a/$TEN/o/$DAN/hello" "from the app" || true)"
+d_get="$(direct c5 "$DAN" "$DTOK" get "/a/$TEN/o/$DAN/hello" || true)"
+d_row="$(direct c5 "$DAN" "$DTOK" deliver "$DB" public.items 102 "by a direct call" 2 || true)"
+sent="$(wait_for 60 item_is 102 "by a direct call" && echo yes || echo no)"
+dba $DB "insert into public.items values (103, 'to the app', 3)" >/dev/null || true
+got_103() { [[ "$(direct c5 "$DAN" "$DTOK" fetch || true)" == *"$DB.public.items id=103 name=to the app qty=3"* ]]; }
+got="$(wait_for 60 got_103 && echo yes || echo "no: $(direct c5 "$DAN" "$DTOK" fetch | tail -c 300)")"
+if [ "$trig" = yes ] && [ "$d_put" = "ok put" ] && [ "$d_get" = "ok from the app" ] && [ "$sent" = yes ] && [ "$got" = yes ] && [ "$(ust "$DAN")" = none ]; then
+	ok "E17.1 the application sends by its SQLite's own trigger and by direct calls (a key put, a row delivered), and gets (its key, the database's rows)"
+else bad "E17.1 the application: its trigger [$trig] put [$d_put] get [$d_get] deliver [$d_row] in $DB [$sent] fetch [$got] its state [$(ust "$DAN")]"; fi
+
+# ── E17.2 a cell's configuration changed to pull ────────────────────────────
+# the developer's table it never opened to cells; another tenant's table of the same name, open to that tenant's cells
+dba $DB "create table public.vault (id bigint primary key, v text)" >/dev/null || true
+dba $DB "insert into public.vault values (1, 'not for cells')" >/dev/null || true
+BOB="$(devtok bob@gmail.com || true)"
+BOB_TID="$(q bo "select id from ytg_tenant where db = '$BOB_DB'" || true)"
+dba $BOB_DB "create table public.items (id bigint primary key, name varchar(80), qty integer)" >/dev/null || true
+bo POST "/v1/ytg/tenants/$BOB_TID/tables" "$BOB" '{"table": "public.items", "shared": true}'; bob_tab="$CODE"
+dba $BOB_DB "insert into public.items values (900, 'of another tenant', 9)" >/dev/null || true
+newuser eve@gmail.com; EVE="$NU"; ETOK="$NT"
+mkdir -p "$W/c6"
+printf '%s\n;;\n' "$ITEMS" "select yt_setup('items')" "create table vault (id bigint primary key, v text)" > "$W/c6/prelink.sql"
+printf '%s' "select yt_setup('vault')" >> "$W/c6/prelink.sql"
+cell c6 "$ETOK"
+admitted c6 "$EVE" || true
+in_cell c6 "insert into items values (110, 'of eve', 1)" >/dev/null || true
+joined="$(wait_for 120 item_is 110 "of eve" && echo yes || echo "no: $(info c6 problem)")"
+got_c6() { [ "$(in_cell c6 "select name from items where id = 103")" = "to the app" ]; }
+down="$(wait_for 120 got_c6 && echo yes || echo no)"
+vault="$(in_cell c6 "select count(*) from vault" || true)"
+wait_for 60 test -s "$W/c6/identity" || true
+e_before="$(direct c6 "$EVE" "$ETOK" put "/a/$TEN/o/$EVE/mine" 1 || true)"
+# relink <database>: the cell's cluster_db set to it, and linked again
+relink() {
+	in_cell c6 "insert or replace into yt_config (name, module, value) values ('cluster_db', 'L', '$1')" >/dev/null || true
+	in_cell c6 "select yt_link('http://$DOOR_HOST:$PORT', '$ROOT', '$ETOK')" >/dev/null || true
+}
+relink "$BOB_DB"
+wait_for 90 ust_is "$EVE" banned || true
+estate="$(ust "$EVE")"
+sleep 10
+pulled="$(in_cell c6 "select (select count(*) from items where id = 900) || ':' || (select count(*) from vault)" || true)"
+why="$(dba $DB "select kind || ' ' || source from yt_sec.attempt where who = '$EVE' order by id desc limit 1" || true)"
+if [ "$joined$down" = yesyes ] && [ "$bob_tab" = 200 ] && [ "$e_before" = "ok put" ] && [ "$vault" = 0 ] && [ "$pulled" = 0:0 ] && [ "$why" = "other-db link" ]; then
+	ok "E17.2 a cell's configuration changed to pull: a table not opened to cells brought nothing; cluster_db of another tenant refused ($why), no row of it came"
+else bad "E17.2 the changed configuration: joined [$joined] rows down [$down] the other tenant's table [$bob_tab $BODY] its own call before [$e_before] vault [$vault] pulled [$pulled] the attempt [$why]"; fi
+
+# ── E17.3 the consequence: a ban, and no message ────────────────────────────
+in_cell c6 "insert into items values (111, 'while banned', 1)" >/dev/null || true
+b_put="$(direct c6 "$EVE" "$ETOK" put "/a/$TEN/o/$EVE/mine" 2 || true)"
+b_fetch="$(direct c6 "$EVE" "$ETOK" fetch || true)"
+sleep 20
+held="$(q $DB "select count(*) from public.items where id = 111" || true)"
+told="$(grep -c -- "$EVE" "$W/calls.jsonl" || true)"
+noticed="$(q $DB "select count(*) from yt_sec.notice where who = '$EVE'" || true)"
+if [ "$estate" = banned ] && [[ "$b_put" == "refused "* ]] && [[ "$b_fetch" == "refused "* ]] && [ "$held" = 0 ] && [ "$told" = 0 ] && [ "$noticed" = 0 ]; then
+	ok "E17.3 the attempt banned its user at once: its cell's row held, its etcd and link calls refused; no message sent of it"
+else bad "E17.3 the ban: state [$estate] put [$b_put] fetch [$b_fetch] its row in $DB [$held] messages that name it [$told] notices [$noticed]"; fi
+
+# ── E17.4 the developer lifts it ────────────────────────────────────────────
+relink "$DB"
+dba $BOB_DB "select yt_sec.unban('$EVE')" >/dev/null 2>&1 || true
+still="$(ust "$EVE")"
+elift="$(dba $DB "select yt_sec.unban('$EVE')" || true)"
+back="$(wait_for 150 item_is 111 "while banned" && echo yes || echo "no: $(info c6 problem)")"
+# etcd reads a user's state again 30 s on
+let_in() { [ "$(direct c6 "$EVE" "$ETOK" put "/a/$TEN/o/$EVE/mine" 3)" = "ok put" ]; }
+again="$(wait_for 90 let_in && echo yes || echo no)"
+if [ "$still" = banned ] && [ "$elift" = "lifted $EVE" ] && [ "$back$again" = yesyes ] && ust_is "$EVE" lifted; then
+	ok "E17.4 the developer lifted its user's ban (another developer's lift changed nothing): the row held came in, its calls go on"
+else bad "E17.4 the lift: after another developer's [$still] its own [$elift] the held row [$back] its calls [$again] state [$(ust "$EVE")]"; fi
+
+# ── E17.5 the etcd's separation ─────────────────────────────────────────────
+u_put="$(direct c1 "$UNA" "$BOUND" put "/a/$TEN/o/$UNA/secret" "una's" || true)"
+b_in="$(direct c6 "$EVE" "$ETOK" get "/a/$TEN/o/$EVE/mine" || true)"
+# hostile <label> <kind> <op> <arg>...: the call refused, eve banned at once for it; then lifted by the developer
+SEP=""
+hostile() {
+	local n r k st own
+	n="$(dba $DB "select coalesce(max(id), 0) from yt_sec.attempt" || true)"
+	r="$(direct c6 "$EVE" "$ETOK" "${@:3}" || true)"
+	wait_for 30 ust_is "$EVE" banned || true
+	st="$(ust "$EVE")"
+	k="$(dba $DB "select string_agg(distinct kind, ',') from yt_sec.attempt where id > ${n:-0} and who = '$EVE'" || true)"
+	own="$(direct c6 "$EVE" "$ETOK" put "/a/$TEN/o/$EVE/mine" 4 || true)"
+	dba $DB "select yt_sec.unban('$EVE')" >/dev/null || true
+	if [[ "$r" != "refused "* ]] || [ "$st" != banned ] || [ "$k" != "$2" ] || [[ "$own" != "refused "* ]] || ! wait_for 90 let_in; then
+		SEP+=" $1: [$r] state [$st] kind [$k] its own key then [$own];"
+	fi
+}
+hostile "another tenant's range" other-db prefix "/a/$BOB_TEN/"
+hostile "a write to another tenant" other-db put "/a/$BOB_TEN/o/$EVE/x" 1
+hostile "every key" other-db range '\0' '\0'
+hostile "the node's own keys" management prefix /yt/
+hostile "a management call" management call /etcdserverpb.Auth/UserList
+if [ "$u_put" = "ok put" ] && [ "$b_in" = "ok 3" ] && [ -z "$SEP" ]; then
+	ok "E17.5 etcd: another tenant's range read or written, every key, the node's own keys, a management call: each refused, its user banned at once"
+else bad "E17.5 etcd: una's own key [$u_put] eve's own [$b_in]$SEP"; fi
+# counted: another user's range and outbox, a path that is none of the door's
+c_out=""
+for _ in 1 2 3 4; do c_out+="$(direct c6 "$EVE" "$ETOK" prefix "/a/$TEN/o/$UNA/" || true);"; done
+c_out+="$(direct c6 "$EVE" "$ETOK" put "/a/$TEN/o/$UNA/secret" "eve's" || true);"
+wait_for 30 ust_is "$EVE" watch || true
+w1="$(ust "$EVE")"; w_own="$(direct c6 "$EVE" "$ETOK" put "/a/$TEN/o/$EVE/mine" 5 || true)"
+for _ in 1 2 3; do c_out+="$(direct c6 "$EVE" "$ETOK" prefix "/a/$TEN/d/$UNA/" || true);"; done
+for _ in 1 2; do c_out+="$(direct c6 "$EVE" "$ETOK" call /node.Node/state || true);"; done
+wait_for 30 ust_is "$EVE" banned || true
+w2="$(ust "$EVE")"
+kinds="$(dba $DB "select string_agg(kind || ' ' || source || ' ' || n, ',' order by kind) from (select kind, source, count(*) n from yt_sec.attempt
+	where who = '$EVE' and not hostile group by kind, source) x" || true)"
+u_get="$(direct c1 "$UNA" "$BOUND" get "/a/$TEN/o/$UNA/secret" || true)"
+let="$(grep -o 'ok[^;]*;' <<< "$c_out" | head -3 || true)"
+if [ -z "$let" ] && [ "$w1" = watch ] && [ "$w_own" = "ok put" ] && [ "$w2" = banned ] && [ "$kinds" = "other-user etcd 8,refused door 2" ] && [ "$u_get" = "ok una's" ]; then
+	ok "E17.5 another user's keys, and a path that is none of the door's: refused and counted - 5 watched, 5 more banned; una's key as it was"
+else bad "E17.5 counted: let through [$let] after 5 [$w1] its own call then [$w_own] after 10 [$w2] audited [$kinds] una's key [$u_get] answers [$(head -c 400 <<< "$c_out")]"; fi
+dba $DB "select yt_sec.unban('$EVE')" >/dev/null || true
+in_cell c6 "select yt_unlink()" >/dev/null || true
+
+# ── E17.6 a developer's suspicious calls at the back office ─────────────────
+accounts "{\"bots\": [\"$OPSBOT\"]}"
+INST="$(q bo "select id from ytg_instance where name = 'm1'" || true)"
+OPS_TOK="$(devtok ops@example.com || true)"
+GIL_SUB="$(jv "$(idp $ID_PORT /test/account "{\"email\": \"gil@gmail.com\", \"password\": \"$(pwd_)\", \"verify\": true, \"org\": {\"name\": \"Gil\", \"slug\": \"gil\"}}" || true)" 'd["user"]')"
+GIL="$(devtok gil@gmail.com || true)"
+bo POST /v1/ytg/tenants "$GIL" '{}'
+GIL_DB="$(jv "$BODY" 'd["db"]')"
+gstate() { q yt_global "select yt_sec.state('$1')" 2>/dev/null; }
+g1=""
+for _ in 1 2 3; do bo POST "/v1/ytg/tenants/$TID/notify" "$GIL" '{"kind": "telegram", "target": "-1", "secret": "1:x"}'; g1+="$CODE "; done
+for _ in 1 2; do bo POST "/v1/ytg/orgs/$TEST_ORG/wipe" "$GIL"; g1+="$CODE "; done
+gw="$(gstate "$GIL_SUB")"
+bo GET /v1/ytg/tenants "$GIL"; gserved="$CODE"
+g2=""
+for _ in 1 2 3; do bo POST "/v1/ytg/instances/$INST/developers/$GIL_SUB/unban" "$GIL"; g2+="$CODE "; done
+for _ in 1 2; do bo POST "/v1/ytg/tenants/$BOB_TID/tables" "$GIL" '{"table": "public.items", "shared": true}'; g2+="$CODE "; done
+gb="$(gstate "$GIL_SUB")"
+bo GET /v1/ytg/tenants "$GIL"; gout="$CODE $BODY"
+# [B4] [B8] while gil is banned: its database held, its mailbox under another spelling refused
+held_is() { [ "$(q bo "select held from ytg_tenant where db = '$1'" 2>/dev/null)" = "$2" ]; }
+wait_for 60 held_is "$GIL_DB" t || true
+hold_on="$(q bo "select held from ytg_tenant where db = '$GIL_DB'" || true) $(q $GIL_DB "select value from public.yt_config where module = 'C' and name = 'frozen'" || true)"
+hold_w="$(dba $GIL_DB "create table public.while_held (id int)" || true)"
+idp $ID_PORT /test/account "{\"email\": \"g.i.l+again@gmail.com\", \"password\": \"$(pwd_)\", \"verify\": true, \"org\": {\"name\": \"Gil again\", \"slug\": \"gil-again\"}}" >/dev/null
+GIL2="$(devtok g.i.l+again@gmail.com || true)"
+bo POST /v1/ytg/tenants "$GIL2" '{}'; again_dev="$CODE $BODY"
+gtold() { [ "$(tg_seen "$GIL_SUB" "$1")" = 1 ]; }
+wait_for 60 gtold banned || true
+gtg="$(tg_seen "$GIL_SUB" banned)"
+bo POST "/v1/ytg/instances/$INST/developers/$GIL_SUB/unban" "$OPS_TOK"; glift="$CODE $(jv "$BODY" 'd.get("lifted")')"
+gback() { bo GET /v1/ytg/tenants "$GIL"; [ "$CODE" = 200 ]; }
+wait_for 30 gback || true
+if [ -n "$GIL_DB" ] && [ "$g1" = "404 404 404 403 403 " ] && [ "$gw" = watch ] && [ "$gserved" = 200 ] && [ "$g2" = "403 403 403 404 404 " ] && [ "$gb" = banned ] \
+	&& [[ "$gout" == 403*YG-E037* ]] && [ "$gtg" = 1 ] && [ "$glift" = "200 True" ] && [ "$CODE" = 200 ]; then
+	ok "E17.6 a developer's calls that are not its own at the back office: refused - 5 watched, 5 more banned; DBinvent told (Telegram), its every call refused (YG-E037) until DBinvent lifted it"
+else bad "E17.6 the developer: tenant [$GIL_DB] calls [$g1] state [$gw] served [$gserved] calls [$g2] state [$gb] then [$gout] telegram [$gtg] the lift [$glift] after it [$CODE]"; fi
+
+# ── B4, B8 the banned developer's databases, and the same person again ──────
+wait_for 60 held_is "$GIL_DB" f || true
+hold_off="$(q bo "select held from ytg_tenant where db = '$GIL_DB'" || true) $(q $GIL_DB "select value from public.yt_config where module = 'C' and name = 'frozen'" || true)"
+held_go() { [ -z "$(dba $GIL_DB "create table if not exists public.after_lift (id int)")" ]; }
+wait_for 60 held_go || true
+hold_w2="$(q $GIL_DB "select to_regclass('public.after_lift') is not null and to_regclass('public.while_held') is null" || true)"
+if [ "$hold_on" = "t true" ] && [[ "$hold_w" == *"is frozen"* ]] && [ "$hold_off" = "f false" ] && [ "$hold_w2" = t ]; then
+	ok "B8 a banned developer's database held - frozen on its yt-mt, its own writes refused - and let go with the lift"
+else bad "B8 the hold: banned [$hold_on] a write then [$hold_w] lifted [$hold_off] a write then [$hold_w2]"; fi
+if [ -n "$GIL2" ] && [[ "$again_dev" == 403*YG-E037* ]]; then ok "B4 a banned developer's mailbox under another spelling, a new organization: refused (YG-E037)"
+else bad "B4 the same person again: token [${GIL2:0:12}] [$again_dev]"; fi
+
+# ── B5 one free tier a person ───────────────────────────────────────────────
+idp $ID_PORT /test/account "{\"email\": \"b.o.b+two@gmail.com\", \"password\": \"$(pwd_)\", \"verify\": true, \"org\": {\"name\": \"Bob two\", \"slug\": \"bob-two\"}}" >/dev/null
+bo POST /v1/ytg/tenants "$(devtok b.o.b+two@gmail.com || true)" '{}'; two="$CODE $BODY"
+idp $ID_PORT /test/account "{\"email\": \"hal@gmail.com\", \"password\": \"$(pwd_)\", \"verify\": true, \"org\": {\"name\": \"Hal\", \"slug\": \"hal\"}}" >/dev/null
+accounts "{\"bots\": [\"$OPSBOT\"], \"$CFA\": {\"token\": \"$CFT\", \"type\": \"standard\", \"zones\": [{\"name\": \"bobapp.dev\", \"plan\": \"free\"}]}}"
+bo POST /v1/ytg/cloudflare "$(devtok hal@gmail.com || true)" "{\"account\": \"$CFA\", \"token\": \"$CFT\", \"domain\": \"id.bobapp.dev\"}"; shared_cf="$CODE $BODY"
+idp $ID_PORT /test/account "{\"email\": \"kit@gmail.com\", \"password\": \"$(pwd_)\", \"org\": {\"name\": \"Kit\", \"slug\": \"kit\"}}" >/dev/null
+bo POST /v1/ytg/tenants "$(devtok kit@gmail.com || true)" '{}'; unverified="$CODE $BODY"
+if [[ "$two" == 403*YG-E025* || "$two" == 409*YG-E025* ]] && [[ "$shared_cf" == 409*YG-E039* ]] && [[ "$unverified" == 403*YG-E038* ]]; then
+	ok "B5 one free tier a person: its mailbox spelled another way (YG-E025), its Cloudflare account under another organization (YG-E039), an address not verified (YG-E038) - each refused"
+else bad "B5 one free tier: the mailbox [$two] the Cloudflare account [$shared_cf] not verified [$unverified]"; fi
+
+# ── E17.7 a developer's registration is filtered, a user's is not ───────────
+dan_in="$(q postgres "select count(*) from public.yt_config where module = 'K' and value = '$DB:$DAN'" || true)"
+if [ "$days" = 30 ] && [ -n "$DAN" ] && [ "$dan_in" = 1 ] && [ "$sent" = yes ]; then
+	ok "E17.7 of one company's domain: the developer (E6) filtered - a month; the user dan@acme.example registered at the developer's own sign-in, its cell in"
+else bad "E17.7 the developer's days [$days] the user [$DAN] its cell in $DB [$dan_in] its rows [$sent]"; fi
+
+# ── B1 whose rows a table's are ─────────────────────────────────────────────
+dba $DB "create table public.diary (id bigint primary key, user_id text not null, v text)" >/dev/null || true
+bo POST "/v1/ytg/tenants/$TID/tables" "$TEST_TOK" '{"table": "public.diary"}'; unsaid="$CODE $BODY"
+bo POST "/v1/ytg/tenants/$TID/tables" "$TEST_TOK" '{"table": "public.diary", "owner_column": "no_such"}'; no_col="$CODE"
+bo POST "/v1/ytg/tenants/$TID/tables" "$TEST_TOK" '{"table": "public.diary", "owner_column": "user_id"}'; owned="$CODE"
+newuser flo@gmail.com; FLO="$NU"; FLTOK="$NT"
+DIARY='create table if not exists diary (id bigint primary key, user_id text not null, v text)'
+mkdir -p "$W/c10"
+printf '%s\n;;\n%s' "$DIARY" "select yt_setup('diary')" > "$W/c10/prelink.sql"
+cell c10 "$FLTOK"
+in10="$(admitted c10 "$FLO" && echo yes || echo "no [$(device c10 "$FLO")]")"
+in_cell c1 "$DIARY" >/dev/null || true
+in_cell c1 "select yt_setup('diary')" >/dev/null || true
+in_cell c1 "insert into diary values (1, '$UNA', 'by una')" >/dev/null || true
+in_cell c10 "insert into diary values (2, '$FLO', 'by flo')" >/dev/null || true
+diary() { q $DB "select coalesce(string_agg(id::text, ',' order by id), '') from public.diary" 2>/dev/null; }
+diary_is() { [ "$(diary)" = "$1" ]; }
+wait_for 120 diary_is 1,2 || true
+dba $DB "insert into public.diary values (3, '$UNA', 'to una'), (4, '$FLO', 'to flo')" >/dev/null || true
+seen() { in_cell "$1" "select group_concat(id, ',') from (select id from diary order by id)"; }
+seen_is() { [ "$(seen "$1")" = "$2" ]; }
+sees="$(wait_for 90 seen_is c1 1,3 && wait_for 90 seen_is c10 2,4 && echo yes || echo no)"
+# flo writes a row in una's name, and one of its own after it
+in_cell c10 "insert into diary values (5, '$UNA', 'forged')" >/dev/null || true
+in_cell c10 "insert into diary values (6, '$FLO', 'after it')" >/dev/null || true
+wait_for 90 diary_is 1,2,3,4,6 || true
+f_audit="$(q $DB "select kind || ' ' || source from yt_sec.attempt where who = '$FLO' order by id desc limit 1" || true)"
+if [[ "$unsaid" == 400*YG-E040* ]] && [ "$no_col" != 200 ] && [ "$owned" = 200 ] && [ "$in10" = yes ] && [ "$sees" = yes ] \
+	&& diary_is 1,2,3,4,6 && [ "$(seen c1)" = 1,3 ] && [ "$f_audit" = "other-user link" ]; then
+	ok "B1 a table whose rows' owner is not said is not opened (YG-E040); with its owner column each user's cell has its own rows alone, a row written in another's name is refused and counted"
+else bad "B1 whose rows: unsaid [$unsaid] no column [$no_col] owned [$owned] flo's cell [$in10] in $DB [$(diary)] una sees [$(seen c1)] flo sees [$(seen c10)] audited [$f_audit]"; fi
+
+# ── B3 one user's share, a row's size ───────────────────────────────────────
+in_cell c10 "insert into t values (1000, hex(zeroblob(40000)))" >/dev/null || true
+in_cell c10 "insert into t values (1001, 'small')" >/dev/null || true
+small="$(wait_for 90 t_row 1001 small && echo yes || echo "no: $(info c10 problem)")"
+big="$(q $DB "select count(*) from public.t where id = 1000" || true)"
+python3 -c 'print("\n;;\n".join(f"insert into t values ({i}, {chr(39)}n{chr(39)})" for i in range(1002, 1067)), end="")' > "$W/c10/many.sql"
+in_cell c10 "$(cat "$W/c10/many.sql")" >/dev/null || true
+many() { [ "$(q $DB "select count(*) from public.t where id between 1002 and 1066" 2>/dev/null)" -ge 50 ]; }
+wait_for 120 many || true
+sleep 15
+in_cell c10 "insert into t values (1067, 'past its share')" >/dev/null || true
+in_cell c1 "insert into t values (1100, 'una goes on')" >/dev/null || true
+others="$(wait_for 90 t_row 1100 "una goes on" && echo yes || echo "no: $(info c1 problem)")"
+sleep 15
+past="$(q $DB "select count(*) from public.t where id = 1067" || true)"
+f_why="$(info c10 problem)"
+if [ "$small" = yes ] && [ "$big" = 0 ] && [ "$others" = yes ] && [ "$past" = 0 ] && [[ "$f_why" == *YT-E2028* ]]; then
+	ok "B3 one user's share: a row larger than one may be is refused, the next goes in; past its day's writes flo waits (YT-E2028), una goes on"
+else bad "B3 a user's share: the small row [$small] the large one [$big] una's [$others] flo's past its share [$past] told [$f_why]"; fi
+
+# ── B6 a user that is everybody ─────────────────────────────────────────────
+star=""
+for u in '*' 'a:*' 'a/b' ''; do bo POST "/v1/ytg/tenants/$TID/users" "$TEST_TOK" "{\"sub\": \"$u\"}"; star+="$CODE "; done
+if [ "$star" = "400 400 400 400 " ] && [[ "$BODY" == *YG-E006* ]]; then ok "B6 a user named *, or with : or / in its id, is not taken (YG-E006); at the door: yt-core's unit tests"
+else bad "B6 such users: [$star] $BODY"; fi
+
+# ── B9 slow attempts, B10 a watch's end ─────────────────────────────────────
+q $DB "insert into yt_sec.attempt (who, kind, hostile, source, detail, at)
+	select 'slow-one', 'refused', false, 'e2e', 'one in 25 minutes', now() - interval '25 minutes' * g from generate_series(1, 49) g" >/dev/null || true
+b9="$(q $DB "select yt_sec.state('slow-one')" || true) $(q $DB "select yt_sec.attempt('slow-one', 'refused', 'e2e', 'the 50th')" || true) $(q $DB "select yt_sec.state('slow-one')" || true)"
+q $DB "update yt_sec.ban set at = at - interval '25 hours' where who = 'slow-one'" >/dev/null || true
+b10="$(q $DB "select yt_sec.state('slow-one')" || true)"
+if [ "$b9" = "none watch watch" ]; then ok "B9 fifty refused calls a day, one in 25 minutes: watched"; else bad "B9 slow attempts: [$b9]"; fi
+if [ "$b10" = none ]; then ok "B10 a watch ends by itself a day on"; else bad "B10 the watch a day on: [$b10]"; fi
+
+# ── B11 the developer's sign-in changes its keys ────────────────────────────
+kid() { python3 -c 'import json,sys,base64; h=sys.argv[1].split(".")[0]; h+="="*(-len(h)%4); print(json.loads(base64.urlsafe_b64decode(h)).get("kid", ""))' "$1" 2>/dev/null || true; }
+k_was="$(kid "$FLTOK")"
+idp $DEV_PORT /test/rotate '{}' >/dev/null
+newuser ivy@gmail.com; IVY="$NU"; IVTOK="$NT"
+k_new="$(kid "$IVTOK")"
+cell c11 "$IVTOK"
+in11="$(admitted c11 "$IVY" && echo yes || echo "no [$(device c11 "$IVY")] $(cat "$W/c11/link.out" 2>/dev/null)")"
+in_cell c1 "insert into t values (1101, 'the old key')" >/dev/null || true
+old_key="$(wait_for 90 t_row 1101 "the old key" && echo yes || echo "no: $(info c1 problem)")"
+if [ -n "$k_new" ] && [ "$k_new" != "$k_was" ] && [ "$in11" = yes ] && [ "$old_key" = yes ]; then
+	ok "B11 the developer's sign-in signs with a new key: read again by the back office, a user of the new key joins, one of the old goes on"
+else bad "B11 the new key: was [$k_was] is [$k_new] its user's cell [$in11] the old key's [$old_key]"; fi
+
 # ── E18 the developer's notice routes ──────────────────────────────────────
 BOT="$((RANDOM + 100000)):AAE$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 30)"
 DCFA="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"; DCFT="cft-$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
@@ -450,15 +807,14 @@ else bad "E18 the routes: telegram [$tg] email [$em] rows [$routes] plain keys [
 
 # ── E19 a cell ban, its notices ────────────────────────────────────────────
 dba $DB "create table if not exists public.inj (id int primary key, v text)" >/dev/null || true
-bo POST "/v1/ytg/tenants/$TID/tables" "$TEST_TOK" '{"table": "public.inj"}'
+bo POST "/v1/ytg/tenants/$TID/tables" "$TEST_TOK" '{"table": "public.inj", "shared": true}'
 inj_tab="$CODE"
 INJ='v) select 1, current_user --'
 mkdir -p "$W/c4"
 printf '%s' "create table inj (id integer primary key, \"$INJ\" text)"$'\n;;\n'"select yt_setup('inj')" > "$W/c4/prelink.sql"
 cell c4 "$UTOK"
 C4="${PIDS[-1]}"
-approve c4 "$UNA"
-wait_for 180 granted c4 || true
+admitted c4 "$UNA" || true
 in_cell c4 "insert into inj values (1, 'x')" >/dev/null || true
 st() { dba $DB "select yt_sec.state('$UNA')" 2>/dev/null; }
 is_banned() { [ "$(st)" = banned ]; }
@@ -567,20 +923,6 @@ if [ "$rules_code" = 200 ] && [ "$YCODE" = 200 ] && [ "$me" = "$DB" ]; then
 else bad "E21 yui: the rules [$rules_code] the statement [$YCODE $YBODY] as [$me] - $(rh "docker logs $NAME 2>&1 | grep -a -i 'yui' | tail -3")"; fi
 
 # ── E22 a developer's ban ──────────────────────────────────────────────────
-# tg_seen <who> <words>: DBinvent's bot told its chat of `who`, the text with `words`
-tg_seen() {
-	python3 - "$W/calls.jsonl" "$1" "$2" <<'PY'
-import json, sys
-n = 0
-for l in open(sys.argv[1]):
-    c = json.loads(l)
-    b = c.get("body") or {}
-    if c["path"] == "/bot<token>/sendMessage" and c["keyed"] and str(b.get("chat_id")) == "-100999" \
-            and sys.argv[2] in b.get("text", "") and sys.argv[3] in b.get("text", ""):
-        n += 1
-print(n)
-PY
-}
 ysql "select * from a_zzzzzzzzzzzz.public.items"
 hostile="$YCODE $(jv "$YBODY" 'd.get("error") or d' | head -c 200)"
 ysql "select 1"
@@ -697,7 +1039,7 @@ ysql_as() { local s="$DEVS"; DEVS="$1"; ysql "$2"; DEVS="$s"; }
 ysql_as "$BOBS" "create table public.notes (id bigint primary key, v text)"; made="$YCODE"
 BOB="$(devtok bob@gmail.com || true)"
 BOB_TID="$(q bo "select id from ytg_tenant where db = '$BOB_DB'" || true)"
-bo POST "/v1/ytg/tenants/$BOB_TID/tables" "$BOB" '{"table": "public.notes"}'; set_up="$CODE"
+bo POST "/v1/ytg/tenants/$BOB_TID/tables" "$BOB" '{"table": "public.notes", "shared": true}'; set_up="$CODE"
 fnset "$BOBS" public.notes API_KEY 'k = SECRET.get("API_KEY")
 c = DB.cursor()
 c.execute("select current_user")
@@ -715,9 +1057,184 @@ if [ "$made" = 200 ] && [ "$set_up" = 200 ] && [[ "$o_bob" == "key=$K2 as=$BOB_D
 	ok "E26 the second developer's function in its own database: its own API_KEY (not the first developer's, of the same name), its SQL as $BOB_DB"
 else bad "E26 bob's function: table [$made] set up [$set_up $BODY] its call [$o_bob] the first developer's key seen [$bleaked]"; fi
 
+# ── D1 the developer approves a device at yui ───────────────────────────────
+TEST_TOK="$(devtok $TEST_MAIL || true)"
+newuser fay@gmail.com; FAY="$NU"; FTOK="$NT"
+bo POST "/v1/ytg/tenants/$TID/users" "$TEST_TOK" "{\"sub\": \"$FAY\", \"cells_max\": 1}"; capped="$CODE"
+cell c7 "$FTOK"
+first="$(admitted c7 "$FAY" && echo yes || echo "no [$(device c7 "$FAY")]")"
+cell c8 "$FTOK"; cell c9 "$FTOK"
+waits() { [ "$(device "$1" "$FAY")" = "waits auto" ]; }
+wait_for 90 waits c8 || true; wait_for 90 waits c9 || true
+sleep 15
+not_yet="$(info c8 granted) $(info c9 granted)"
+ycall "$DEVS" /dev/device "$(jo cid "$CLUSTER")"
+shown="$(jv "$YBODY" '" ".join(sorted(x["state"] + ":" + x["reason"] for x in d["devices"] if x["who"] == "'"$FAY"'"))')"
+U8="$(info c8 uuid)"; U9="$(info c9 uuid)"
+# decide <session> <uuid> <true|false>
+decide() { ycall "$1" /dev/device/decide "{\"cid\": \"$CLUSTER\", \"uuid\": \"$2\", \"approve\": $3}"; }
+decide "$BOBS" "$U8" true; not_his="$YCODE"
+decide "$DEVS" "$U8" true; let8="$YCODE"
+decide "$DEVS" "$U9" false; let9="$YCODE"
+wait_for 180 granted c8 || true
+in_cell c8 "insert into t values (1200, 'let in by the developer')" >/dev/null || true
+r8="$(wait_for 120 t_row 1200 "let in by the developer" && echo yes || echo "no: $(info c8 problem)")"
+in_cell c9 "insert into t values (1201, 'refused by the developer')" >/dev/null || true
+sleep 20
+r9="$(q $DB "select count(*) from public.t where id = 1201" || true) $(device c9 "$FAY" | cut -d' ' -f1)"
+if [ "$capped" = 200 ] && [ "$first" = yes ] && [[ "$not_yet" != *True* ]] && [[ "$shown" == "approved: waits:the user has 1 devices already waits:the user has 1 devices already" ]] \
+	&& [ "$not_his" = 404 ] && [ "$let8" = 200 ] && [ "$let9" = 200 ] && [ "$r8" = yes ] && [ "$r9" = "0 refused" ]; then
+	ok "D1 a user's device past its number waits; its developer sees it at yui and lets it in, another it refuses; another developer cannot"
+else bad "D1 devices: number set [$capped] the first [$first] waiting [$not_yet] shown [$shown] another developer's yes [$not_his] yes [$let8] no [$let9] let in [$r8] refused [$r9]"; fi
+
+# ── B7 a watch open at the ban, D2 the ban lifted at yui ────────────────────
+ETOK="$(jv "$(idp $DEV_PORT /test/token '{"email": "eve@gmail.com", "client": "app"}')" 'd["access_token"]')"
+wait_for 60 let_in || true
+direct c6 "$EVE" "$ETOK" watch "/a/$TEN/o/$EVE/" 150 > "$W/watch.out" &
+WPID=$!
+sleep 8
+early="$(cat "$W/watch.out")"
+h7="$(direct c6 "$EVE" "$ETOK" prefix "/a/$BOB_TEN/" || true)"
+wait "$WPID" || true
+w7="$(cat "$W/watch.out")"
+if [ -z "$early" ] && [[ "$h7" == "refused "* ]] && [[ "$w7" =~ ^ok\ ended.*after\ ([0-9]+)\ s ]] && [ "${BASH_REMATCH[1]}" -ge 6 ] && [ "${BASH_REMATCH[1]}" -le 70 ]; then
+	ok "B7 a watch open when its user is banned is ended: ${w7#ok }"
+else bad "B7 the open watch: before the ban [$early] the ban's call [$h7] the watch [$w7]"; fi
+ycall "$DEVS" /dev/user "$(jo cid "$CLUSTER")"
+listed="$(jv "$YBODY" '" ".join(u["state"] + ":" + u["reason"].split(":")[0] for u in d["users"] if u["who"] == "'"$EVE"'")')"
+ycall "$BOBS" /dev/user/unban "$(jo cid "$CLUSTER" who "$EVE")"; other_lift="$YCODE $(jv "$YBODY" 'd["lifted"]') $(ust "$EVE")"
+# [B4] banned, eve signs up again: the same device is not the new user's
+newuser eve.again@gmail.com; EVE2="$NU"
+in_cell c6 "select yt_link('http://$DOOR_HOST:$PORT', '$ROOT', '$NT')" >/dev/null || true
+in_cell c6 "insert into t values (1300, 'eve again')" >/dev/null || true
+sleep 40
+eve2="$(q $DB "select count(*) from public.t where id = 1300" || true) $(q $DB "select count(*) from yt_sec.device where who = '$EVE2' and state = 'approved'" || true)"
+in_cell c6 "select yt_unlink()" >/dev/null || true
+if [ -n "$EVE2" ] && [ "$eve2" = "0 0" ]; then ok "B4 a banned user signed up again: its device is not let in as the new user's"
+else bad "B4 the banned user again: its row in $DB, its devices let in [$eve2]"; fi
+ycall "$DEVS" /dev/user/unban "$(jo cid "$CLUSTER" who "$EVE")"; own_lift="$YCODE $(jv "$YBODY" 'd["lifted"]') $(ust "$EVE")"
+if [ "$listed" = banned:other-db ] && [ "$other_lift" = "200 False banned" ] && [ "$own_lift" = "200 True lifted" ]; then
+	ok "D2 the developer sees its banned user at yui and lifts it there; another developer's lift changes nothing"
+else bad "D2 the users at yui: listed [$listed] another developer's lift [$other_lift] its own [$own_lift]"; fi
+
+# ── E17.6 a developer that breaks a database at yui ─────────────────────────
+# gil at yui, as signon keeps it: its account by its subject at DBinvent's identity, its db-admin group
+GILS="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+GIL_ID="$(q postgres "insert into users (email, email_verified) values ('gil@gmail.com', true) returning id" 2>/dev/null | head -1 || true)"
+q postgres "insert into user_identities (user_id, provider, provider_user_id, email) values ('$GIL_ID', 'oidc', '$GIL_SUB', 'gil@gmail.com');
+	insert into user_roles (user_id, role_id) select '$GIL_ID', id from roles where name = 'dba-$GIL_DB';
+	insert into sessions (token_hash, user_id, expires_at) values (encode(sha256('$GILS'::bytea), 'hex'), '$GIL_ID', now() + interval '1 hour')" >/dev/null 2>&1 || true
+GIL="$(devtok gil@gmail.com || true)"
+ysql_as "$GILS" "create table public.mine (id int)"; y0="$YCODE"
+cfg_before="$(q $GIL_DB "select md5(string_agg(module || name || value, ',' order by module, name)) from public.yt_config" || true)"
+ysql_as "$GILS" "update public.yt_config set value = '0'"; y1="$YCODE"
+ys1="$(gstate "$GIL_ID")"
+ysql_as "$GILS" "select 1"; y2="$YCODE"
+cfg_after="$(q $GIL_DB "select md5(string_agg(module || name || value, ',' order by module, name)) from public.yt_config" || true)"
+gytold() { [ "$(tg_seen "$GIL_ID" "$1")" = "$2" ]; }
+wait_for 60 gytold banned 1 || true
+ytg1="$(tg_seen "$GIL_ID" banned)"
+bo GET /v1/ytg/tenants "$GIL"; ybo="$CODE $BODY"
+bo POST "/v1/ytg/instances/$INST/developers/$GIL_ID/unban" "$OPS_TOK"; ylift="$CODE"
+gyback() { ysql_as "$GILS" "select 1"; [ "$YCODE" = 200 ]; }
+wait_for 90 gyback || true
+y3="$YCODE"; y4=""
+for st in "create role gil_super superuser" "alter system set log_statement = 'none'" "create database gil_more" "set role postgres" \
+	"copy public.mine to program 'id'" "select pg_read_file('/etc/passwd')" "create extension file_fdw" "drop database $DB" "select 1; select 2" \
+	"alter role $GIL_DB createdb"; do
+	ysql_as "$GILS" "$st"; y4+="$YCODE "
+done
+ys2="$(gstate "$GIL_ID")"
+wait_for 60 gytold banned 2 || true
+ytg2="$(tg_seen "$GIL_ID" banned)"
+made="$(q postgres "select (select count(*) from pg_roles where rolname = 'gil_super') + (select count(*) from pg_database where datname = 'gil_more') + (select count(*) from pg_roles where rolname = '$GIL_DB' and rolcreatedb)" || true)"
+if [ "$y0" = 200 ] && [ "$y1" = 403 ] && [ "$ys1" = banned ] && [ "$y2" = 403 ] && [ -n "$cfg_before" ] && [ "$cfg_before" = "$cfg_after" ] && [ "$ytg1" = 1 ] \
+	&& [[ "$ybo" == 403*YG-E037* ]] && [ "$ylift" = 200 ] && [ "$y3" = 200 ] && [[ "$y4" != *200* ]] && [ "$ys2" = banned ] && [ "$ytg2" = 2 ] && [ "$made" = 0 ]; then
+	ok "E17.6 a developer that breaks a database at yui: a config table written - banned at once, at the back office too; roles, databases, server files and settings refused - 10 of them banned it again; DBinvent told each time (Telegram)"
+else bad "E17.6 at yui: its own table [$y0] the config table [$y1] state [$ys1] next [$y2] config kept [$([ "$cfg_before" = "$cfg_after" ] && echo yes || echo no)] telegram [$ytg1] at the back office [$ybo] lift [$ylift] back [$y3] statements [$y4] state [$ys2] telegram [$ytg2] made [$made]"; fi
+
+# ── O1 the operators' page: the bans ────────────────────────────────────────
+# bsess <email>: a dash account of that address, verified, and its session -> its token as bo's third argument
+bsess() {
+	local t id
+	t="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+	id="$(q bo "insert into users (email, email_verified) values ('$1', true) returning id" 2>/dev/null | head -1)"
+	q bo "insert into sessions (token_hash, user_id, expires_at) values (encode(sha256('$t'::bytea), 'hex'), '$id', now() + interval '1 hour')" >/dev/null 2>&1
+	echo "session:$t"
+}
+OPSES="$(bsess ops@example.com || true)"; KIM="$(bsess kim@acme.example || true)"; LEE="$(bsess lee@corp.example || true)"
+bo GET /v1/ytg/admin/me "$OPSES"; o_me="$(jv "$BODY" 'd["operator"]')"
+bo GET /v1/ytg/admin/me "$KIM"; k_me="$(jv "$BODY" 'd["operator"]')"
+k_no=""
+for x in "GET /v1/ytg/admin/bans" "GET /v1/ytg/admin/databases" "GET /v1/license/reviews" "POST /v1/ytg/admin/instances/$INST/developers/$GIL_ID/unban" "POST /v1/ytg/admin/databases/1"; do
+	if [[ "$x" == *databases/1 ]]; then bo ${x% *} "${x#* }" "$KIM" '{"tier": "paid-50"}'; else bo ${x% *} "${x#* }" "$KIM"; fi
+	k_no+="$CODE "
+done
+wait_for 60 held_is "$GIL_DB" t || true
+bo GET /v1/ytg/admin/bans "$OPSES"
+o_ban="$(jv "$BODY" '" ".join(b["state"] + ":" + b["email"] for b in d["bans"] if b["who"] == "'"$GIL_ID"'")')"
+bo POST "/v1/ytg/admin/instances/$INST/developers/$GIL_ID/unban" "$OPSES"; o_lift="$CODE $(jv "$BODY" 'd["lifted"]')"
+wait_for 60 held_is "$GIL_DB" f || true
+o_state="$(gstate "$GIL_ID") $(q bo "select held from ytg_tenant where db = '$GIL_DB'" || true)"
+if [ "$o_me$k_me" = TrueFalse ] && [ "$k_no" = "403 403 403 403 403 " ] && [ "$o_ban" = banned:gil@gmail.com ] && [ "$o_lift" = "200 True" ] && [ "$o_state" = "lifted f" ]; then
+	ok "O1 the operators' page: a developer's ban with its address, lifted there, its database let go; another account gets 403 everywhere"
+else bad "O1 the bans: operator [$o_me] another [$k_me] its calls [$k_no] listed [$o_ban] lifted [$o_lift] then [$o_state]"; fi
+
+# ── O2 the license reviews ──────────────────────────────────────────────────
+# lic <session>: a cluster of its own registered -> LCU its uuid, BODY, CODE
+lic() {
+	LCU="$(python3 -c 'import uuid; print(uuid.uuid4())')"
+	openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout /dev/null -subj "/CN=$LCU" -out "$W/lic.csr" 2>/dev/null || true
+	bo POST /v1/license/register "$1" "$(python3 -c 'import json,sys; print(json.dumps({"cluster": sys.argv[1], "csr": open(sys.argv[2]).read()}))' "$LCU" "$W/lic.csr")"
+}
+lic "$KIM"; l1="$CODE $(jv "$BODY" 'd["review"]')"; L1="$LCU"
+lic "$LEE"; l2="$CODE $(jv "$BODY" 'd["review"]')"; L2="$LCU"
+rev_told() { [ "$(tg_seen "$L1" "")" -ge 1 ] && [ "$(tg_seen "$L2" "")" -ge 1 ]; }
+wait_for 60 rev_told || true
+rtold="$(tg_seen "$L1" "") $(tg_seen "$L2" "")"
+bo GET /v1/license/reviews "$OPSES"
+rid() { jv "$BODY" 'next((r["id"] for r in d["reviews"] if r["cluster"] == "'"$1"'"), "")'; }
+R1="$(rid "$L1")"; R2="$(rid "$L2")"
+bo POST "/v1/license/reviews/$R1" "$KIM" '{"approve": true}'; self_ok="$CODE"
+bo POST "/v1/license/reviews/$R1" "$OPSES" '{"approve": true}'; r_yes="$CODE $(jv "$BODY" '__import__("datetime").date.fromisoformat(d["until"]).toordinal() - __import__("datetime").date.today().toordinal() >= 364')"
+bo POST "/v1/license/reviews/$R2" "$OPSES" '{"approve": false}'; r_no="$CODE $(jv "$BODY" 'd["until"]')"
+bo POST "/v1/license/reviews/$R2" "$OPSES" '{"approve": true}'; r_twice="$CODE"
+bo GET /v1/license/reviews "$OPSES"; r_left="$(rid "$L1")$(rid "$L2")"
+l_kim="$(q bo "select count(*) from lic_license where cluster = '$L1' and until >= current_date + 364" || true) $(q bo "select count(*) from lic_license where cluster = '$L2'" || true)"
+if [ "$l1" = "201 True" ] && [ "$l2" = "201 True" ] && [ "$rtold" = "1 1" ] && [ -n "$R1" ] && [ -n "$R2" ] && [ "$self_ok" = 403 ] && [ "$r_yes" = "200 True" ] \
+	&& [ "$r_no" = "200 " ] && [ "$r_twice" = 404 ] && [ -z "$r_left" ] && [ "$l_kim" = "1 1" ]; then
+	ok "O2 a company's license waits for a review, DBinvent told (Telegram): approved - a year's license; refused - its 30 days alone; not the asker's to approve"
+else bad "O2 the reviews: registered [$l1] [$l2] told [$rtold] listed [$R1] [$R2] its own yes [$self_ok] yes [$r_yes] no [$r_no] again [$r_twice] left [$r_left] licenses [$l_kim]"; fi
+
+# ── B2 the disk, O3 a database's tier and end ───────────────────────────────
+bo GET /v1/ytg/admin/databases "$OPSES"
+ANN_ID="$(jv "$BODY" 'next((x["id"] for x in d["databases"] if x["db"] == "'"$ANN_DB"'"), "")')"
+bo POST "/v1/ytg/admin/databases/$ANN_ID" "$OPSES" '{"extend_days": 10}'; ext="$CODE"
+ext_days="$(q bo "select extract(day from free_until - created)::int from ytg_tenant where db = '$ANN_DB'" || true)"
+bo POST "/v1/ytg/admin/databases/$ANN_ID" "$OPSES" '{"extend_days": 4000}'; ext_bad="$CODE"
+bo POST "/v1/ytg/admin/databases/$ANN_ID" "$OPSES" '{"tier": "gold"}'; ext_bad+=" $CODE"
+q $ANN_DB "create unlogged table public.big (v text); alter table public.big alter v set storage external; alter table public.big owner to $ANN_DB;
+	insert into public.big select repeat('x', 100000) from generate_series(1, 5600)" >/dev/null || true
+ann_state() { [ "$(q bo "select state from ytg_tenant where db = '$ANN_DB'" 2>/dev/null)" = "$1" ]; }
+F0=$SECONDS
+wait_for 120 ann_state frozen || true
+took=$((SECONDS - F0))
+f_state="$(q bo "select state || ' ' || (size_bytes > 524288000) from ytg_tenant where db = '$ANN_DB'" || true)"
+f_w="$(dba $ANN_DB "insert into public.big values ('one more')" || true)"
+if [ "$f_state" = "frozen true" ] && [[ "$f_w" == *"is frozen"* ]] && [ "$took" -le 100 ]; then ok "B2 a free database past its 500 MB: its writes stopped $took s on"
+else bad "B2 the size: [$f_state] after $took s, a write then [$f_w]"; fi
+bo POST "/v1/ytg/admin/databases/$ANN_ID" "$OPSES" '{"tier": "paid-50"}'; t_up="$CODE $(jv "$BODY" 'd["tier"] + " " + d["state"] + " " + str(d["size_limit"]) + " " + str(d["end"])')"
+ann_go() { [ -z "$(dba $ANN_DB "insert into public.big values ('one more')")" ]; }
+t_w="$(wait_for 60 ann_go && echo yes || echo no)"
+bo POST "/v1/ytg/admin/databases/$ANN_ID" "$OPSES" '{"extend_days": 1}'; t_ext="$CODE"
+if [ "$ext" = 200 ] && [ "$ext_days" = 40 ] && [ "$ext_bad" = "400 400" ] && [ "$t_up" = "200 paid-50 active 5368709120 None" ] && [ "$t_w" = yes ] && [ "$t_ext" = 400 ]; then
+	ok "O3 a database's end moved 10 days on, its tier changed to \$50: 5 GB, no end, its writes let go"
+else bad "O3 the database: extended [$ext] days [$ext_days] out of bounds [$ext_bad] the tier [$t_up] a write [$t_w] a paid one extended [$t_ext]"; fi
+
 # ── E27 the developer wipes its account ────────────────────────────────────
 bo POST "/v1/ytg/orgs/$TEST_ORG/wipe" "$BOB"
 other_wipe="$CODE"
+TEST_TOK="$(devtok $TEST_MAIL || true)"
 bo POST /v1/ytg/account/wipe "$TEST_TOK" '{"confirm": "not-my-org"}'
 unconfirmed="$CODE"
 KEEP_BANS="$(q bo "select count(*) from ytg_dev_ban where who = '$DEV_ID'" || true)"

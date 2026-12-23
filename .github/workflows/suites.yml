@@ -4,8 +4,8 @@
 # (hier/) and the rmc layouts (rmc/, topo/). The nightly starts it with the package it built - an
 # unreleased candidate, in the image dbinvent/yt:nightly on Docker Hub (named by its digest, the
 # deb kept in it), with the deb's sha256 - and waits for it (tests/nightly/nightly.sh,
-# GHA_SUITES); daily, the package published to apt.dbinvent.com; by hand, any of them (an image, a
-# deb's URL). Not on a push.
+# GHA_SUITES); after its release and daily, the package published to apt.dbinvent.com (no inputs); by
+# hand, any of them (an image, a deb's URL). Not on a push.
 name: suites
 
 on:

@@ -67,6 +67,28 @@ fn asked<'a>(path: &'a str, auth: &'a str, proof: &'a str) -> Asked<'a> {
 	Asked { path, authorization: Some(auth), proof: Some(proof), join_db: None }
 }
 
+/// [sec-audit] an open call goes on while its cell is the same user's of the same database, not banned, its
+/// certificate not revoked; a sign-in has no database to hold it against
+#[test]
+fn an_open_call_ends_with_its_cells_rights() {
+	let of = |more: &[(&str, &str)]| {
+		let mut kvs = vec![(b"/yt/gw/cell/cccccccc-cccc-4ccc-8ccc-cccccccccccc".to_vec(), b"a_7f3k:u1".to_vec())];
+		kvs.extend(more.iter().map(|(k, v)| (k.as_bytes().to_vec(), v.as_bytes().to_vec())));
+		View::of(&kvs)
+	};
+	let c = conn(&p256(), true);
+	let a = Admitted { cell: CELL.into(), db: "a_7f3k".into(), exp: 0 };
+	let watch = "/etcdserverpb.Watch/Watch";
+	assert_eq!(ended(&c, &of(&[]), &a, watch), None);
+	assert_eq!(ended(&c, &of(&[("/yt/gw/ban/a_7f3k:u2", "1"), ("/yt/gw/ban/a_9:u1", "1")]), &a, watch), None, "another's ban");
+	assert!(matches!(ended(&c, &of(&[("/yt/gw/ban/a_7f3k:u1", "1")]), &a, watch), Some(Refusal::Denied(m)) if m.contains("banned")));
+	assert!(matches!(ended(&c, &of(&[("/yt/gw/crl/SHA256:leaf", "1")]), &a, watch), Some(Refusal::Unauthenticated(_))));
+	assert!(matches!(ended(&c, &View::default(), &a, watch), Some(Refusal::Denied(_))), "the cell taken away");
+	assert_eq!(ended(&c, &View::default(), &a, SIGNIN), None, "a join's sign-in");
+	let moved = Admitted { db: "a_9".into(), ..a };
+	assert!(matches!(ended(&c, &of(&[]), &moved, watch), Some(Refusal::Denied(_))), "bound to another database since");
+}
+
 #[test]
 fn the_view_of_the_keys() {
 	let v = view();
@@ -265,6 +287,27 @@ fn a_join_into_a_database_with_its_own_sign_in() {
 	let mine = own.token(json!({ "iss": "https://id.myapp.dev/api/auth", "aud": "m1", "sub": "u5", "exp": NOW + 600 }));
 	assert_eq!(join(&mine, "a_7f3k").unwrap().db, "a_7f3k");
 	assert!(join(&mine, "a_9").is_err(), "its token into a database without its own sign-in: yt-global-id's keys, refused");
+	// a developer's own sign-in may name its users anything: a subject that is the database's backend's mark is nobody's
+	for sub in ["*", "u5:*", "a/b", "", "u 5"] {
+		let t = own.token(json!({ "iss": "https://id.myapp.dev/api/auth", "aud": "m1", "sub": sub, "exp": NOW + 600 }));
+		assert!(matches!(join(&t, "a_7f3k"), Err(Refusal::Unauthenticated(m)) if m.contains("sub")), "{sub:?}");
+	}
 	assert!(matches!(join(&global.token(claims("u5", "org1")), "a_bad"), Err(Refusal::Unauthenticated(m)) if m.contains("do not read")),
 		"own keys that do not read: refused, never yt-global-id's");
+}
+
+/// ytserv is told of a joined, proven cell's call of a path that is none of the door's - and of nothing else
+#[test]
+fn a_joined_cells_call_past_the_door_is_told() {
+	let (k, v) = (p256(), view());
+	let joined = conn(&k, true);
+	assert!(told(&joined, &v, "/leader.Leader/register") && told(&joined, &v, "/rg.Grpc/ping") && told(&joined, &v, "/"));
+	for p in ["/link.Link/fetch", "/etcdserverpb.Auth/UserAdd", "/grpc.health.v1.Health/Check", "/grpc.reflection.v1.ServerReflection/ServerReflectionInfo"] {
+		assert!(!told(&joined, &v, p), "{p}: the door's own, or a client library's");
+	}
+	let unjoined = Conn { cell: "dddddddd-dddd-4ddd-8ddd-dddddddddddd".into(), ..joined.clone() };
+	let revoked = Conn { fps: vec!["SHA256:gone".into()], ..joined.clone() };
+	for c in [conn(&k, false), unjoined, revoked] {
+		assert!(!told(&c, &v, "/leader.Leader/register"), "attributed to no user: {c:?}");
+	}
 }

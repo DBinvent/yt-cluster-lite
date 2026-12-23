@@ -31,6 +31,7 @@ and dials ytserv with the same.
    read every 30 s - the gateway names itself in `x-yt-cell`, and ytserv's etcd lets it read
    `/yt/gw/` and nothing else:
    - `/yt/gw/cell/<uuid>` = `<db>:<user>` - its database and end user (the K row `db:<uuid>`);
+   - `/yt/gw/ban/<db>:<user>` - a user banned now: its cells' calls are refused, the ones open are ended;
    - `/yt/gw/crl/<fp>` - a revoked CA's or node key's fingerprint: its certificate is refused;
    - `/yt/gw/db/<db>` = `<organization>` - who owns a tenant's database: its Database-scope row
      `tenant_org`, which the back office sets at provisioning;
@@ -46,17 +47,23 @@ and dials ytserv with the same.
    its signature by a key of `--jwks` (ES256, RS256 or EdDSA - Better Auth's JWT plugin signs with EdDSA by default), `iss` `--issuer`, `aud` `--audience`,
    `exp` ahead. Its `sub` must be the cell's user and its organization (claim `--org-claim`) the
    owner of the cell's database; for the join, with no pair yet, the organization must own the
-   database the sign-in names. Its `cnf.jkt`, when set, must be the certificate key's thumbprint.
+   database the sign-in names, and the `sub` be a user's id: printable ASCII, 255 at most, none of `:`, `/`
+   and `*`. Its `cnf.jkt`, when set, must be the certificate key's thumbprint.
 4. **The proof:** `dpop: <proof>` signed by the key of the cell's certificate (its `jwk`'s
    thumbprint the certificate key's), `htm` POST, `htu` the call's path, `iat` within a minute,
    `ath` the token's hash, a `jti` not seen in that minute (kept per cell).
 5. **Limits:** clients per tenant - live connections of one database's cells - `--clients-per-tenant`
    (100 unless set).
-6. **Upstream:** the headers `authorization`, `dpop`, `x-yt-cell` and `x-yt-tls` taken away,
-   `x-yt-cell: <cell uuid>` put in; a stream (a watch, a long fetch) ends when the token expires.
+6. **Upstream:** the headers `authorization`, `dpop`, `x-yt-cell`, `x-yt-tls` and `x-yt-refused` taken
+   away, `x-yt-cell: <cell uuid>` put in; a stream (a watch, a long fetch) ends when the token expires, and, looked at every
+   5 s, when its user is banned, its cell taken away or its certificate revoked.
 
 A call that fails any of it is answered at the door with its gRPC status (16 unauthenticated, 7
-permission denied, 8 resource exhausted); ytserv never sees it.
+permission denied, 8 resource exhausted), and does not reach ytserv - but one is told to it: a joined
+cell's call of a path that is none of the door's, by an empty fetch in the cell's name with
+`x-yt-refused: <path>`. ytserv counts it as the cell's user's attempt (its bans). A token expired or
+another's, a proof that does not check: refused here and not told, a clock off or a user signed in anew
+looks the same.
 
 ## The cell's side
 

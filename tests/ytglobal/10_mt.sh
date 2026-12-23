@@ -16,8 +16,8 @@
 # M4  yt_global holds the join check, loaded by rppd on Monty (no error)
 # M5  a tenant's database is provisioned on every node (ytctl --users-db <db> --create) and owned by
 #     its organization (tenant_org); its table set up and routed to the cells (its A row's rule)
-# M6  a cell links through the door with its user's token; approved by the owner (the join check's
-#     vote needs etcd's auth at provisioning - M18), its database and user written (K db:<uuid>), it is
+# M6  a cell links through the door with its user's token; approved by the owner (its user is not registered:
+#     M18), its database and user written (K db:<uuid>), it is
 #     granted, over TLS
 # M7  up: a row the cell writes reaches the tenant's database
 # M8  down: a row the tenant's database commits reaches the cell
@@ -30,8 +30,8 @@
 # M15 yui answers on its port (HTTPS, the container's loopback: the Tunnel's)
 # M16 the tenant's dump, encrypted (yt-mt-backup), decrypts and lists its table
 # M17 pg_hba: postgres over TCP is rejected, on the socket it is let in
-# M18 (not run) the join approved by the join check: each tenant's approval definition is written at
-#     provisioning by whoever holds etcd's root - not built yet
+# M18 a registered user's cell (its row in yt_global.usr) joins with nobody asked: checked by ytserv in the tenant's
+#     database (yt_sec.join_check); u1, not registered (M6), waited there with the reason
 # M19 10.2: the connections the attached database holds at rest, its cells idle for 30 s - said, and
 #     within the 20 sessions of a free tenant
 # M20 the instance's limits (YT_MT_WRITES_A_DAY 20000, YT_MT_WRITES_A_SECOND 10 at the container's start,
@@ -227,7 +227,16 @@ case "$o" in *"pg_hba.conf rejects"*|*"no pg_hba.conf entry"*|*"password authent
 	if [ "$s" = 1 ]; then ok "M17 pg_hba: postgres over TCP rejected, on the socket let in"; else bad "M17 the socket: [$s]"; fi ;;
 	*) bad "M17 postgres over TCP: [$o]" ;; esac
 
-echo "  SKIP M18 the join check's own approval: each tenant's approval definition is written at provisioning by etcd's root - not built"
+# ── M18 the join decided by its check ────────────────────────────────────────
+q yt_global "insert into public.usr (sub, db) values ('u18', '$DB') on conflict do nothing" >/dev/null || true
+cell c18 "$(token u18 $ORG)"
+in18() { [ "$(info c18 granted)" = True ]; }
+wait_for 180 in18 || true
+dev18="$(q $DB "select state || ' ' || by from yt_sec.device where who = 'u18'" 2>&1 || true)"
+dev1="$(q $DB "select state || ': ' || reason from yt_sec.device where who = 'u1'" 2>&1 || true)"
+if in18 && [ "$dev18" = "approved auto" ] && [ "$dev1" = "waits: the user is not registered" ]; then
+	ok "M18 a registered user's cell joined with nobody asked; u1's, not registered, waited: $dev1"
+else bad "M18 the join check: granted [$(info c18 granted)] its device [$dev18] u1's [$dev1]"; fi
 
 # ── M19 10.2: connections at rest ───────────────────────────────────────────
 sleep 30

@@ -10,12 +10,13 @@ try to break it. How it is put together, its configuration samples and its terms
 | `20_mysql_tls.sh` (T lines) | yt-lite-mysql deploys a schema to MySQL 8 over TLS, each ssl-mode | MySQL 8.4's image, yt-lite-mysql |
 | `30_sizing.sh` (Z lines) | how many tenants one node takes on the docker host: connections, memory, disk per step | the node's image |
 | `40_attack.sh` (A lines, `attack.sh`) | cross access, by attack: another user's row from a cell, a stolen token, a replayed proof, a guessed secret, SQL injection, another database, a config table | the node's image |
-| `50_e2e.sh` (E lines) | the free tier from sign-up to wipe: sign-up and eligibility, the tenant, the developer's own sign-in, a user and its cell, sge on both sides, rows both ways, bans and lifts with their notices, env keys and functions in the sandbox, the wipe | the node's image, the back office |
+| `50_e2e.sh` (E, B, D and O lines) | the free tier from sign-up to wipe: sign-up and eligibility, the tenant, the developer's own sign-in, a user and its cell, sge on both sides, rows both ways, the app's direct calls (`direct.py`), a cell's configuration changed to pull, the etcd's separation, a developer's break-ins, bans and lifts with their notices, env keys and functions in the sandbox, the wipe; the ways round the free tier's rules, each closed (B1-B11: another's rows, the disk, one user's share, a banned person again, ...); the developer's screens for devices and banned users (D); the operators' page: bans, license reviews, tiers (O) | the node's image, the back office |
 
 Each suite's header lists every line it asserts, with its settings.
 
-`50_e2e.sh` also runs on GitHub, daily and by hand: the workflow
-[ytglobal](../../.github/workflows/ytglobal.yml), through `e2e_image.sh`. The node, the back office and the
+`50_e2e.sh` is a suite of the nightly (`ytglobal` in [nightly.sh](../nightly/nightly.sh)), against the build it is
+about to publish: a line that fails holds the release. By hand it also runs on GitHub: the workflow
+[ytglobal](../../.github/workflows/ytglobal.yml). Both go through `e2e_image.sh`. The node, the back office and the
 sign-in service come out of one private image of DBinvent's there; in a fork, which has no login for it, the job
 is skipped.
 
@@ -27,7 +28,8 @@ is skipped.
   [samples/ytglobal](../../samples/ytglobal/README.md) and point the suites' container steps at it.
 - **This repository built:** yt-sqlite's extension (`cargo build --release` in `yt-sqlite`: `YT_SQLITE_EXT`), and
   for `20_mysql_tls.sh` yt-lite-mysql (`cargo build --release -p yt-core --features mysql --bin yt-lite-mysql`).
-- **Python 3** with `cryptography` (the cells and the stand-in sign-in: `cell.py`, `jwt.py`, `attack.py`).
+- **Python 3** with `cryptography` and `venv` (the cells and the stand-in sign-in: `cell.py`, `jwt.py`, `attack.py`; the
+  direct calls' `grpcio` goes into a venv of the run).
 - **For `50_e2e.sh`** also the back office (DBinvent's, not published: `YT_BO`, `YT_BO_BIN`), and `YTG_E2E_ADDR`: this host's address as the docker host's containers reach it. Everything
   outward is a stand-in of the run's own: the sign-ins (Better Auth), Cloudflare's API and Telegram
   (`cf_stub.py`) - nothing leaves the test.

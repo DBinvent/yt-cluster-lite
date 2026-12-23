@@ -8,10 +8,9 @@ name: ytglobal
 # The cells run this repository's yt-sqlite, built here. The node, the back office and the sign-in service are
 # DBinvent's and not published: they come in one private image, pulled with the secrets DOCKERHUB_USER and
 # DOCKERHUB_TOKEN (read only). Without them - a fork, or before they are set - the job is skipped and says so.
-# Never on a push or a pull request: nobody else's code runs beside those secrets. No release waits for it.
+# By hand only - never on a push or a pull request: nobody else's code runs beside those secrets. The release's
+# own run of the same script is the nightly's suite `ytglobal` (tests/nightly/nightly.sh), against its build.
 on:
-  schedule:
-    - cron: "20 10 * * *"
   workflow_dispatch:
 
 permissions:

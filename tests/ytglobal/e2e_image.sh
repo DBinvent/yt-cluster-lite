@@ -9,7 +9,8 @@
 # the sign-in service's sources and its test server; bin/sge.
 # This repository's part is built before: yt-sqlite's extension (YT_SQLITE_EXT, else yt-sqlite/target/release).
 # Needs: docker, node 22 and npm (the sign-in's packages, from npm), python3 with cryptography.
-# YTG_E2E_ADDR: this machine's address as a container reaches it - docker0's, unless it is set.
+# YX_HOST: another docker host (user@host, by ssh) that holds the image; local (the default) - this machine.
+# YTG_E2E_ADDR: this machine's address as a container reaches it - docker0's, or the one YX_HOST sees, unless it is set.
 # YTG_LOGS: a directory for the node's log and the cells' when a line failed.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,6 +18,8 @@ IMAGE="${1:?the image: tests/ytglobal/e2e_image.sh <image>}"
 for t in docker node npm python3; do command -v "$t" >/dev/null || { echo "e2e_image: no $t on this machine"; exit 2; }; done
 python3 -c 'import cryptography, sqlite3; sqlite3.connect(":memory:").enable_load_extension(True)' \
 	|| { echo "e2e_image: python3 needs cryptography, and a sqlite3 that loads extensions"; exit 2; }
+export YX_HOST="${YX_HOST:-local}"
+[ "$YX_HOST" = local ] || export DOCKER_HOST="ssh://$YX_HOST"
 P="$(mktemp -d "${TMPDIR:-/tmp}/ytg-parts.XXXXXX")"
 c="$(docker create "$IMAGE")"
 docker cp -q "$c:/opt/ytg-e2e/." "$P/"
@@ -24,11 +27,12 @@ docker rm -v "$c" >/dev/null
 echo "== the parts of $IMAGE, made $(docker image inspect -f '{{.Created}}' "$IMAGE" | cut -c1-16)"
 (cd "$P/bo/id" && npm ci --no-audit --no-fund --loglevel=error)
 
-export YX_HOST=local YTG_IMAGE="$IMAGE" YT_BO="$P/bo" YT_BO_BIN="$P/bin/bo-server" PATH="$P/bin:$PATH"
+export YTG_IMAGE="$IMAGE" YT_BO="$P/bo" YT_BO_BIN="$P/bin/bo-server" PATH="$P/bin:$PATH"
 export YTG_E2E_NAME="${YTG_E2E_NAME:-ytg-e2e}"
 if [ -z "${YTG_E2E_ADDR:-}" ]; then
-	YTG_E2E_ADDR="$(ip -4 -o addr show docker0 | awk '{sub("/.*", "", $4); print $4; exit}')"
-	[ -n "$YTG_E2E_ADDR" ] || { echo "e2e_image: no address on docker0: set YTG_E2E_ADDR"; exit 2; }
+	if [ "$YX_HOST" = local ]; then YTG_E2E_ADDR="$(ip -4 -o addr show docker0 | awk '{sub("/.*", "", $4); print $4; exit}')"
+	else YTG_E2E_ADDR="$(ssh -o BatchMode=yes "$YX_HOST" 'echo "${SSH_CLIENT%% *}"')"; fi
+	[ -n "$YTG_E2E_ADDR" ] || { echo "e2e_image: no address of this machine for the containers: set YTG_E2E_ADDR"; exit 2; }
 	export YTG_E2E_ADDR
 fi
 # the run's own files, where the logs are taken from

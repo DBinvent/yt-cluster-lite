@@ -131,13 +131,32 @@ fn ranges_and_frames() {
 async fn a_stream_ends_when_its_token_expires() {
 	let (tx, rx) = tokio::sync::mpsc::channel::<Result<Frame<Bytes>, tonic::Status>>(4);
 	let inner = tonic::body::Body::new(http_body_util::StreamBody::new(tokio_stream::wrappers::ReceiverStream::new(rx)));
-	let mut until = Until { inner, sleep: Box::pin(tokio::time::sleep(Duration::from_millis(50))), done: false };
+	let mut until = Until::new(inner, Duration::from_millis(50), Duration::from_secs(60), Box::new(|| None));
 	tx.send(Ok(Frame::data(Bytes::from_static(b"x")))).await.unwrap();
 	let first = until.frame().await.unwrap().unwrap();
 	assert_eq!(first.into_data().unwrap(), Bytes::from_static(b"x"));
 	let last = until.frame().await.unwrap().unwrap();
 	let t = last.into_trailers().unwrap();
 	assert_eq!(t.get("grpc-status").unwrap(), "16");
+	assert!(until.frame().await.is_none() && until.is_end_stream());
+	drop(tx);
+}
+
+/// an open stream ends with the refusal's status once the cells' state lets it through no more, its token still good
+#[tokio::test]
+async fn a_stream_ends_when_its_user_is_banned() {
+	let banned = Arc::new(std::sync::atomic::AtomicBool::new(false));
+	let (tx, rx) = tokio::sync::mpsc::channel::<Result<Frame<Bytes>, tonic::Status>>(4);
+	let inner = tonic::body::Body::new(http_body_util::StreamBody::new(tokio_stream::wrappers::ReceiverStream::new(rx)));
+	let b = banned.clone();
+	let over = move || b.load(std::sync::atomic::Ordering::Relaxed).then(|| Refusal::Denied("the user is banned".to_string()));
+	let mut until = Until::new(inner, Duration::from_secs(600), Duration::from_millis(20), Box::new(over));
+	tx.send(Ok(Frame::data(Bytes::from_static(b"x")))).await.unwrap();
+	assert_eq!(until.frame().await.unwrap().unwrap().into_data().unwrap(), Bytes::from_static(b"x"));
+	assert!(tokio::time::timeout(Duration::from_millis(100), until.frame()).await.is_err(), "open while the user is not banned");
+	banned.store(true, std::sync::atomic::Ordering::Relaxed);
+	let t = tokio::time::timeout(Duration::from_secs(5), until.frame()).await.expect("ended").unwrap().unwrap().into_trailers().unwrap();
+	assert_eq!((t.get("grpc-status").unwrap().to_str().unwrap(), t.get("grpc-message").unwrap().to_str().unwrap()), ("7", "the user is banned"));
 	assert!(until.frame().await.is_none() && until.is_end_stream());
 	drop(tx);
 }
@@ -174,4 +193,15 @@ fn the_doors_own_read_names_the_door() {
 	assert_eq!(r.get_ref().key, b"/yt/gw/".to_vec());
 	assert_eq!(r.get_ref().range_end, b"/yt/gw0".to_vec());
 	assert!(view_request("bad\nvalue").is_err());
+}
+
+/// a call refused at the door is told in the cell's name with the path it asked for, in plain characters - and a
+/// cell cannot tell of itself through the door
+#[test]
+fn a_refused_call_is_told_in_the_cells_name() {
+	let r = refused_request("cccccccc-cccc-4ccc-8ccc-cccccccccccc", "/leader.Leader/reg\u{e9}ister\r\nx: y").unwrap();
+	assert_eq!(r.metadata().get(CELL_HEADER).unwrap(), "cccccccc-cccc-4ccc-8ccc-cccccccccccc");
+	assert_eq!(r.metadata().get(REFUSED_HEADER).unwrap(), "/leader.Leader/registerx:y");
+	assert!(refused_request("c", &"x".repeat(9000)).unwrap().metadata().get(REFUSED_HEADER).unwrap().len() == 160);
+	assert!(STRIPPED.contains(&REFUSED_HEADER));
 }

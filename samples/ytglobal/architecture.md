@@ -65,11 +65,14 @@ loopback; the Tunnel is outbound only.
 5. **The schema, on both sides.** The developer's sge schema files: into its database by sge through the SQL
    proxy, as its database administrator; into the cell by `yt_migrate` (directories the application allows only).
 6. **Rows both ways.** Insert, update, delete from a cell reach the database; the developer's reach the cell.
-7. **Bans.** Every attempt to break out is audited. A hostile one (SQL injection, another database, a config
-   table) bans at once; other refusals are counted - five in ten minutes put the caller under watch with an
-   alert, five more while watched ban it. A user's ban is kept in the developer's database (never synced to a
-   cell) and lifted by the developer; a developer's ban is kept in the node's `yt_global` and the back office,
-   and lifted by DBinvent alone.
+7. **Bans.** Every attempt to break out is audited. A hostile one (SQL injection, another database - in a row, in
+   the cell's own configuration or in an etcd call - a config table, the cluster's own keys) bans at once; other
+   refusals (another user's keys, a path that is none of the gateway's) are counted - five in ten minutes put the
+   caller under watch, five more while watched ban it. A banned user's cells and direct calls are refused, etcd
+   and link alike; its ban is kept in the developer's database (never synced to a cell) and lifted by the
+   developer, who is told of it over the routes it set, if any. A developer's ban is for a statement in the web
+   UI or calls at the back office that are not its own: kept in the node's `yt_global` and the back office, told
+   to DBinvent, both refuse the developer until DBinvent alone lifts it.
 8. **Notices, by audience.** A user's ban and its lift: a row in the tenant's `yt_sec.notice`, sent by ytserv
    over the developer's own routes - Telegram (its bot, its chat) and email through Cloudflare Email Sending
    with the developer's own account and token, sealed. A developer's ban: the back office notices DBinvent.

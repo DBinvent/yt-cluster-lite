@@ -8,7 +8,8 @@ This folder is the part of YT global anyone may read and reuse: how it is put to
 ([architecture.md](architecture.md)) and the configuration of its open parts, as deployment samples. The
 tests that run it end to end, and how to run them, are in [tests/ytglobal](../../tests/ytglobal/README.md).
 The gateway's code and its own page are in [yt-core](../../yt-core/gateway.md); an application's etcd client
-through it in [samples/gateway](../gateway/README.md).
+through it in [samples/gateway](../gateway/README.md); a developer's own registration and sign-in for its users, on
+Cloudflare, in [samples/sign-in](../sign-in/README.md).
 
 ## The terms of YT global
 
@@ -55,6 +56,7 @@ The full licensing page: https://www.dbinvent.com/cluster/guide/licensing
 | [yt-global.sql](yt-global.sql) | the `yt_global` database: the tenants' users, their cells and the join check (an rppd function) |
 | [tenant.sql](tenant.sql) | one tenant: its database, its owner role, what PUBLIC loses, what the proxy may do |
 | [tenant-backup.sh](tenant-backup.sh) | each tenant's database dumped and encrypted, daily |
+| [../sign-in](../sign-in/README.md) | the developer's side: its users' own registration and sign-in on Cloudflare (a Worker, D1) |
 
 Every value in angle brackets (`<issuer>`, `<gateway uuid>`, ...) is yours to fill in. Nothing here holds a
 secret: each one is read from a file only its service may read.
@@ -65,7 +67,7 @@ secret: each one is read from a file only its service may read.
    or more; the secret store, its genesis and TLS between members (the catalog's C rows `skv`, `skv_secrets`,
    `peer_tls`; `ytctl --skv-genesis`), etcd served (`serve_etcd`). ytserv's `tenants` build is DBinvent's: with
    the package's ytserv each database is still its own, but the per-tenant pieces marked *tenants* below are not
-   there (the gateway's cell keys, a tenant's sign-in, its bans, its sandboxed functions).
+   there (the gateway's cell keys, a tenant's sign-in, its bans, its sandboxed functions, a cell let in at its sign-in).
 2. **The `yt_global` database** (`yt-global.sql`): made by `ytctl --users-db yt_global --create`, rppd served in it
    (C rows `serve_rppd`, `rppd_db yt_global`, `rppd_jwt_issuers "<issuer> <audience> <JWKS file>"`), then the file
    run in it as `postgres`: the join check runs in rppd's sandbox (Monty).
