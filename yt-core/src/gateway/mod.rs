@@ -2,8 +2,9 @@
 //! [gateway] ytserv-gw: a YT global cluster's door (gateway.md) - it ends the cells' mutual TLS,
 //! checks each call's DPoP header, and passes the call to ytserv on loopback over its own mutual
 //! TLS, the cell named in `x-yt-cell`. Calls pass through by path, undecoded (the join's sign-in
-//! read for the database it names).
+//! read for the database it names, its answer for whether the cell is let in).
 pub mod filter;
+pub mod session;
 pub mod token;
 
 use std::convert::Infallible;
@@ -12,7 +13,7 @@ use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::{Arc, RwLock};
 use std::task::{Context, Poll};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use http_body_util::BodyExt;
@@ -23,7 +24,7 @@ use openssl::x509::store::X509StoreBuilder;
 use openssl::x509::X509;
 use tonic::transport::Channel;
 use tower::Service;
-use yt_core_proto::link::LinkSignIn;
+use yt_core_proto::link::{LinkGrant, LinkSignIn};
 
 use crate::core::store::{Node, ABOVE};
 use crate::tls::{cert_fp, cert_uuid, Tls};
@@ -33,13 +34,18 @@ use filter::{Admitted, Asked, Conn, Refusal, Seen, Tenants, View};
 pub const CELL_HEADER: &str = "x-yt-cell";
 /// the header telling upstream of a call refused here: the path a joined cell asked for (ytserv's `REFUSED_HEADER`)
 pub const REFUSED_HEADER: &str = "x-yt-refused";
+/// [dev-cert] the header with the nick the cell's session gives its user, base64url (ytserv's `NICK_HEADER`)
+pub const NICK_HEADER: &str = "x-yt-nick";
 /// headers a cell's call never takes upstream
-const STRIPPED: [&str; 5] = ["authorization", crate::dpop::DPOP_HEADER, CELL_HEADER, "x-yt-tls", REFUSED_HEADER];
+const STRIPPED: [&str; 6] = ["authorization", crate::dpop::DPOP_HEADER, CELL_HEADER, "x-yt-tls", REFUSED_HEADER, NICK_HEADER];
 /// how often the cells' state is read from etcd, and the gateway signs in
 const ROUND: Duration = Duration::from_secs(30);
 const CONNECT: Duration = Duration::from_secs(5);
 /// how often an open call is held against the cells' state again
 const OPEN_CHECK: Duration = Duration::from_secs(5);
+/// how long a cell let in through this door is known by that alone: ytserv writes its key within a round of its
+/// own, and the door reads it within one of its own
+const LET_IN: Duration = Duration::from_secs(120);
 
 /// The door's settings (gateway.md's command line)
 #[derive(Debug, Clone)]
@@ -55,8 +61,37 @@ pub struct Config {
 	pub key_dir: PathBuf,
 	/// yt-global-id's published keys, a JWKS file
 	pub jwks: PathBuf,
+	/// [dev-cert] the developers' CAs, a PEM file: their sessions (session.rs) are taken then, and no other token -
+	/// `jwks` and the issuer in `rules` are not looked at
+	pub dev_ca: Option<PathBuf>,
 	pub rules: token::Rules,
 	pub clients_per_tenant: usize,
+}
+
+/// The cells' state as last read, and the cells let in since that it does not name yet: a cell is known from the
+/// moment the cluster granted its sign-in, or its first calls would be refused until the next read
+#[derive(Default)]
+struct Cells {
+	view: Arc<View>,
+	/// by its uuid: since when, its database, its user
+	let_in: std::collections::HashMap<String, (Instant, String, String)>,
+}
+
+impl Cells {
+	fn read(&mut self, mut v: View) {
+		self.let_in.retain(|cell, (at, _, _)| at.elapsed() < LET_IN && !v.cells.contains_key(cell));
+		for (cell, (_, db, user)) in &self.let_in {
+			v.cells.insert(cell.clone(), (db.clone(), user.clone()));
+		}
+		self.view = Arc::new(v);
+	}
+
+	fn let_in(&mut self, a: &Admitted) {
+		if !self.view.cells.contains_key(&a.cell) {
+			self.let_in.insert(a.cell.clone(), (Instant::now(), a.db.clone(), a.user.clone()));
+			Arc::make_mut(&mut self.view).cells.insert(a.cell.clone(), (a.db.clone(), a.user.clone()));
+		}
+	}
 }
 
 /// The door: its TLS, the cells' state, the proofs seen, the tenants' connections, the way up
@@ -65,7 +100,8 @@ pub struct Door {
 	tls: Arc<Tls>,
 	node: Arc<Node>,
 	keys: token::KeyFile,
-	view: RwLock<Arc<View>>,
+	developers: Option<session::CaFile>,
+	cells: RwLock<Cells>,
 	seen: Seen,
 	tenants: Tenants,
 	up: tokio::sync::Mutex<Option<(u64, Channel)>>,
@@ -127,6 +163,11 @@ fn prefix_end(p: &[u8]) -> Vec<u8> {
 		}
 	}
 	vec![0]
+}
+
+/// Whether the answer to a sign-in lets the cell in
+fn granted(answer: &[u8]) -> bool {
+	grpc_message(answer).and_then(|m| <LinkGrant as prost::Message>::decode(m).ok()).is_some_and(|g| g.granted)
 }
 
 /// The gRPC frame's message: the 5-byte prefix taken away (uncompressed only)
@@ -214,12 +255,21 @@ impl Door {
 		let tls = Arc::new(Tls::open(&cfg.key_dir, &cfg.uuid, Some(&cfg.root))?);
 		let node = Arc::new(Node::new(yt_core_proto::uuid::Uuid::parse_str(&cfg.uuid).map_err(|e| format!("--uuid: {e}"))?.as_u128(),
 			vec![format!("http://{}", cfg.upstream)]).with_tls(tls.clone()));
-		Ok(Arc::new(Door { keys: token::KeyFile::new(cfg.jwks.clone()), tenants: Tenants::new(cfg.clients_per_tenant), cfg, tls, node,
-			view: RwLock::new(Arc::new(View::default())), seen: Seen::default(), up: tokio::sync::Mutex::new(None) }))
+		let developers = cfg.dev_ca.clone().map(session::CaFile::new);
+		if let Some(f) = &developers {
+			f.cas()?;
+		}
+		Ok(Arc::new(Door { keys: token::KeyFile::new(cfg.jwks.clone()), developers, tenants: Tenants::new(cfg.clients_per_tenant), cfg, tls, node,
+			cells: RwLock::default(), seen: Seen::default(), up: tokio::sync::Mutex::new(None) }))
 	}
 
 	pub fn fingerprint(&self) -> &str {
 		self.tls.fingerprint()
+	}
+
+	/// the cells' state of now
+	fn view(&self) -> Arc<View> {
+		self.cells.read().unwrap_or_else(|e| e.into_inner()).view.clone()
 	}
 
 	/// One sign-in of the gateway itself: its CA countersigned once approved, the cluster's roots taken
@@ -259,7 +309,7 @@ impl Door {
 		let kvs: Vec<(Vec<u8>, Vec<u8>)> = r.into_inner().kvs.into_iter().map(|kv| (kv.key, kv.value)).collect();
 		let v = View::of(&kvs);
 		let n = v.cells.len();
-		*self.view.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(v);
+		self.cells.write().unwrap_or_else(|e| e.into_inner()).read(v);
 		Ok(n)
 	}
 
@@ -298,7 +348,7 @@ impl Door {
 	/// What a handshake proved: the leaf's uuid - its CA's too, "lite <uuid> CA" - its key's thumbprint,
 	/// whether it chains to the cluster's roots, the fingerprints for the revoked ones
 	fn conn_of(&self, leaf: &X509, chain: &[X509]) -> Conn {
-		let view = self.view.read().unwrap_or_else(|e| e.into_inner()).clone();
+		let view = self.view();
 		conn_of(leaf, chain, &self.trusted(&view), &self.cfg.uuid)
 	}
 
@@ -318,21 +368,31 @@ impl Door {
 		let (authorization, proof) = (header("authorization"), header(crate::dpop::DPOP_HEADER));
 		let (parts, body) = req.into_parts();
 		// the join's sign-in read for the database it names; any other call passes as it streams
-		let (body, join_db) = if path == filter::SIGNIN {
+		let (body, join) = if path == filter::SIGNIN {
 			let bytes = match body.collect().await {
 				Ok(b) => b.to_bytes(),
 				Err(e) => return refuse(Refusal::Denied(format!("the sign-in's body: {e}"))),
 			};
-			let db = grpc_message(&bytes).and_then(|m| <LinkSignIn as prost::Message>::decode(m).ok()).map(|s| s.db);
-			(tonic::body::Body::new(http_body_util::Full::new(bytes).map_err(|e: Infallible| match e {})), db)
+			let join = grpc_message(&bytes).and_then(|m| <LinkSignIn as prost::Message>::decode(m).ok());
+			if join.is_none() {
+				return refuse(Refusal::Denied("the sign-in does not read".to_string()));
+			}
+			(tonic::body::Body::new(http_body_util::Full::new(bytes).map_err(|e: Infallible| match e {})), join)
 		} else {
 			(tonic::body::Body::new(body), None)
 		};
-		// yt-global-id's keys; a tenant with its own sign-in needs none of them (filter::check_any)
-		let keys = self.keys.keys().ok();
-		let view = self.view.read().unwrap_or_else(|e| e.into_inner()).clone();
-		let asked = Asked { path: &path, authorization: authorization.as_deref(), proof: proof.as_deref(), join_db: join_db.as_deref() };
-		let admitted: Admitted = match filter::check_any(&conn, &view, &asked, keys.as_deref(), &self.cfg.rules, &self.seen, now()) {
+		let view = self.view();
+		let asked = Asked { path: &path, authorization: authorization.as_deref(), proof: proof.as_deref(),
+			join_db: join.as_ref().map(|s| s.db.as_str()), join_token: join.as_ref().map(|s| s.token.as_str()) };
+		let checked = match &self.developers {
+			Some(f) => match f.cas() {
+				Ok(cas) => filter::check_session(&conn, &view, &asked, &cas, &self.cfg.rules.audience, &self.seen, now()),
+				Err(e) => Err(Refusal::Unauthenticated(e)),
+			},
+			// yt-global-id's keys; a tenant with its own sign-in needs none of them (filter::check_any)
+			None => filter::check_any(&conn, &view, &asked, self.keys.keys().ok().as_deref(), &self.cfg.rules, &self.seen, now()),
+		};
+		let admitted: Admitted = match checked {
 			Ok(a) => a,
 			Err(r) => {
 				// a joined cell asking for a path that is none of the door's: its user's attempt, ytserv's to count
@@ -359,6 +419,9 @@ impl Door {
 			Ok(v) => { up.headers_mut().insert(CELL_HEADER, v); }
 			Err(_) => return refuse(Refusal::Unauthenticated("the cell's uuid".to_string())),
 		}
+		if let Some(v) = admitted.nick.as_ref().and_then(|n| http::HeaderValue::from_str(&crate::dpop::b64(n.as_bytes())).ok()) {
+			up.headers_mut().insert(NICK_HEADER, v);
+		}
 		let mut ch = match self.channel().await {
 			Ok(c) => c,
 			Err(e) => return Ok(tonic::Status::unavailable(e).into_http()),
@@ -369,12 +432,25 @@ impl Door {
 		};
 		match ready.call(up).await {
 			Ok(r) => {
-				let (parts, body) = r.into_parts();
+				let (parts, mut body) = r.into_parts();
+				// a cell not known yet: the answer to its sign-in says whether it is let in
+				if path == filter::SIGNIN && !view.cells.contains_key(&admitted.cell) {
+					let whole = match body.collect().await {
+						Ok(b) => b,
+						Err(e) => return Ok(tonic::Status::unavailable(format!("upstream: {}", e.message())).into_http()),
+					};
+					let trailers = whole.trailers().cloned();
+					let bytes = whole.to_bytes();
+					if granted(&bytes) {
+						self.cells.write().unwrap_or_else(|e| e.into_inner()).let_in(&admitted);
+					}
+					let full = http_body_util::Full::new(bytes).with_trailers(async move { trailers.map(Ok) });
+					body = tonic::body::Body::new(full.map_err(|e: Infallible| match e {}));
+				}
 				let left = Duration::from_secs((admitted.exp - now()).max(0) as u64);
 				let (door, conn) = (self.clone(), conn.clone());
 				let over = move || {
-					let view = door.view.read().unwrap_or_else(|e| e.into_inner()).clone();
-					filter::ended(&conn, &view, &admitted, &path)
+					filter::ended(&conn, &door.view(), &admitted, &path)
 				};
 				let until = Until::new(body, left, OPEN_CHECK, Box::new(over));
 				Ok(Response::from_parts(parts, tonic::body::Body::new(until)))

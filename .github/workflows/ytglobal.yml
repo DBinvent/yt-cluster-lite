@@ -1,11 +1,11 @@
 name: ytglobal
 
 # [ytglobal] YT global's free tier end to end (tests/ytglobal/50_e2e.sh): a developer registers and gets its
-# database, a user registers at the developer's own sign-in and its cell joins, sge on both sides, rows both
+# database and its certificate, a user registers at the developer's own sign-in and its cell joins, sge on both sides, rows both
 # ways, a cell's ban and a developer's with their lifts and notices, env keys and functions in the sandbox, the
-# account wiped. Everything outward - the sign-ins, Cloudflare's API, Telegram - is the run's own stand-in.
+# account wiped. Everything outward - the developer's sign-in, Cloudflare's API, Telegram - is the run's own stand-in.
 #
-# The cells run this repository's yt-sqlite, built here. The node, the back office and the sign-in service are
+# The cells run this repository's yt-sqlite, built here. The node and the back office are
 # DBinvent's and not published: they come in one private image, pulled with the secrets DOCKERHUB_USER and
 # DOCKERHUB_TOKEN (read only). Without them - a fork, or before they are set - the job is skipped and says so.
 # By hand only - never on a push or a pull request: nobody else's code runs beside those secrets. The release's
@@ -53,7 +53,7 @@ jobs:
           persist-credentials: false
       # the image first: a token that does not work is known in seconds. Logged out again before anything
       # else runs, the token in this step's environment alone
-      - name: the node, the back office and the sign-in service
+      - name: the node and the back office
         env:
           U: ${{ secrets.DOCKERHUB_USER }}
           T: ${{ secrets.DOCKERHUB_TOKEN }}

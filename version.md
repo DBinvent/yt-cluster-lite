@@ -1,1 +1,1 @@
-1.21.16 - ytserv-gw: a banned user's open calls ended, a user's id checked; an app's own sign-in on Cloudflare, a sample
+1.21.17 - ytserv-gw takes the sessions a developer signs for its own users, under its certificate; yt_cell_key() in SQLite

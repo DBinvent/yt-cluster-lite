@@ -5,21 +5,24 @@ main = "src/worker.mjs"
 compatibility_date = "2026-08-19"
 compatibility_flags = ["nodejs_compat"]
 
-# On your own domain - the one of the Cloudflare account you linked at YT global: a workers.dev address
-# is not taken there.
+# On your own domain, or at the workers.dev address of your account (then workers_dev = true)
 # routes = [{ pattern = "<id.your-app.com>", custom_domain = true }]
 workers_dev = false
 preview_urls = false
 
+# every day: your certificate renewed when its end is near
+[triggers]
+crons = ["17 3 * * *"]
+
 [vars]
 APP_NAME = "My app"
 BASE_URL = "http://localhost:8787"                   # https://<id.your-app.com>
-DOOR = "https://<gateway host:port>"                 # your tenant's gateway: the audience of the app's tokens
 APP_REDIRECTS = "http://127.0.0.1:7777/callback"     # where your app takes its code back, a comma between two
 PASSWORDS = "1"                                      # "0": GitHub or Google only (README.md, "The plan")
 
 # Secrets, never here: `wrangler secret put <name>` (locally the file .dev.vars, NAME=value a line)
 #   BETTER_AUTH_SECRET                          signs the sessions, seals the signing key: openssl rand -base64 32
+#   YTG_DEVELOPER                               your developer's file from YT global's dash: your key, its certificate
 #   SETUP_KEY                                   lets you run /setup: openssl rand -hex 32
 #   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET      optional: "Continue with GitHub"
 #   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET      optional: "Continue with Google"

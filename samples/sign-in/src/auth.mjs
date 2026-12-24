@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
-// An app's own registration and sign-in, for its users' cells behind a YT global gateway: Better Auth with
-//  - accounts: email and password, GitHub, Google - anyone may register, no filter;
-//  - the JWT plugin, EdDSA (Ed25519): the keys at /api/auth/jwks, which your tenant's gateway checks tokens by;
-//  - the OAuth provider: the app is one public client (PKCE, no secret), its access tokens for the gateway (their
-//    audience), bound to the cell's key when the app sends a DPoP proof.
+// An app's own registration and sign-in, for its users' devices behind a YT global gateway: Better Auth with
+//  - accounts: email and password, GitHub, Google - anyone may register, no filter; a user's id is a uuid;
+//  - the OAuth provider: the app is one public client (PKCE, no secret), its access tokens for this Worker's
+//    /session (their audience), which gives a device its session (worker.mjs).
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { makeSignature } from "better-auth/crypto";
 import { jwt } from "better-auth/plugins";
 import { oauthProvider } from "@better-auth/oauth-provider";
 
-/** Who registers the app's client (/setup): an account nobody signs in to - no password, no such domain */
+/** Whose the app's client is (/setup): an account made there alone, which nobody signs in to */
 const OPERATOR = "setup@app-sign-in.invalid";
 const CLIENT = "app";
+/** The sessions of the /setup that runs now: they alone register a client, whatever an account's address is */
+const running = new Set();
+/** The name of the account that /setup makes now: any other with its address is refused */
+let making = null;
 
 /**
  * @param {{database: any, baseURL: string, secret: string, appName?: string, passwords?: boolean,
@@ -19,7 +23,7 @@ const CLIENT = "app";
  *   mail?: (m: {to: string, subject: string, text: string}) => Promise<void>}} o
  */
 export function makeAuth(o) {
-  const operator = ({ user }) => user?.email === OPERATOR;
+  const operator = ({ session }) => running.has(session?.token);
   return betterAuth({
     appName: o.appName,
     database: o.database,
@@ -37,10 +41,13 @@ export function makeAuth(o) {
         text: `Confirm that this address is yours: ${url}` }) } }),
     socialProviders: o.social ?? {},
     user: { deleteUser: { enabled: true } },
+    databaseHooks: { user: { create: { before: async (user) => {
+      if (user.email?.trim().toLowerCase() === OPERATOR && !(making && user.name === making)) throw new APIError("UNPROCESSABLE_ENTITY", { message: "not an address" });
+    } } } },
     // counted in the database: a Worker's memory is one of many
     rateLimit: { enabled: true, storage: "database" },
-    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
-    // the JWT plugin's session token: the OAuth provider's tokens are the ones the gateway takes
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] }, database: { generateId: () => crypto.randomUUID() } },
+    // the JWT plugin's session token: the OAuth provider's tokens are the ones /session takes
     disabledPaths: ["/token"],
     plugins: [
       jwt({ jwks: { keyPairConfig: { alg: "EdDSA", crv: "Ed25519" } } }),
@@ -58,20 +65,24 @@ export function makeAuth(o) {
 /** The operator's session, as its request's headers */
 async function operatorHeaders(ctx) {
   const db = ctx.internalAdapter;
-  const user = (await db.findUserByEmail(OPERATOR))?.user ?? await db.createUser({ email: OPERATOR, name: "setup", emailVerified: false });
+  const found = await db.findUserByEmail(OPERATOR, { includeAccounts: true });
+  // one with a password or a provider is somebody's, registered before this was refused
+  if (found?.accounts?.length) throw new Error(`somebody registered ${OPERATOR}: delete that user and its clients, then run it again`);
+  making = `setup ${crypto.randomUUID()}`;
+  const user = found?.user ?? await db.createUser({ email: OPERATOR, name: making, emailVerified: false }).finally(() => { making = null; });
   const session = await db.createSession(user.id);
+  running.add(session.token);
   const value = encodeURIComponent(`${session.token}.${await makeSignature(session.token, ctx.secret)}`);
-  return { headers: new Headers({ cookie: `${ctx.authCookies.sessionToken.name}=${value}` }), end: () => db.deleteSession(session.token) };
+  return { headers: new Headers({ cookie: `${ctx.authCookies.sessionToken.name}=${value}` }), end: () => { running.delete(session.token); return db.deleteSession(session.token); } };
 }
 
 /**
- * The app's client and the gateway it asks tokens for; run again, the same client with the redirects given now.
- * @param {{door: string, redirects: string[]}} o
+ * The app's client and what it asks tokens for; run again, the same client with the redirects given now.
+ * @param {{resource: string, redirects: string[]}} o
  * @returns {Promise<{client_id: string}>}
  */
-export async function setUp(auth, { door, redirects }) {
+export async function setUp(auth, { resource, redirects }) {
   const ctx = await auth.$context;
-  await auth.api.getJwks(); // the signing key made now: its public half is what you give YT global
   const byName = [{ field: "name", value: CLIENT }];
   const { headers, end } = await operatorHeaders(ctx);
   try {
@@ -82,13 +93,12 @@ export async function setUp(auth, { door, redirects }) {
       ({ client_id } = await auth.api.adminCreateOAuthClient({ headers, body: {
         client_name: CLIENT, redirect_uris: redirects, application_type: "native", token_endpoint_auth_method: "none",
         grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], skip_consent: true,
-        // the token a cell joins with is bound to no key yet: the cell makes its key at the join
         dpop_bound_access_tokens: false,
       } }));
     }
-    if (!await ctx.adapter.findOne({ model: "oauthResource", where: [{ field: "identifier", value: door }] })) {
-      await auth.api.adminCreateOAuthResource({ headers, body: { identifier: door, name: "the gateway" } });
-      await auth.api.adminLinkClientResource({ headers, params: { identifier: door, client_id } });
+    if (!await ctx.adapter.findOne({ model: "oauthResource", where: [{ field: "identifier", value: resource }] })) {
+      await auth.api.adminCreateOAuthResource({ headers, body: { identifier: resource, name: "the devices' sessions" } });
+      await auth.api.adminLinkClientResource({ headers, params: { identifier: resource, client_id } });
     }
     return { client_id };
   } finally {

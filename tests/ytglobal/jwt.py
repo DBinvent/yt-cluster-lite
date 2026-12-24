@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
-"""[ytglobal] A stand-in for yt-global-id: an Ed25519 key, its JWKS, and EdDSA tokens (Better Auth's JWT
+"""[ytglobal] A token that is no session, an identity service's: an Ed25519 key, its JWKS, and EdDSA tokens (Better Auth's JWT
 plugin signs with EdDSA by default).
 
   jwt.py keys <dir>                                   # <dir>/issuer.pem and <dir>/jwks.json

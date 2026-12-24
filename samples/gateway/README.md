@@ -4,36 +4,37 @@ An app with its own SQLite database, a cell of its tenant's cluster, and its etc
 through the cluster's door, `ytserv-gw` ([gateway.md](../../yt-core/gateway.md)). No host names
 here: put yours in place of the `<...>`.
 
-What the app holds, from `yt-global-id` (its user signed in, an authorization code with PKCE):
-the user's access token. The cluster gives the rest - its root's fingerprint (`upper_root`) and
-the gateway's address.
+What the app holds, from its developer's own sign-in ([samples/sign-in](../sign-in/README.md)): its user's
+session, made for this device's key and good for an hour at most, with the gateway's address, the
+cluster's root (`upper_root`) and the database's name.
 
 ## 1. The database: yt-sqlite
 
 ```sql
 .load ./libyt sqlite3_yt_init
 SELECT yt_setup('notes');                      -- a table of the app's, its rows synced
--- the join: the user's token rides the first sign-in; the cell is approved when the token
--- checks - no operator
-SELECT yt_link('<gateway host:port>', 'SHA256:<root>', '<access token>');
--- every link call from now carries the token and a proof by the node's key (DPoP)
-SELECT yt_access_token('<access token>');
+SELECT yt_cell_key();                           -- this device's key: the sign-in makes the session for it
+INSERT OR REPLACE INTO yt_config (name, module, value) VALUES ('cluster_db', 'L', '<db>');
+-- the join: the session rides the first sign-in, and the device is let in when it checks - no
+-- operator; every link call from then on carries it and a proof by the device's key (DPoP)
+SELECT yt_link('http://<gateway host:port>', 'SHA256:<root>', '<session>');
 SELECT yt_info();                               -- linked, its state
+SELECT yt_access_token('<a newer session>');    -- before the last one expires
 ```
 
-`yt_access_token` again with a new token before the old one expires; `NULL` takes it away.
+`yt_access_token(NULL)` takes it away.
 
 ## 2. Its etcd client
 
 The same identity as the node - its certificate, its CA countersigned at the join - and a proof
-for every call. After the join (and after every start: the node's key is new each time):
+for every call. After the join, and after every start - the key stays, its certificate is a new one:
 
 ```sql
 SELECT yt_cell_identity();   -- <key dir>/cell.key and <key dir>/cell.crt
 ```
 
 Then any of these, with `GATEWAY`, `GATEWAY_UUID`, `KEY_DIR`, `TENANT`, `CELL_USER` and
-`ACCESS_TOKEN` set:
+`ACCESS_TOKEN` (the session) set:
 
 | | |
 |---|---|
@@ -46,6 +47,7 @@ Each writes `/a/<t>/o/<user>/hello` - the user's outbox, the one range a cell wr
 
 ## What the gateway refuses
 
-A call with no token, another user's token, another organization's, an expired one, a proof
-by another key than the certificate's, a proof used twice, a cell past its tenant's client limit -
-each at the door, with its gRPC status (gateway.md).
+A call with no session, another user's, one for another database or another device's key, an expired
+one, one under a certificate its developer replaced, any of a blocked developer's; a proof by another
+key than the device's, a proof used twice, a cell past its tenant's client limit - each at the door,
+with its gRPC status (gateway.md).

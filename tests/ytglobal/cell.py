@@ -5,9 +5,14 @@ lives in this process, so the suite drives it through files in <dir>:
 
   cell.py <dir> <libyt.so> <upper> <upper_root> <cluster_db> <token> <secs>
 
+<token> is the session itself, or what the developer's sign-in is asked for one with, as an application does: a JSON
+object ({"user": "<uuid>"}; developer.mjs) posted to SIGN_IN with this device's key (yt_cell_key) - again every
+SIGN_IN_EVERY seconds (600), each new one handed to the link.
+
 - <dir>/cell.db the file, table t (id bigint primary key, v text) synced both ways;
 - <dir>/info.json yt_info() every second; <dir>/identity the key and certificate files, once granted;
 - <dir>/in/<n>.sql run in turn (one statement a file), its rows in <n>.out, then renamed <n>.done;
+- <dir>/jkt the device's key, <dir>/token the session held now;
 - <dir>/link.out what yt_link answered, or its error.
 """
 import json
@@ -15,7 +20,19 @@ import os
 import sqlite3
 import sys
 import time
+import urllib.request
 from pathlib import Path
+
+
+def sign_in(d: Path, jkt: str, ask: str) -> str:
+    """a session for this device from the developer's sign-in, or the token as it was given"""
+    if ask.startswith("{"):
+        body = json.dumps({"jkt": jkt, **json.loads(ask)}).encode()
+        r = urllib.request.Request(os.environ["SIGN_IN"], body, {"content-type": "application/json"})
+        ask = json.load(urllib.request.urlopen(r, timeout=20))["session"]
+    (d / "token.new").write_text(ask)
+    os.replace(d / "token.new", d / "token")
+    return ask
 
 
 def main(d: Path, ext: str, upper: str, root: str, db: str, token: str, secs: int) -> None:
@@ -32,12 +49,21 @@ def main(d: Path, ext: str, upper: str, root: str, db: str, token: str, secs: in
     if pre.exists():
         for stmt in pre.read_text().split("\n;;\n"):
             c.execute(stmt)
+    jkt = c.execute("select yt_cell_key()").fetchone()[0]
+    (d / "jkt").write_text(jkt)
+    every, asked = int(os.environ.get("SIGN_IN_EVERY", "600")), time.time()
     try:
-        (d / "link.out").write_text(str(c.execute("select yt_link(?, ?, ?)", (upper, root, token)).fetchone()[0]))
-    except sqlite3.Error as e:
+        (d / "link.out").write_text(str(c.execute("select yt_link(?, ?, ?)", (upper, root, sign_in(d, jkt, token))).fetchone()[0]))
+    except (sqlite3.Error, OSError) as e:
         (d / "link.out").write_text(f"error: {e}")
     end = time.time() + secs
     while time.time() < end:
+        if token.startswith("{") and time.time() - asked > every:
+            asked = time.time()
+            try:
+                c.execute("select yt_access_token(?)", (sign_in(d, jkt, token),)).fetchall()
+            except (sqlite3.Error, OSError) as e:  # no session now: the one held goes on to its end
+                (d / "sign_in.err").write_text(str(e))
         info = json.loads(c.execute("select yt_info()").fetchone()[0])
         (d / "info.json").write_text(json.dumps(info))
         if info.get("granted") and not (d / "identity").exists():

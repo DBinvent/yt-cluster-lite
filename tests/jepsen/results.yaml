@@ -1,11 +1,11 @@
-- run: 2026-12-22T01:27:06Z
-  build: 1.21.22
+- run: 2026-12-23T07:47:28Z
+  build: 1.21.23
   nodes: 5
-  options: "--workload rw --nemesis partition,kill,pause --time-limit 60 --rate 50 --concurrency 2n --isolation serializable --expected-consistency-model cursor-stability"
+  options: "--workload rw --nemesis partition,kill,pause,packet --time-limit 300 --rate 50 --concurrency 2n --isolation serializable --expected-consistency-model cursor-stability --recon"
   verdict: valid
   stuck: 0
   divergence: 0
   leaderless: 0
   converged: yes
   recon: {repaired: 0, blocked: 0}
-  store: store/yt-cluster rw serializable all sc kill,partition,pause/2026-12-22T01:27:42.598192077Z
+  store: store/yt-cluster rw serializable all sc recon kill,packet,partition,pause/2026-12-23T07:48:03.336543967Z

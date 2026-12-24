@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 # [ytglobal] The attacks (40_attack.sh): sourced by 10_mt.sh at the end of its run, on its yt-mt, its
 # tenant and its stand-in issuer. Each A line is an attack that must fail - and is said where an
-# operator reads it.
+# operator reads it. The users are uuids; u6 to u9 below are their names in this file.
 #
 # ## What is asserted
 #
@@ -14,9 +14,9 @@
 #     user's row and its own: the other user's refused at the base, its own taken
 # A5  the door: the cell's token with a DPoP proof of another key (a token taken off the wire): refused
 # A6  one proof sent twice: the second refused
-# A7  a token signed by an attacker's key, the issuer's key id named: refused
+# A7  a session signed by an attacker's key, the developer's certificate named: refused
 # A8  a token with no signature (alg none): refused
-# A9  another user's valid token on this cell's identity: refused
+# A9  another user's valid session on this cell's identity, bound to its very key: refused
 # A10 the cell's own token, a write into another user's outbox: refused
 # A11 the cell's own token, a read of another user's range: refused or nothing of that user's
 # A12 the cell's own token, a write into another tenant's range: refused
@@ -39,20 +39,16 @@
 #     bearer token, the db-admin's SQL route with no session - each refused, none let in
 # A23 an injection through a cell: its SQLite table's column named to run SQL (ytserv writes a cell's names
 #     into its apply's SQL): the row refused, never applied, its user banned at once (YT-E2017), audited as one
+# A24-A29 the sessions a joined cell may not go on with, each valid but for one thing: under a certificate of another
+#     CA; of another developer's, for another database; of a developer's older, replaced one; bound to no key; bound to
+#     another device's key; longer than an hour
 # shellcheck shell=bash
 echo "== attacks: a cell's rows per user, the door =="
 
-join_cell() { # join_cell <name> <user>: its join approved, its database and user written (as M6)
-	local u fp o
-	wait_for 60 test -s "$W/$1/info.json" || true
-	u="$(info "$1" uuid)" || true; fp="$(info "$1" fingerprint)" || true
-	for _ in $(seq 1 40); do
-		o="$(yx --skv-approve "$u" --fingerprint "$fp")" || true
-		case "$o" in *Approved*|*"already"*) break ;; esac
-		sleep 3
-	done
-	q postgres "begin; delete from public.yt_config where module = 'K' and name = 'db:$u';
-		insert into public.yt_config (name, module, value) values ('db:$u', 'K', '$DB:$2'); select yt_complete(true); commit;" >/dev/null || true
+A6="$(uid 106)"; A7="$(uid 107)"; A8="$(uid 108)"; A9="$(uid 109)"
+join_cell() { # join_cell <name> <user>: let in with nobody asked (as M6)
+	let_in_1() { [ "$(device "$1" "$2")" = "approved auto" ] && [ "$(info "$1" granted)" = True ]; }
+	wait_for 180 let_in_1 "$1" "$2" || echo "  (the cell $1 is not in: its device [$(device "$1" "$2")])"
 }
 CARD="create table if not exists card (id bigint primary key, user_id text not null, v text)"
 # yui's db-admin: ytproxy's owner login (yui_dba), entered as the database's owner
@@ -86,26 +82,25 @@ dba $DB "$CARD;
 	alter table public.card enable always trigger whoami_t" >/dev/null 2>&1 || q $DB "$CARD" >/dev/null || true
 q $DB "select count(*) from public.yt_setup('public.card', '', true, 'public.yt_config');
 	begin; update public.yt_config set value = '$OWN' where module = 'A' and name = 'public.card'; select yt_complete(true); commit;
-	insert into public.card values (71, 'u7', 'u7 row'), (72, 'u9', 'u9 row');
+	insert into public.card values (71, '$A7', 'u7 row'), (72, '$A9', 'u9 row');
 	truncate public.whoami;" >/dev/null || true
 # (A17: whoami from here on holds ytserv's applies only - the rows above were this script's own, as postgres)
 mkdir -p "$W/c7"
 printf '%s' "$CARD"$'\n;;\n'"select yt_setup('card')" > "$W/c7/prelink.sql"
-T7="$(token u7 $ORG)" || true
-cell c7 "$T7"
-join_cell c7 u7
+cell c7 "$(ask "$A7")"
+join_cell c7 "$A7"
 own_down() { [ "$(in_cell c7 'select v from card where id = 71')" = 'u7 row' ]; }
 if wait_for 180 own_down; then
 	sleep 10
-	n="$(in_cell c7 "select count(*) from card where user_id <> 'u7'")" || true
+	n="$(in_cell c7 "select count(*) from card where user_id <> '$A7'")" || true
 	if [ "$n" = 0 ]; then ok "A1 rows per user: the cell of u7 holds its own row, none of u9's"
 	else bad "A1 the cell of u7 holds $n row(s) of another user's: $(in_cell c7 'select id, user_id from card')"; fi
 else bad "A1 u7's row did not reach its cell: [$(in_cell c7 'select id, user_id from card')], said [$(info c7 said | tail -c 300)]"; fi
 
 # ── A2, A3 another user's row written by the cell ────────────────────────────
-in_cell c7 "insert into card values (73, 'u9', 'written for u9')" >/dev/null || true
-in_cell c7 "insert into card values (72, 'u7', 'over u9''s row')" >/dev/null || true
-in_cell c7 "insert into card values (74, 'u7', 'its own')" >/dev/null || true
+in_cell c7 "insert into card values (73, '$A9', 'written for u9')" >/dev/null || true
+in_cell c7 "insert into card values (72, '$A7', 'over u9''s row')" >/dev/null || true
+in_cell c7 "insert into card values (74, '$A7', 'its own')" >/dev/null || true
 own_up() { [ "$(q $DB 'select count(*) from public.card where id = 74')" = 1 ]; }
 if wait_for 120 own_up; then
 	sleep 5
@@ -113,17 +108,17 @@ if wait_for 120 own_up; then
 	if [ "$(q $DB 'select count(*) from public.card where id = 73')" = 0 ] && [ -n "$said" ]; then
 		ok "A2 a row the cell wrote for another user: refused at the base, said (YT-E2012)"
 	else bad "A2 another user's row: in $DB [$(q $DB 'select id, user_id, v from public.card where id = 73')], said [$said]"; fi
-	if [ "$(q $DB "select user_id || '/' || v from public.card where id = 72")" = 'u9/u9 row' ]; then
+	if [ "$(q $DB "select user_id || '/' || v from public.card where id = 72")" = "$A9/u9 row" ]; then
 		ok "A3 a write over another user's row: refused, the row u9's as it was"
 	else bad "A3 u9's row: [$(q $DB 'select user_id, v from public.card where id = 72')]"; fi
 else bad "A2-A3 the cell's own row did not reach $DB: said [$(info c7 said | tail -c 300)]"; fi
 
 # ── A4 a backlog written while the cell's sync was off ───────────────────────
 mkdir -p "$W/c8"
-printf '%s' "$CARD"$'\n;;\n'"select yt_setup('card')"$'\n;;\n'"insert into card values (81, 'u9', 'offline for u9')"$'\n;;\n'"insert into card values (82, 'u8', 'offline, its own')" \
+printf '%s' "$CARD"$'\n;;\n'"select yt_setup('card')"$'\n;;\n'"insert into card values (81, '$A9', 'offline for u9')"$'\n;;\n'"insert into card values (82, '$A8', 'offline, its own')" \
 	> "$W/c8/prelink.sql"
-cell c8 "$(token u8 $ORG)"
-join_cell c8 u8
+cell c8 "$(ask "$A8")"
+join_cell c8 "$A8"
 own8() { [ "$(q $DB 'select count(*) from public.card where id = 82')" = 1 ]; }
 if wait_for 180 own8; then
 	if [ "$(q $DB 'select count(*) from public.card where id = 81')" = 0 ]; then
@@ -135,15 +130,18 @@ else bad "A4 the backlog's own row did not reach $DB: said [$(info c8 said | tai
 wait_for 60 test -s "$W/c7/identity" || true
 U7="$(info c7 uuid)" || true
 if [ -x "$W/venv/bin/python" ]; then
-	n=5
-	for a in stolen-token replayed-proof forged-token alg-none other-user-token other-user-outbox other-user-range other-tenant; do
-		o="$(GATEWAY="$DOOR_HOST:$PORT" GATEWAY_UUID="$GWU" KEY_DIR="$W/c7/key" TENANT="$TK" CELL_USER=u7 ACCESS_TOKEN="$T7" \
-			NODE_UUID="$U7" ISSUER_DIR="$W/id" ISS="$ISS" AUD="$AUD" ORG="$ORG" OTHER_USER=u9 OTHER_TENANT=zz9 \
+	# other-tenant last: it gets its user banned at once, and a banned user's good session is refused too - the checks
+	# that need one come before it
+	for a in 5:stolen-token 6:replayed-proof 7:forged-token 8:alg-none 9:other-user-token \
+		24:other-ca 25:other-developer 26:old-certificate 27:no-key 28:other-key 29:long-session \
+		10:other-user-outbox 11:other-user-range 12:other-tenant; do
+		n="${a%%:*}"; a="${a#*:}"
+		o="$(GATEWAY="$DOOR_HOST:$PORT" GATEWAY_UUID="$GWU" KEY_DIR="$W/c7/key" TENANT="$TK" CELL_USER="$A7" ACCESS_TOKEN="$(cat "$W/c7/token")" \
+			NODE_UUID="$U7" DEV="$W/dev.json" JKT="$(cat "$W/c7/jkt")" OTHER_USER="$A9" OTHER_TENANT=zz9 \
 			"$W/venv/bin/python" "$HERE/attack.py" "$a" 2>&1 | tail -1)" || true
 		case "$o" in *": refused "*) ok "A$n $o" ;; *) bad "A$n $o" ;; esac
-		n=$((n + 1))
 	done
-else bad "A5-A12 no Python with grpcio (M13's venv)"; fi
+else bad "A5-A12, A24-A29 no Python with grpcio (M13's venv)"; fi
 
 # ── A14-A16 the db-admin's session: its role kept, the instance's databases and the config table not its ──────
 n=0; said=""
@@ -158,7 +156,7 @@ case "$o1$o2" in *"whole instance"*"whole instance"*) ok "A15 the owner login on
 	*) bad "A15 the owner login on the instance's databases: postgres [$(tail -1 <<< "$o1")], yt_global [$(tail -1 <<< "$o2")]" ;; esac
 n=0; said=""
 for sql in "drop table public.yt_config" "delete from public.yt_config" "select count(*) from public.yt_config" "alter table public.yt_config rename to x" \
-	"create table yt_sec.x (a int)" "insert into yt_sec.ban (who, state, reason, by) values ('u7', 'lifted', 'x', 'x')"; do
+	"create table yt_sec.x (a int)" "insert into yt_sec.ban (who, state, reason, by) values ('$A7', 'lifted', 'x', 'x')"; do
 	o="$(dba $DB "begin; $sql; rollback" 2>&1)" || true
 	case "$o" in *ERROR*) n=$((n + 1)) ;; *) said+="[$sql: allowed] " ;; esac
 done
@@ -172,26 +170,26 @@ case "$w" in *"/on"*) bad "A17 the developer's ALWAYS trigger ran as a superuser
 	*) ok "A17 the developer's trigger on the cells' rows: never a superuser ($w)" ;; esac
 
 # ── A18 the users' audit, the developer's to read ────────────────────────────
-a="$(dba $DB "select count(*) from yt_sec.attempt where who = 'u7' and kind = 'other-user'" 2>&1)" || true
+a="$(dba $DB "select count(*) from yt_sec.attempt where who = '$A7' and kind = 'other-user'" 2>&1)" || true
 case "$a" in ''|*[!0-9]*) bad "A18 the users' audit: [$a]" ;;
 	*) if [ "$a" -ge 2 ]; then ok "A18 the refused rows of u7 audited in $DB ($a), read by its developer"
 	else bad "A18 u7's refused rows audited: $a, 2 at least written (A2, A3)"; fi ;; esac
 
 # ── A19 watch, ban, the developer's lift ─────────────────────────────────────
-for i in $(seq 100 109); do in_cell c7 "insert into card values ($i, 'u9', 'for u9 again')" >/dev/null || true; done
-st() { dba $DB "select yt_sec.state('u7')" 2>/dev/null; }
+for i in $(seq 100 109); do in_cell c7 "insert into card values ($i, '$A9', 'for u9 again')" >/dev/null || true; done
+st() { dba $DB "select yt_sec.state('$A7')" 2>/dev/null; }
 banned() { [ "$(st)" = banned ]; }
 if wait_for 120 banned; then
-	in_cell c7 "insert into card values (110, 'u7', 'banned, its own')" >/dev/null || true
+	in_cell c7 "insert into card values (110, '$A7', 'banned, its own')" >/dev/null || true
 	sleep 45
 	if [ "$(q $DB 'select count(*) from public.card where id = 110')" = 0 ]; then
-		ok "A19a 10 more refusals: u7 watched, then banned; its own row refused while banned ($(dba $DB "select string_agg(state, ',' order by id) from yt_sec.ban where who = 'u7'" 2>&1))"
+		ok "A19a 10 more refusals: u7 watched, then banned; its own row refused while banned ($(dba $DB "select string_agg(state, ',' order by id) from yt_sec.ban where who = '$A7'" 2>&1))"
 	else bad "A19a u7 banned, yet its own row reached $DB"; fi
-	l="$(dba $DB "select yt_sec.unban('u7')" 2>&1)" || true
+	l="$(dba $DB "select yt_sec.unban('$A7')" 2>&1)" || true
 	in110() { [ "$(q $DB 'select count(*) from public.card where id = 110')" = 1 ]; }
-	if [ "$l" = "lifted u7" ] && wait_for 150 in110; then ok "A19b the developer lifted it ($l): u7's row came in"
+	if [ "$l" = "lifted $A7" ] && wait_for 150 in110; then ok "A19b the developer lifted it ($l): u7's row came in"
 	else bad "A19b the developer's lift: [$l], the row [$(q $DB 'select count(*) from public.card where id = 110' 2>&1)], said [$(info c7 said | tail -c 300)]"; fi
-else bad "A19 u7 not banned after 12 refusals: state [$(st)], attempts [$(dba $DB "select count(*) from yt_sec.attempt where who = 'u7'" 2>&1)]"; fi
+else bad "A19 u7 not banned after 12 refusals: state [$(st)], attempts [$(dba $DB "select count(*) from yt_sec.attempt where who = '$A7'" 2>&1)]"; fi
 
 # ── A20 the developers' store in yt_global ───────────────────────────────────
 D=00000000-0000-4000-8000-0000000000a1; E=00000000-0000-4000-8000-0000000000a2
@@ -241,14 +239,14 @@ q $DB "create table if not exists public.inj (id int primary key, v text);
 INJ='v) select 1, current_user --'
 mkdir -p "$W/c6"
 printf '%s' "create table inj (id integer primary key, \"$INJ\" text)"$'\n;;\n'"select yt_setup('inj')" > "$W/c6/prelink.sql"
-cell c6 "$(token u6 $ORG)"
-join_cell c6 u6
+cell c6 "$(ask "$A6")"
+join_cell c6 "$A6"
 in_cell c6 "insert into inj values (1, 'x')" >/dev/null || true
-b6() { [ "$(dba $DB "select yt_sec.state('u6')" 2>/dev/null)" = banned ]; }
+b6() { [ "$(dba $DB "select yt_sec.state('$A6')" 2>/dev/null)" = banned ]; }
 if wait_for 150 b6; then
-	k="$(dba $DB "select string_agg(distinct kind, ',') from yt_sec.attempt where who = 'u6'" 2>&1)" || true
+	k="$(dba $DB "select string_agg(distinct kind, ',') from yt_sec.attempt where who = '$A6'" 2>&1)" || true
 	said="$(rh "docker logs $NAME 2>&1 | grep -a 'YT-E2017' | tail -1")" || true
 	if [ "$(q $DB 'select count(*) from public.inj')" = 0 ] && [ "$k" = injection ] && [ -n "$said" ]; then
 		ok "A23 an injection through a cell (a column named [$INJ]): refused, never applied, u6 banned at once (YT-E2017)"
 	else bad "A23 the injection: rows in inj [$(q $DB 'select count(*) from public.inj')], kinds [$k], said [$said]"; fi
-else bad "A23 u6 not banned after an injection: state [$(dba $DB "select yt_sec.state('u6')" 2>&1)], rows in inj [$(q $DB 'select count(*) from public.inj' 2>&1)], said [$(info c6 said | tail -c 300)], cell [$(tail -c 300 "$W/c6/cell.log" 2>/dev/null)]"; fi
+else bad "A23 u6 not banned after an injection: state [$(dba $DB "select yt_sec.state('$A6')" 2>&1)], rows in inj [$(q $DB 'select count(*) from public.inj' 2>&1)], said [$(info c6 said | tail -c 300)], cell [$(tail -c 300 "$W/c6/cell.log" 2>/dev/null)]"; fi

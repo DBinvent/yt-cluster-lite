@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
 # YT global node: the gateway (ytserv-gw, yt-core feature `gateway`; yt-core/gateway.md), the cells' only port.
-# It ends the cells' mutual TLS, checks each call's DPoP proof and token, and passes the call to ytserv on
+# It ends the cells' mutual TLS, checks each call's DPoP proof and session, and passes the call to ytserv on
 # loopback. Build: cargo build --release -p yt-core --features gateway --bin ytserv-gw
 #
 #   ytserv-gw --fingerprint --uuid <gateway uuid> --key-dir /var/lib/ytserv-gw   its CA's fingerprint, once
 #   ytctl --skv-approve <gateway uuid> --fingerprint <fp>                      approved by the cluster, once
 #   the C row link_gateways lists <gateway uuid>: ytserv takes a cell's name (x-yt-cell) from it alone
 #
-# <root>: the cluster's CA, as `ytctl --skv-status` prints it (SHA256:...). <issuer>, <audience>: DBinvent's
-# sign-in for the developers' tokens; a tenant's own sign-in is read per database (its tenant_issuer row).
-# The JWKS file is fetched by a timer of yours (every 10 minutes) from <issuer>'s published keys.
+# <root>: the cluster's CA, as `ytctl --skv-status` prints it (SHA256:...). dev-ca.pem: the certificate of the CA
+# you make your developers' certificates with - its key never here; read again when it changes, two in it while
+# one replaces the other. <audience>: this door's name in the developers' sessions (their `aud`).
 [Unit]
 Description=YT global gateway (ytserv-gw)
 After=network-online.target postgresql.service
@@ -19,8 +19,7 @@ Wants=network-online.target
 User=postgres
 ExecStart=/usr/local/bin/ytserv-gw --listen 0.0.0.0:7443 --upstream 127.0.0.1:7421 \
     --uuid <gateway uuid> --root <root> --key-dir /var/lib/ytserv-gw \
-    --jwks /var/lib/ytserv-gw/jwks.json --issuer <issuer> --audience <audience> \
-    --org-claim org --clients-per-tenant 100
+    --dev-ca /var/lib/ytserv-gw/dev-ca.pem --audience <audience> --clients-per-tenant 100
 Restart=always
 RestartSec=5
 NoNewPrivileges=true

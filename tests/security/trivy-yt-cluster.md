@@ -3,7 +3,7 @@
 [![trivy](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml/badge.svg)](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml) - the daily Trivy workflow on the image as Docker Hub
 serves it: it fails on a HIGH or CRITICAL finding with a fix.
 
-The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261222-034500, 2026-12-22 04:50 UTC:
+The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261223-085546, 2026-12-23 10:04 UTC:
 Trivy 0.69.3 on YT Cluster's crates - the lock file of the source the run tested - and on the
 image `dbinvent/yt:latest` as Docker Hub serves it: every known vulnerability counted by severity, the CRITICAL
 and HIGH ones listed.
@@ -47,7 +47,7 @@ Report Summary
 ┌──────────────────────────────────┬────────┬─────────────────┐
 │              Target              │  Type  │ Vulnerabilities │
 ├──────────────────────────────────┼────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │ debian │       991       │
+│ dbinvent/yt:latest (debian 13.8) │ debian │       999       │
 └──────────────────────────────────┴────────┴─────────────────┘
 Legend:
 - '-': Not scanned
@@ -58,7 +58,7 @@ Report Summary
 ┌──────────────────────────────────┬────────┬─────────────────┐
 │              Target              │  Type  │ Vulnerabilities │
 ├──────────────────────────────────┼────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │ debian │       69        │
+│ dbinvent/yt:latest (debian 13.8) │ debian │       81        │
 └──────────────────────────────────┴────────┴─────────────────┘
 Legend:
 - '-': Not scanned
@@ -67,7 +67,7 @@ Legend:
 
 dbinvent/yt:latest (debian 13.8)
 ================================
-Total: 69 (HIGH: 68, CRITICAL: 1)
+Total: 81 (HIGH: 80, CRITICAL: 1)
 
 ┌───────────────────┬─────────────────┬──────────┬──────────────┬──────────────────────────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
 │      Library      │  Vulnerability  │ Severity │    Status    │          Installed Version           │ Fixed Version │                            Title                             │
@@ -112,6 +112,18 @@ Total: 69 (HIGH: 68, CRITICAL: 1)
 │                   │                 │          │              │                                      │               │ the source, allowing X-mount.owner/group/mode...             │
 │                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
 ├───────────────────┼─────────────────┤          │              ├──────────────────────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ libc-bin          │ CVE-2026-146838 │          │              │ 2.41-12+deb13u6                      │               │ glibc: glibc: Arbitrary code execution via buffer overflow   │
+│                   │                 │          │              │                                      │               │ in character conversion routines...                          │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-146838                  │
+├───────────────────┤                 │          │              │                                      ├───────────────┤                                                              │
+│ libc-l10n         │                 │          │              │                                      │               │                                                              │
+│                   │                 │          │              │                                      │               │                                                              │
+│                   │                 │          │              │                                      │               │                                                              │
+├───────────────────┤                 │          │              │                                      ├───────────────┤                                                              │
+│ libc6             │                 │          │              │                                      │               │                                                              │
+│                   │                 │          │              │                                      │               │                                                              │
+│                   │                 │          │              │                                      │               │                                                              │
+├───────────────────┼─────────────────┤          │              ├──────────────────────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
 │ libcurl4t64       │ CVE-2026-12064  │          │              │ 8.14.1-2+deb13u7                     │               │ curl: curl: SSH host verification bypass when using          │
 │                   │                 │          │              │                                      │               │ schemeless URLs with SFTP/SCP...                             │
 │                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-12064                   │
@@ -122,15 +134,47 @@ Total: 69 (HIGH: 68, CRITICAL: 1)
 ├───────────────────┼─────────────────┤          │              ├──────────────────────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
 │ libgssapi-krb5-2  │ CVE-2026-137717 │          │              │ 1.21.3-5+deb13u2                     │               │ krb5: krb5: Denial of Service via KDC stack exhaustion       │
 │                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-137717                  │
-├───────────────────┤                 │          │              │                                      ├───────────────┤                                                              │
-│ libk5crypto3      │                 │          │              │                                      │               │                                                              │
-│                   │                 │          │              │                                      │               │                                                              │
-├───────────────────┤                 │          │              │                                      ├───────────────┤                                                              │
-│ libkrb5-3         │                 │          │              │                                      │               │                                                              │
-│                   │                 │          │              │                                      │               │                                                              │
-├───────────────────┤                 │          │              │                                      ├───────────────┤                                                              │
-│ libkrb5support0   │                 │          │              │                                      │               │                                                              │
-│                   │                 │          │              │                                      │               │                                                              │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-144713 │          │              │                                      │               │ krb5: krb5: Unauthorized access via improper auth_to_local   │
+│                   │                 │          │              │                                      │               │ principal matching                                           │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-144713                  │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-144715 │          │              │                                      │               │ krb5: Integer overflow and buffer overflow in kadmind via    │
+│                   │                 │          │              │                                      │               │ kadmin set-key requests...                                   │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-144715                  │
+├───────────────────┼─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│ libk5crypto3      │ CVE-2026-137717 │          │              │                                      │               │ krb5: krb5: Denial of Service via KDC stack exhaustion       │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-137717                  │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-144713 │          │              │                                      │               │ krb5: krb5: Unauthorized access via improper auth_to_local   │
+│                   │                 │          │              │                                      │               │ principal matching                                           │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-144713                  │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-144715 │          │              │                                      │               │ krb5: Integer overflow and buffer overflow in kadmind via    │
+│                   │                 │          │              │                                      │               │ kadmin set-key requests...                                   │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-144715                  │
+├───────────────────┼─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│ libkrb5-3         │ CVE-2026-137717 │          │              │                                      │               │ krb5: krb5: Denial of Service via KDC stack exhaustion       │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-137717                  │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-144713 │          │              │                                      │               │ krb5: krb5: Unauthorized access via improper auth_to_local   │
+│                   │                 │          │              │                                      │               │ principal matching                                           │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-144713                  │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-144715 │          │              │                                      │               │ krb5: Integer overflow and buffer overflow in kadmind via    │
+│                   │                 │          │              │                                      │               │ kadmin set-key requests...                                   │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-144715                  │
+├───────────────────┼─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│ libkrb5support0   │ CVE-2026-137717 │          │              │                                      │               │ krb5: krb5: Denial of Service via KDC stack exhaustion       │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-137717                  │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-144713 │          │              │                                      │               │ krb5: krb5: Unauthorized access via improper auth_to_local   │
+│                   │                 │          │              │                                      │               │ principal matching                                           │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-144713                  │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-144715 │          │              │                                      │               │ krb5: Integer overflow and buffer overflow in kadmind via    │
+│                   │                 │          │              │                                      │               │ kadmin set-key requests...                                   │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-144715                  │
 ├───────────────────┼─────────────────┤          │              ├──────────────────────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
 │ liblastlog2-2     │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                     │               │ util-linux: util-linux: failed external mount helper still   │
 │                   │                 │          │              │                                      │               │ runs privileged X-mount post-hooks                           │
@@ -270,6 +314,10 @@ Total: 69 (HIGH: 68, CRITICAL: 1)
 │                   │ CVE-2026-86144  │          │              │                                      │               │ libxml2: libxml2: Information disclosure, SSRF, or denial of │
 │                   │                 │          │              │                                      │               │ service due to improper...                                   │
 │                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-86144                   │
+├───────────────────┼─────────────────┤          │              ├──────────────────────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
+│ locales           │ CVE-2026-146838 │          │              │ 2.41-12+deb13u6                      │               │ glibc: glibc: Arbitrary code execution via buffer overflow   │
+│                   │                 │          │              │                                      │               │ in character conversion routines...                          │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-146838                  │
 ├───────────────────┼─────────────────┤          │              ├──────────────────────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
 │ login             │ CVE-2026-76642  │          │              │ 1:4.16.0-2+really2.41.5-0+deb13u1    │               │ util-linux: util-linux: failed external mount helper still   │
 │                   │                 │          │              │                                      │               │ runs privileged X-mount post-hooks                           │

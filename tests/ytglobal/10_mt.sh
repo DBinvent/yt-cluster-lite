@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # [ytglobal] YT global's node for tenants end to end (DBinvent's yt-mt image): one yt-mt on the docker host, a tenant's database provisioned on it, SQLite cells linked
-# through its door (ytserv-gw) with an EdDSA token of a stand-in issuer (jwt.py), and the app's etcd
-# clients through the same door with a DPoP proof per call.
+# through its door (ytserv-gw) with their users' sessions, signed under a developer's certificate (developer.mjs: the
+# code of samples/sign-in), and the app's etcd clients through the same door with a DPoP proof per call.
 #
 # Settings (tests/.env): YX_HOST, the docker host; YTG_IMAGE (dbinvent/yt-mt:local, built there by the
 # image's build.sh); YTG_DOOR_HOST, the docker host's address as this host reaches it (YX_HOST's);
-# YTG_DOOR_PORT (17449); YT_SQLITE_EXT (yt-sqlite's target/release/libyt.so); YTG_KEEP=1 keeps the
+# YTG_DOOR_PORT (17449); YTG_SIGN_PORT (17463), the developer's sign-in on this host; node; YT_SQLITE_EXT (yt-sqlite's target/release/libyt.so); YTG_KEEP=1 keeps the
 # container after a passed run (a failed one is always kept, for its logs).
 #
 # ## What is asserted
@@ -15,23 +15,25 @@
 # M3  the door's CA is approved by the yt-mt itself (yt-mt-conf approve-gw)
 # M4  yt_global holds the join check, loaded by rppd on Monty (no error)
 # M5  a tenant's database is provisioned on every node (ytctl --users-db <db> --create) and owned by
-#     its organization (tenant_org); its table set up and routed to the cells (its A row's rule)
-# M6  a cell links through the door with its user's token; approved by the owner (its user is not registered:
-#     M18), its database and user written (K db:<uuid>), it is
-#     granted, over TLS
+#     its organization (tenant_org), its developer's certificates taken from number 7 on (tenant_dev); its table
+#     set up and routed to the cells (its A row's rule)
+# M6  a cell links through the door with its user's session, made for the key it says it has (yt_cell_key): nobody
+#     asked - who its users are is the developer's word -, its database and user written (K db:<uuid>), it is
+#     granted, over TLS, and the door takes its calls from then on
 # M7  up: a row the cell writes reaches the tenant's database
 # M8  down: a row the tenant's database commits reaches the cell
 # M9  the meter: the cell's writes counted in the database's day (yt_info('@<db>:W'), W1)
-# M10 a cell whose token is another organization's is not let in: no join held for it
-# M11 a cell whose token has expired is not let in either
+# M10 a cell whose session is another developer's, for another database, is not let in: no join held for it; nor is
+#     one with a token of an identity service (jwt.py) - no session
+# M11 a cell whose session has expired is not let in either
 # M12 the app's etcd client in Rust (yt-core's example gateway_etcd): its outbox written, its range read
 # M13 the same in Python (samples/gateway/etcd_dpop.py; grpcio in a venv of the run)
 # M14 the same in JavaScript (samples/gateway/etcd_dpop.mjs; @grpc/grpc-js in the run's folder)
 # M15 yui answers on its port (HTTPS, the container's loopback: the Tunnel's)
 # M16 the tenant's dump, encrypted (yt-mt-backup), decrypts and lists its table
 # M17 pg_hba: postgres over TCP is rejected, on the socket it is let in
-# M18 a registered user's cell (its row in yt_global.usr) joins with nobody asked: checked by ytserv in the tenant's
-#     database (yt_sec.join_check); u1, not registered (M6), waited there with the reason
+# M18 the join is checked by ytserv in the tenant's database (yt_sec.join_check): a user with a number of devices of
+#     its own (its row in yt_global.usr: 1) has one let in and the next waits, said why; one its row shuts out is refused
 # M19 10.2: the connections the attached database holds at rest, its cells idle for 30 s - said, and
 #     within the 20 sessions of a free tenant
 # M20 the instance's limits (YT_MT_WRITES_A_DAY 20000, YT_MT_WRITES_A_SECOND 10 at the container's start,
@@ -49,6 +51,10 @@
 # M26 the roles' limits, the instance's too: PostgreSQL's yt_mt.tenant_* from YT_MT_TENANT_* (20, 2s); changed
 #     (yt-mt-conf limits with YT_MT_TENANT_CONNECTION_LIMIT 21), every tenant role takes them - a_rolecheck001's
 #     connection limit 21, its statement_timeout 2s
+# M27 the sessions the door refuses, each for its own reason: under a certificate of another CA, under one older than
+#     the database takes (replaced), bound to no device's key, longer than an hour, whose user is no uuid
+# M28 its developer blocked (tenant_dev `blocked`): a joined cell's calls refused within a minute, its row held; let
+#     in again, the row comes in
 source "$(dirname "${BASH_SOURCE[0]}")/../topology/env.sh"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 echo "== ytglobal: a yt-mt, a tenant, cells through the door, the app's etcd clients =="
@@ -59,7 +65,9 @@ PORT="${YTG_DOOR_PORT:-17449}"
 DOOR_HOST="${YTG_DOOR_HOST:-${YX_HOST#*@}}"
 [ "$DOOR_HOST" = local ] && DOOR_HOST=127.0.0.1
 EXT="${YT_SQLITE_EXT:-$LITE_ROOT/yt-sqlite/target/release/libyt.so}"
+SIGN_PORT="${YTG_SIGN_PORT:-17463}"
 ISS=https://id.ytg.test; AUD=ytg-door; ORG=org_g1; DB=a_g1; TK=g1; MT=/var/lib/postgresql/yt-mt
+command -v node >/dev/null || { bad "no node on this host: the developer's sign-in (developer.mjs)"; summary; }
 [ -f "$EXT" ] || { bad "no yt-sqlite extension at $EXT (cargo build --release in yt-sqlite)"; summary; }
 W="$(mktemp -d "${TMPDIR:-/tmp}/ytg.XXXXXX")"
 PIDS=()
@@ -81,7 +89,14 @@ yx() { rh "docker exec $NAME gosu postgres ytctl $* --yes -U postgres -d postgre
 # "300" waited 25 minutes and a run of the e2e reached its hour on two such waits
 wait_for() { local end=$((SECONDS + $1)); shift; while :; do "$@" >/dev/null 2>&1 && return 0; [ "$SECONDS" -lt "$end" ] || return 1; sleep 2; done; }
 listens() { rh "docker exec $NAME bash -c 'exec 3<>/dev/tcp/127.0.0.1/$1'"; }
-token() { python3 "$HERE/jwt.py" token "$W/id" "$ISS" "$AUD" "$1" "$2" "${3:-900}"; }
+# the developer: its key and certificate (dev.json), its sign-in where a cell asks for its user's sessions - short
+# ones, asked again well before their end
+dev() { node "$HERE/developer.mjs" "$@"; }
+export SIGN_IN="http://127.0.0.1:$SIGN_PORT/session" SIGN_IN_EVERY=240
+uid() { printf '00000000-0000-4000-8000-%012d' "$1"; }                       # the user <n>'s uuid
+ask() { printf '{"user": "%s", "seconds": 600%s}' "$1" "${2:+, $2}"; }     # what a cell asks: ask <uuid> [<more JSON>]
+# told <cell>: what it was told of its link, wherever it is said
+told() { cat "$W/$1/link.out" "$W/$1/info.json" 2>/dev/null || true; }
 info() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$W/$1/info.json" "$2" 2>/dev/null || true; }
 # the predicates waited for
 db_made() { [ "$(q postgres "select count(*) from pg_database where datname = '$DB'")" = 1 ]; }
@@ -101,15 +116,23 @@ in_cell() { # in_cell <name> <sql>: its rows, once the cell ran it
 }
 
 # ── M1 the yt-mt ────────────────────────────────────────────────────────────
-python3 "$HERE/jwt.py" keys "$W/id"
+dev ca "$W/ca"; dev ca "$W/other-ca"
+dev key "$W/dev.json"; dev certify "$W/dev.json" "$W/ca" "$DB" 7 "$AUD"
+dev key "$W/old.json"; dev certify "$W/old.json" "$W/ca" "$DB" 6 "$AUD"           # an older one of the same database's
+dev key "$W/dev2.json"; dev certify "$W/dev2.json" "$W/ca" a_g2 8 "$AUD"          # another developer's
+dev key "$W/fake.json"; dev certify "$W/fake.json" "$W/other-ca" "$DB" 9 "$AUD"   # one that another CA made
+# node itself, not `dev`: a function's process here is a shell, and node outlived it, on its port into the next run
+node "$HERE/developer.mjs" serve "$SIGN_PORT" "$W/dev.json" > "$W/sign-in.log" 2>&1 &
+PIDS+=("$!")
+python3 "$HERE/jwt.py" keys "$W/id" # an identity service's, whose token is no session
 rh "docker rm -f $NAME >/dev/null 2>&1; docker volume rm $NAME >/dev/null 2>&1" || true
 rh "docker run -d --name $NAME --hostname $NAME --label com.dbinvent.keep=ytg-test -v $NAME:/var/lib/postgresql \
 	-e POSTGRES_PASSWORD=$(head -c 18 /dev/urandom | base64 | tr -d '/+=') -e YT_HOST=$NAME \
-	-e SECRET=ytg-$(head -c 18 /dev/urandom | base64 | tr -d '/+=') -e YT_MT_ISSUER=$ISS -e YT_MT_AUDIENCE=$AUD \
+	-e SECRET=ytg-$(head -c 18 /dev/urandom | base64 | tr -d '/+=') -e YT_MT_AUDIENCE=$AUD \
 	-e YT_MT_WRITES_A_DAY=20000 -e YT_MT_WRITES_A_SECOND=10 -e YT_MT_TENANT_CONNECTION_LIMIT=20 -e YT_MT_TENANT_STATEMENT_TIMEOUT=2s \
 	-p $PORT:7443 $IMG" >/dev/null
 wait_for 60 rh "docker exec $NAME test -d $MT" || true
-rh "docker exec -i $NAME bash -c 'cat > $MT/jwks.json && chown postgres:postgres $MT/jwks.json'" < "$W/id/jwks.json"
+rh "docker exec -i $NAME bash -c 'cat > $MT/dev-ca.pem && chown postgres:postgres $MT/dev-ca.pem'" < "$W/ca/ca.crt"
 # its setup: done, or failed (said at once), within 15 minutes of wall clock
 conf=""; end=$((SECONDS + 900))
 while [ "$SECONDS" -lt "$end" ]; do
@@ -146,28 +169,26 @@ if wait_for 120 db_made; then
 	q $DB "create table if not exists public.t (id bigint primary key, v text);
 		select count(*) from public.yt_setup('public.t', '', true, 'public.yt_config');
 		begin; update public.yt_config set value = '$ENC' where module = 'A' and name = 'public.t'; select yt_complete(true); commit;
-		begin; delete from public.yt_config where module = 'C' and name = 'tenant_org';
-		insert into public.yt_config (name, module, value) values ('tenant_org', 'C', '$ORG'); select yt_complete(true); commit;" >/dev/null || true
-	ok "M5 $DB provisioned, its table synced, owned by $ORG"
+		begin; delete from public.yt_config where module = 'C' and name in ('tenant_org', 'tenant_dev');
+		insert into public.yt_config (name, module, value) values ('tenant_org', 'C', '$ORG'), ('tenant_dev', 'C', '7'); select yt_complete(true); commit;" >/dev/null || true
+	ok "M5 $DB provisioned, its table synced, owned by $ORG, its developer's certificates taken from number 7"
 else bad "M5 $DB not provisioned: $o"; summary; fi
 
 # ── M6 a cell through the door ───────────────────────────────────────────────
-TOK="$(token u1 $ORG)"
-cell c1 "$TOK"
+# device <cell> <user>: what the tenant's database says of its device: "<state> <by>"
+device() { q $DB "select state || ' ' || by from yt_sec.device where uuid::text = '$(info "$1" uuid)' and who = '$2' order by asked desc limit 1" 2>/dev/null || true; }
+UU1="$(uid 1)"
+cell c1 "$(ask "$UU1")"
 wait_for 60 test -s "$W/c1/info.json" || true
-U1="$(info c1 uuid)"; FP="$(info c1 fingerprint)"
-approved=""
-for _ in $(seq 1 40); do
-	o="$(yx --skv-approve "$U1" --fingerprint "$FP")"
-	case "$o" in *Approved*|*"already"*) approved=1; break ;; esac
-	sleep 3
-done
-q postgres "begin; delete from public.yt_config where module = 'K' and name = 'db:$U1';
-	insert into public.yt_config (name, module, value) values ('db:$U1', 'K', '$DB:u1'); select yt_complete(true); commit;" >/dev/null || true
-if [ -n "$approved" ] && wait_for 180 joined; then
-	ok "M6 the cell $U1 joined through the door: granted, TLS"
+U1="$(info c1 uuid)"
+wait_for 180 joined || true
+dev1="$(device c1 "$UU1")"; k1="$(q postgres "select value from public.yt_config where module = 'K' and name = 'db:$U1'" 2>&1 || true)"
+sleep 5 # calls of its own meanwhile: none refused for a door that does not know it yet
+early="$(python3 -c 'import json,sys; print(sum("no database yet" in x for x in json.load(open(sys.argv[1]))["said"]))' "$W/c1/info.json" 2>&1 || true)"
+if joined && [ "$dev1" = "approved auto" ] && [ "$k1" = "$DB:$UU1" ] && [ "$early" = 0 ]; then
+	ok "M6 the cell $U1 joined through the door with its user's session, nobody asked: granted, TLS, its calls taken from then on"
 else
-	bad "M6 the cell did not join: approve [$(printf '%s' "$o" | tail -1)], link [$(cat "$W/c1/link.out" 2>/dev/null)], info [$(cat "$W/c1/info.json" 2>/dev/null | head -c 400)]"
+	bad "M6 the cell did not join: calls refused after it [$early] its device [$dev1] its scope [$k1], link [$(cat "$W/c1/link.out" 2>/dev/null)], info [$(cat "$W/c1/info.json" 2>/dev/null | head -c 400)]"
 fi
 
 # ── M7 up, M8 down ───────────────────────────────────────────────────────────
@@ -184,31 +205,48 @@ case "$w" in *"cell=0"*|"") bad "M9 the cell's writes not counted: [$w]" ;; *cel
 	*) bad "M9 no day in the meter: [$w]" ;; esac
 
 # ── M10, M11 refused tokens ──────────────────────────────────────────────────
-cell c2 "$(token u2 org_other)"
-cell c3 "$(token u3 $ORG -60)"
-sleep 30
-for c in c2 c3; do
-	u="$(info $c uuid)"
-	n="$(q postgres "select count(*) from public.yt_config where module = 'J' and name like '%$u%'" 2>/dev/null || echo "?")"
-	what="$([ $c = c2 ] && echo "another organization's token" || echo "an expired token")"
-	if [ -n "$u" ] && [ "$n" = 0 ] && [ "$(info $c granted)" != True ]; then ok "M1$([ $c = c2 ] && echo 0 || echo 1) $what: not let in, no join held"
-	else bad "M1$([ $c = c2 ] && echo 0 || echo 1) $what: uuid [$u], J rows [$n], granted [$(info $c granted)]"; fi
-done
+# shut_out <line> <cell> <what> <words>: not let in, no join held, no device kept; told <words> of it
+shut_out() {
+	local u n k
+	u="$(info "$2" uuid)"
+	n="$(q postgres "select count(*) from public.yt_config where module in ('J', 'K') and name like '%$u%'" 2>/dev/null || echo "?")"
+	k="$(q $DB "select count(*) from yt_sec.device where uuid::text = '$u'" 2>/dev/null || echo "?")"
+	if [ -n "$u" ] && [ "$n$k" = 00 ] && [ "$(info "$2" granted)" != True ] && [[ "$(told "$2")" == *"$4"* ]]; then ok "$1 $3: not let in, no join held ($4)"
+	else bad "$1 $3: uuid [$u], J and K rows [$n], devices [$k], granted [$(info "$2" granted)], told [$(told "$2" | head -c 500)] - not [$4]"; fi
+}
+cell c2 "$(ask "$(uid 2)" '"as": "dev2.json"')"
+cell c2j "$(python3 "$HERE/jwt.py" token "$W/id" "$ISS" "$AUD" "$(uid 2)" "$ORG" 900)"
+cell c3 "$(ask "$(uid 3)" '"claims": {"iat": -700, "exp": -100}')"
+# M27's, at the same time
+cell c21 "$(ask "$(uid 21)" '"as": "fake.json"')"
+cell c22 "$(ask "$(uid 22)" '"as": "old.json"')"
+cell c23 "$(ask "$(uid 23)" '"claims": {"cnf": null}')"
+cell c24 "$(ask "$(uid 24)" '"claims": {"exp": 7200}')"
+cell c25 "$(ask '*' '"claims": {}')"
+sleep 40
+shut_out M10 c2 "another developer's session, for another database" "no developer has this database"
+shut_out M10 c2j "an identity service's token" "typ is not"
+shut_out M11 c3 "an expired session" "expired"
+shut_out M27 c21 "a certificate of another CA" "not made by this door"
+shut_out M27 c22 "a certificate older than the database takes" "replaced"
+shut_out M27 c23 "a session bound to no device's key" "bound to no device"
+shut_out M27 c24 "a session of two hours" "longer than 3600"
+shut_out M27 c25 "a user that is no uuid" "no user's uuid"
 
 # ── M12-M14 the app's etcd clients ───────────────────────────────────────────
 GWU="$(rh "docker exec $NAME cat $MT/gw.uuid")"
 wait_for 30 test -s "$W/c1/identity" || true
-export GATEWAY="$DOOR_HOST:$PORT" GATEWAY_UUID="$GWU" KEY_DIR="$W/c1/key" TENANT="$TK" CELL_USER=u1 ACCESS_TOKEN="$TOK" NODE_UUID="$U1" ROOT
+export GATEWAY="$DOOR_HOST:$PORT" GATEWAY_UUID="$GWU" KEY_DIR="$W/c1/key" TENANT="$TK" CELL_USER="$UU1" ACCESS_TOKEN="$(cat "$W/c1/token")" NODE_UUID="$U1" ROOT
 o="$(cd "$LITE_ROOT" && timeout 900 cargo run -q -p yt-core --features gateway --example gateway_etcd 2>&1)" || true
-case "$o" in *"put /a/$TK/o/u1/hello"*) ok "M12 Rust: the outbox written, the range read" ;; *) bad "M12 Rust: $(printf '%s' "$o" | tail -2)" ;; esac
+case "$o" in *"put /a/$TK/o/$UU1/hello"*) ok "M12 Rust: the outbox written, the range read" ;; *) bad "M12 Rust: $(printf '%s' "$o" | tail -2)" ;; esac
 if python3 -m venv "$W/venv" >/dev/null 2>&1 && "$W/venv/bin/pip" install -q grpcio cryptography >/dev/null 2>&1; then
 	o="$("$W/venv/bin/python" "$LITE_ROOT/samples/gateway/etcd_dpop.py" 2>&1)" || true
-	case "$o" in *"put /a/$TK/o/u1/hello"*) ok "M13 Python: the outbox written, the range read" ;; *) bad "M13 Python: $(printf '%s' "$o" | tail -2)" ;; esac
+	case "$o" in *"put /a/$TK/o/$UU1/hello"*) ok "M13 Python: the outbox written, the range read" ;; *) bad "M13 Python: $(printf '%s' "$o" | tail -2)" ;; esac
 else bad "M13 Python: grpcio not installed in the run's venv"; fi
 mkdir -p "$W/js" && cp "$LITE_ROOT/samples/gateway/etcd_dpop.mjs" "$W/js/"
 if (cd "$W/js" && npm install -s --no-audit --no-fund @grpc/grpc-js >/dev/null 2>&1); then
 	o="$(cd "$W/js" && node etcd_dpop.mjs 2>&1)" || true
-	case "$o" in *"put /a/$TK/o/u1/hello"*) ok "M14 JavaScript: the outbox written, the range read" ;; *) bad "M14 JavaScript: $(printf '%s' "$o" | tail -2)" ;; esac
+	case "$o" in *"put /a/$TK/o/$UU1/hello"*) ok "M14 JavaScript: the outbox written, the range read" ;; *) bad "M14 JavaScript: $(printf '%s' "$o" | tail -2)" ;; esac
 else bad "M14 JavaScript: @grpc/grpc-js not installed in the run's folder"; fi
 
 # ── M15 yui ──────────────────────────────────────────────────────────────────
@@ -228,15 +266,21 @@ case "$o" in *"pg_hba.conf rejects"*|*"no pg_hba.conf entry"*|*"password authent
 	*) bad "M17 postgres over TCP: [$o]" ;; esac
 
 # ── M18 the join decided by its check ────────────────────────────────────────
-q yt_global "insert into public.usr (sub, db) values ('u18', '$DB') on conflict do nothing" >/dev/null || true
-cell c18 "$(token u18 $ORG)"
+UU18="$(uid 18)"; UU19="$(uid 19)"
+q yt_global "insert into public.usr (sub, db, cells_max, active) values ('$UU18', '$DB', 1, true), ('$UU19', '$DB', 3, false) on conflict do nothing" >/dev/null || true
+cell c18 "$(ask "$UU18")"
 in18() { [ "$(info c18 granted)" = True ]; }
 wait_for 180 in18 || true
-dev18="$(q $DB "select state || ' ' || by from yt_sec.device where who = 'u18'" 2>&1 || true)"
-dev1="$(q $DB "select state || ': ' || reason from yt_sec.device where who = 'u1'" 2>&1 || true)"
-if in18 && [ "$dev18" = "approved auto" ] && [ "$dev1" = "waits: the user is not registered" ]; then
-	ok "M18 a registered user's cell joined with nobody asked; u1's, not registered, waited: $dev1"
-else bad "M18 the join check: granted [$(info c18 granted)] its device [$dev18] u1's [$dev1]"; fi
+cell c18b "$(ask "$UU18")"; cell c19 "$(ask "$UU19")"
+why18() { q $DB "select state || ': ' || reason from yt_sec.device where uuid::text = '$(info c18b uuid)'" 2>&1 || true; }
+waits18() { [[ "$(why18)" == waits:* ]]; }
+wait_for 120 waits18 || true
+out19() { [[ "$(told c19)" == *"the user is not active"* ]]; }
+wait_for 60 out19 || true
+if in18 && [ "$(device c18 "$UU18")" = "approved auto" ] && [ "$(why18)" = "waits: the user has 1 devices already" ] && [ "$(info c18b granted)" != True ] \
+	&& out19 && [ "$(info c19 granted)" != True ]; then
+	ok "M18 a user's own number of devices: one let in, the next $(why18); a user its row shuts out refused"
+else bad "M18 the join check: granted [$(info c18 granted)] its device [$(device c18 "$UU18")] the next [$(why18)] [$(info c18b granted)] the user shut out [$(info c19 granted)] told [$(told c19 | head -c 300)]"; fi
 
 # ── M19 10.2: connections at rest ───────────────────────────────────────────
 sleep 30
@@ -290,16 +334,7 @@ sleep 2
 mkdir -p "$W/c4"
 pre=""; for i in $(seq 4000 4199); do pre+="insert into t values ($i, 'backlog')"$'\n;;\n'; done
 printf '%s' "${pre%$'\n;;\n'}" > "$W/c4/prelink.sql"
-cell c4 "$(token u4 $ORG)"
-wait_for 60 test -s "$W/c4/info.json" || true
-U4="$(info c4 uuid)"; FP4="$(info c4 fingerprint)"
-for _ in $(seq 1 40); do
-	o="$(yx --skv-approve "$U4" --fingerprint "$FP4")"
-	case "$o" in *Approved*|*"already"*) break ;; esac
-	sleep 3
-done
-q postgres "begin; delete from public.yt_config where module = 'K' and name = 'db:$U4';
-	insert into public.yt_config (name, module, value) values ('db:$U4', 'K', '$DB:u4'); select yt_complete(true); commit;" >/dev/null || true
+cell c4 "$(ask "$(uid 4)")"
 backlog() { [ "$(q $DB 'select count(*) from public.t where id between 4000 and 4199')" = 200 ]; }
 if wait_for 240 backlog; then
 	ok "M23 a cell's backlog of 200 transactions reached $DB in its first batch"
@@ -307,11 +342,11 @@ if wait_for 240 backlog; then
 	case "$o" in *YT-E2010*) ok "M24 the backlog charged to $DB's rate: a transaction right after it refused (YT-E2010)" ;;
 		*) bad "M24 a transaction right after the backlog was not refused: [$o]" ;; esac
 	in_cell c4 "insert into t values (4400, 'after the backlog')" >/dev/null || true
-	told() { info c4 said | grep -q 'YT-E2011'; }
+	told4() { info c4 said | grep -q 'YT-E2011'; }
 	next_up() { [ "$(q $DB 'select count(*) from public.t where id = 4400')" = 1 ]; }
-	if wait_for 60 told && wait_for 60 next_up; then ok "M25 the cell's next write waited for the rate (told YT-E2011), then reached $DB"
-	else bad "M25 the cell's next write: told YT-E2011 [$(told && echo yes || echo no)], reached [$(q $DB 'select count(*) from public.t where id = 4400' 2>&1)]"; fi
-else bad "M23 the cell's backlog: $(q $DB 'select count(*) from public.t where id between 4000 and 4199' 2>&1) of 200 reached $DB; approve [$(printf '%s' "$o" | tail -1)], link [$(cat "$W/c4/link.out" 2>/dev/null)], said [$(info c4 said | tail -c 300)]"; fi
+	if wait_for 60 told4 && wait_for 60 next_up; then ok "M25 the cell's next write waited for the rate (told YT-E2011), then reached $DB"
+	else bad "M25 the cell's next write: told YT-E2011 [$(told4 && echo yes || echo no)], reached [$(q $DB 'select count(*) from public.t where id = 4400' 2>&1)]"; fi
+else bad "M23 the cell's backlog: $(q $DB 'select count(*) from public.t where id between 4000 and 4199' 2>&1) of 200 reached $DB; its device [$(device c4 "$(uid 4)")], link [$(cat "$W/c4/link.out" 2>/dev/null)], said [$(info c4 said | tail -c 300)]"; fi
 # the roles' limits: the instance's settings, and every tenant role takes them when they change
 rl="$(q postgres "select current_setting('yt_mt.tenant_connection_limit', true) || ' ' || current_setting('yt_mt.tenant_statement_timeout', true)" 2>&1)" || true
 q postgres "do \$\$ begin if not exists (select 1 from pg_roles where rolname = 'a_rolecheck001') then create role a_rolecheck001 nologin; end if; end \$\$" >/dev/null 2>&1 || true
@@ -321,6 +356,20 @@ got="$(q postgres "select r.rolconnlimit || ' ' || coalesce(array_to_string(s.se
 if [ "$rl" = "20 2s" ] && [ "$got" = "21 statement_timeout=2s" ]; then
 	ok "M26 the roles' limits, the instance's: yt_mt.tenant_* [$rl]; changed to 21, a tenant role takes them [$got]"
 else bad "M26 the roles' limits: yt_mt.tenant_* [$rl], a_rolecheck001 [$got], yt-mt-conf limits [$(tail -2 <<< "$lim")]"; fi
+# ── M28 the developer blocked ────────────────────────────────────────────────
+set_dev() { q $DB "begin; delete from public.yt_config where module = 'C' and name = 'tenant_dev';
+	insert into public.yt_config (name, module, value) values ('tenant_dev', 'C', '$1'); select yt_complete(true); commit;" >/dev/null || true; }
+set_dev blocked
+cut() { told c1 | grep -qi 'blocked'; }
+wait_for 90 cut || true
+in_cell c1 "insert into t values (5000, 'while blocked')" >/dev/null || true
+sleep 20
+held="$(q $DB 'select count(*) from public.t where id = 5000' 2>&1)" || true; why="$(info c1 problem)"
+set_dev 7
+came_in() { [ "$(q $DB 'select count(*) from public.t where id = 5000')" = 1 ]; }
+if [[ "$why" == *blocked* ]] && [ "$held" = 0 ] && wait_for 150 came_in; then ok "M28 its developer blocked: a joined cell shut out, its row held ($why); let in again, the row came in"
+else bad "M28 the developer blocked: told [$why] its row then [$held] after [$(q $DB 'select count(*) from public.t where id = 5000' 2>&1)]"; fi
+
 # [ytglobal] a run that goes on: 40_attack.sh's attacks on this yt-mt, tenant and cells
 if [ -n "${YTG_THEN:-}" ]; then source "$HERE/$YTG_THEN"; fi
 summary

@@ -4,7 +4,7 @@ identity and a DPoP proof on every call (RFC 9449).
 
     pip install grpcio cryptography
     GATEWAY=<host:port> GATEWAY_UUID=<its uuid> KEY_DIR=<the node's key directory> \
-    TENANT=<t> CELL_USER=<the user's id> ACCESS_TOKEN=<the user's token> python3 etcd_dpop.py
+    TENANT=<t> CELL_USER=<the user's id> ACCESS_TOKEN=<the user's session> python3 etcd_dpop.py
 
 KEY_DIR holds cell.key and cell.crt - written by `SELECT yt_cell_identity()` (yt-sqlite) once the
 node's CA is countersigned - and roots.pem, the cluster's roots the node took at its sign-in.

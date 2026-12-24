@@ -113,9 +113,27 @@ fn init(db: Connection) -> Result<bool> {
 		let file = path(&caller(c)?);
 		Ok(link::with(&file, |l| l.node.use_access_token(token.as_deref())).is_some())
 	})?;
+	// [device-key] the thumbprint of this device's key, before it links or after: what the application sends its
+	// own sign-in for a session (`cnf.jkt`), which `yt_link` then takes. The key is made on the first call
+	db.create_scalar_function("yt_cell_key", 0, f, |c| {
+		let db = caller(c)?;
+		let file = path(&db);
+		if file.is_empty() {
+			return Err(user(yt_core::lite::no_file("main")));
+		}
+		if let Some(k) = link::with(&file, |l| l.node.tls.as_ref().map(|t| t.device_key())).flatten() {
+			return k.map_err(user);
+		}
+		if !db.is_autocommit() {
+			return Err(user(yt_core::lite::in_transaction()));
+		}
+		now(Lite::new(Sqlite::new(caller(c)?), "")).map_err(user)?;
+		let (uuid, key_dir) = identity(&db)?;
+		yt_core::tls::Tls::open(&key_dir, &uuid.to_string(), None).and_then(|t| t.device_key()).map_err(user)
+	})?;
 	// [dpop] the node's TLS identity for the application's own etcd client through a gateway:
 	// `cell.key` and `cell.crt` written in its key directory, their paths returned (key, then
-	// certificate, one a line); called again after a restart - the key is a new one
+	// certificate, one a line); called again after a restart - the certificate is a new one
 	db.create_scalar_function("yt_cell_identity", 0, f, |c| {
 		let file = path(&caller(c)?);
 		let made = link::with(&file, |l| l.node.tls.as_ref().map(|t| t.export_identity()))
@@ -268,16 +286,7 @@ fn link(c: &Context<'_>, given: Option<(String, Option<String>)>, token: Option<
 	if upper.is_empty() {
 		return Err(user(yt_core::lite::no_upper()));
 	}
-	let uuid = match setting(&db, "uuid")?.and_then(|u| Uuid::parse_str(u.trim()).ok()) {
-		Some(u) => u,
-		None => {
-			let mut b = [0u8; 16];
-			openssl::rand::rand_bytes(&mut b).map_err(|e| user(e.to_string()))?;
-			let u = Builder::from_random_bytes(b).into_uuid();
-			put(&db, "uuid", &u.to_string())?;
-			u
-		}
-	};
+	let (uuid, key_dir) = identity(&db)?;
 	yt_core::i18n::set(yt_core::i18n::pick(setting(&db, "lang")?.as_deref(), None,
 		yt_core::i18n::system_locale().as_deref()));
 	// this database's name in the cluster above: as set, else the file's name
@@ -285,13 +294,28 @@ fn link(c: &Context<'_>, given: Option<(String, Option<String>)>, token: Option<
 		let p = PathBuf::from(&file);
 		p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "main".into())
 	});
-	let key_dir = setting(&db, "key_dir")?.map(PathBuf::from).unwrap_or_else(|| {
+	link::start(link::Settings { path: file, upper, upper_root: root.map(|r| r.trim().to_string()), cluster_db, key_dir, uuid, token })
+		.map_err(user)
+}
+
+/// This node's uuid - made and kept on the first call - and the directory of its keys
+fn identity(db: &Connection) -> Result<(Uuid, PathBuf)> {
+	let uuid = match setting(db, "uuid")?.and_then(|u| Uuid::parse_str(u.trim()).ok()) {
+		Some(u) => u,
+		None => {
+			let mut b = [0u8; 16];
+			openssl::rand::rand_bytes(&mut b).map_err(|e| user(e.to_string()))?;
+			let u = Builder::from_random_bytes(b).into_uuid();
+			put(db, "uuid", &u.to_string())?;
+			u
+		}
+	};
+	let key_dir = setting(db, "key_dir")?.map(PathBuf::from).unwrap_or_else(|| {
 		let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from)
 			.unwrap_or_else(std::env::temp_dir);
 		home.join(".yt-lite").join(uuid.to_string())
 	});
-	link::start(link::Settings { path: file, upper, upper_root: root.map(|r| r.trim().to_string()), cluster_db, key_dir, uuid, token })
-		.map_err(user)
+	Ok((uuid, key_dir))
 }
 
 /// `yt_info()`: the link's state and counts, as JSON; `linked: false` for a file not linked.

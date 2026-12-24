@@ -277,6 +277,8 @@ pub struct Tls {
 	uuid: String,
 	/// this node's TLS key and certificate: issued again when it nears its end (`dial`)
 	node: Mutex<(PKey<Private>, X509)>,
+	/// [device-key] the TLS key is the one kept in `cell.key`: it stays when the certificate is issued again
+	kept: std::sync::atomic::AtomicBool,
 	held: Mutex<Held>,
 	/// how many times what is held changed - a countersigned CA, the roots: a connection
 	/// made before the last change is made again (calls.rs keeps one per generation)
@@ -337,10 +339,16 @@ impl Tls {
 		if let Some(d) = read(dir, ROOTS)? {
 			held.roots = X509::stack_from_pem(&d).map_err(e("roots.pem"))?.iter().filter_map(|c| c.to_der().ok()).collect();
 		}
-		let node_key = p256()?;
+		// [device-key] the key an application asked for (`device_key`, `export_identity`) is this node's from then on
+		let own = match read(dir, CELL_KEY)? {
+			Some(k) => Some(PKey::private_key_from_pem(&k).map_err(e("cell.key"))?),
+			None => None,
+		};
+		let kept = std::sync::atomic::AtomicBool::new(own.is_some());
+		let node_key = own.map_or_else(p256, Ok)?;
 		let node_cert = issue(&ca, &key, &node_key, uuid)?;
 		let pin = pin.map(|p| p.trim().to_string()).filter(|p| !p.is_empty());
-		Ok(Tls { dir: dir.to_path_buf(), pin, key, ca, fp, uuid: uuid.to_string(), node: Mutex::new((node_key, node_cert)),
+		Ok(Tls { dir: dir.to_path_buf(), pin, key, ca, fp, uuid: uuid.to_string(), node: Mutex::new((node_key, node_cert)), kept,
 			held: Mutex::new(held), generation: std::sync::atomic::AtomicU64::new(0), news: Mutex::new(None) })
 	}
 
@@ -350,7 +358,7 @@ impl Tls {
 		let mut n = self.node.lock().unwrap_or_else(|x| x.into_inner());
 		let left = Asn1Time::days_from_now(0).and_then(|now| now.diff(n.1.not_after())).map_err(e("node cert"))?;
 		if left.days < RENEW_DAYS {
-			let k = p256()?;
+			let k = if self.kept.load(std::sync::atomic::Ordering::Relaxed) { n.0.clone() } else { p256()? };
 			let c = issue(&self.ca, &self.key, &k, &self.uuid)?;
 			*n = (k, c);
 		}
@@ -370,6 +378,24 @@ impl Tls {
 		crate::dpop::headers(&key, path, token, now)
 	}
 
+	/// [device-key] The thumbprint (RFC 7638) of this node's TLS key, which signs its DPoP proofs: what a session
+	/// is made for (`cnf.jkt`). The key is kept in `cell.key` from the first call on, so a session asked for before
+	/// the node links, or before it starts again, is good after it
+	pub fn device_key(&self) -> Result<String, String> {
+		self.node_cert()?; // a due renewal first
+		let key = {
+			// held until the key is kept: a renewal meanwhile would make another one
+			let n = self.node.lock().unwrap_or_else(|x| x.into_inner());
+			if !self.kept.load(std::sync::atomic::Ordering::Relaxed) {
+				put(&self.dir, CELL_KEY, &n.0.private_key_to_pem_pkcs8().map_err(e("cell.key"))?, true)?;
+				self.kept.store(true, std::sync::atomic::Ordering::Relaxed);
+			}
+			n.0.clone()
+		};
+		let public = key.public_key_to_der().and_then(|d| PKey::public_key_from_der(&d)).map_err(e("cell.key"))?;
+		crate::dpop::thumbprint(&crate::dpop::jwk_of(&public)?)
+	}
+
 	/// [gateway] What this node serves TLS with: its TLS key and certificate, and its CA as the
 	/// cluster countersigned it (none before)
 	pub fn identity(&self) -> Result<(PKey<Private>, X509, Option<X509>), String> {
@@ -381,10 +407,14 @@ impl Tls {
 	/// [dpop] The node's TLS identity written for the application's own clients - its etcd client
 	/// through a gateway (YT global 2.10, 2.20): `cell.key` (0600) and `cell.crt` (PEM: the node's
 	/// certificate, then its CA as the cluster countersigned it) in the key directory, the key the
-	/// one its DPoP proofs are signed with. Written again on each call: the key changes at every
-	/// start and before its certificate runs out. Refused before the CA is countersigned: no
-	/// gateway would take the chain
+	/// one its DPoP proofs are signed with, and this node's from then on. Written again on each call: the
+	/// certificate is a new one at every start and before it runs out. Refused before the CA is
+	/// countersigned: no gateway would take the chain
 	pub fn export_identity(&self) -> Result<(PathBuf, PathBuf), String> {
+		if self.held.lock().unwrap_or_else(|x| x.into_inner()).signed.is_none() {
+			return Err("the CA is not countersigned yet: no identity to give".to_string());
+		}
+		self.device_key()?; // the key is kept from here on: the one below is it
 		let (key, cert, signed) = self.identity()?;
 		let signed = signed.ok_or_else(|| "the CA is not countersigned yet: no identity to give".to_string())?;
 		let mut pem = cert.to_pem().map_err(e("cell.crt"))?;
@@ -733,6 +763,41 @@ mod tests {
 		assert!(!n.ready() && matches!(n.news(), Some(Err(x)) if x.contains("upper_root")));
 		let _ = std::fs::remove_dir_all(&d);
 		let _ = std::fs::remove_dir_all(dir("nopin"));
+	}
+
+	/// [device-key] asked for before the node links, the key is the node's after each start, and its proofs';
+	/// not asked for, it is a new one each time
+	#[test]
+	fn the_device_key_stays_once_it_was_asked_for() {
+		let d = dir("device");
+		let of = |t: &Tls| {
+			let [_, (_, proof)] = t.dpop_headers("/x", "tok", 1_800_000_000).unwrap();
+			crate::dpop::check(&proof, "/x", "tok", 1_800_000_000).unwrap().jkt
+		};
+		let first = Tls::open(&d, UUID, None).unwrap();
+		assert_ne!(of(&first), of(&Tls::open(&d, UUID, None).unwrap()), "nobody asked: a new key a start");
+		let asked = first.device_key().unwrap();
+		assert_eq!((asked.len(), of(&first)), (43, asked.clone()));
+		#[cfg(unix)]
+		{
+			use std::os::unix::fs::PermissionsExt;
+			assert_eq!(std::fs::metadata(d.join(CELL_KEY)).unwrap().permissions().mode() & 0o777, 0o600);
+		}
+		let again = Tls::open(&d, UUID, None).unwrap();
+		assert_eq!((of(&again), again.device_key().unwrap()), (asked.clone(), asked.clone()));
+		// its certificate near its end: issued again, of the same key
+		{
+			let mut n = again.node.lock().unwrap();
+			n.1 = again.ca.clone();
+			let mut b = X509::builder().unwrap();
+			b.set_not_after(&Asn1Time::days_from_now(0).unwrap()).unwrap();
+			b.set_pubkey(&n.0).unwrap();
+			b.sign(&n.0, MessageDigest::sha256()).unwrap();
+			n.1 = b.build();
+		}
+		assert_eq!(of(&again), asked, "a certificate issued again keeps the key");
+		assert!(again.node.lock().unwrap().1.not_after() > Asn1Time::days_from_now(1).unwrap().as_ref(), "and it was issued again");
+		let _ = std::fs::remove_dir_all(&d);
 	}
 
 	/// [dpop] the identity an application's own client presents: refused before the CA is

@@ -64,7 +64,7 @@ fn conn(key: &PKey<Private>, chained: bool) -> Conn {
 }
 
 fn asked<'a>(path: &'a str, auth: &'a str, proof: &'a str) -> Asked<'a> {
-	Asked { path, authorization: Some(auth), proof: Some(proof), join_db: None }
+	Asked { path, authorization: Some(auth), proof: Some(proof), join_db: None, join_token: None }
 }
 
 /// [sec-audit] an open call goes on while its cell is the same user's of the same database, not banned, its
@@ -77,7 +77,7 @@ fn an_open_call_ends_with_its_cells_rights() {
 		View::of(&kvs)
 	};
 	let c = conn(&p256(), true);
-	let a = Admitted { cell: CELL.into(), db: "a_7f3k".into(), exp: 0 };
+	let a = Admitted { cell: CELL.into(), db: "a_7f3k".into(), user: "u1".into(), exp: 0, dev: None, nick: None };
 	let watch = "/etcdserverpb.Watch/Watch";
 	assert_eq!(ended(&c, &of(&[]), &a, watch), None);
 	assert_eq!(ended(&c, &of(&[("/yt/gw/ban/a_7f3k:u2", "1"), ("/yt/gw/ban/a_9:u1", "1")]), &a, watch), None, "another's ban");
@@ -106,7 +106,7 @@ fn a_cells_call_passes_with_its_users_token_and_its_proof() {
 	let auth = format!("DPoP {token}");
 	let p = proof(&k, "/link.Link/fetch", &token, NOW).unwrap();
 	let ok = check(&conn(&k, true), &view(), &asked("/link.Link/fetch", &auth, &p), &iss.keys, &rules(), &seen, NOW).unwrap();
-	assert_eq!(ok, Admitted { cell: CELL.into(), db: "a_7f3k".into(), exp: NOW + 600 });
+	assert_eq!(ok, Admitted { cell: CELL.into(), db: "a_7f3k".into(), user: "u1".into(), exp: NOW + 600, dev: None, nick: None });
 	let again = check(&conn(&k, true), &view(), &asked("/link.Link/fetch", &auth, &p), &iss.keys, &rules(), &seen, NOW);
 	assert!(matches!(again, Err(Refusal::Unauthenticated(m)) if m.contains("jti")), "a proof is taken once");
 	let p2 = proof(&k, "/etcdserverpb.KV/Range", &token, NOW).unwrap();
@@ -131,7 +131,7 @@ fn a_call_is_refused_at_the_door() {
 	revoked.fps.push("SHA256:gone".into());
 	denied(go(&revoked, &asked("/link.Link/fetch", &auth, &p("/link.Link/fetch"))), "revoked");
 	denied(go(&conn(&k, true), &asked("/link.Link/fetch", &format!("Bearer {token}"), &p("/link.Link/fetch"))), "no DPoP token");
-	denied(go(&conn(&k, true), &Asked { path: "/link.Link/fetch", authorization: Some(&auth), proof: None, join_db: None }), "no DPoP proof");
+	denied(go(&conn(&k, true), &Asked { path: "/link.Link/fetch", authorization: Some(&auth), proof: None, join_db: None, join_token: None }), "no DPoP proof");
 	// a proof by another key than the certificate's
 	let other = p256();
 	denied(go(&conn(&k, true), &asked("/link.Link/fetch", &auth, &proof(&other, "/link.Link/fetch", &token, NOW).unwrap())), "certificate's key");
@@ -172,7 +172,7 @@ fn the_join_goes_through_the_same_door() {
 	let auth = format!("DPoP {token}");
 	let join = |db: Option<&'static str>, seen: &Seen| {
 		let p = proof(&k, SIGNIN, &token, NOW).unwrap();
-		check(&c, &view(), &Asked { path: SIGNIN, authorization: Some(&auth), proof: Some(&p), join_db: db }, &iss.keys, &rules(), seen, NOW)
+		check(&c, &view(), &Asked { path: SIGNIN, authorization: Some(&auth), proof: Some(&p), join_db: db, join_token: None }, &iss.keys, &rules(), seen, NOW)
 	};
 	assert_eq!(join(Some("a_9"), &seen).unwrap().db, "a_9");
 	assert!(matches!(join(Some("a_7f3k"), &seen), Err(Refusal::Denied(m)) if m.contains("does not own the database the join names")));
@@ -281,7 +281,7 @@ fn a_join_into_a_database_with_its_own_sign_in() {
 	let join = |token: &str, db: &str| {
 		let auth = format!("DPoP {token}");
 		let p = proof(&k, SIGNIN, token, NOW).unwrap();
-		let a = Asked { path: SIGNIN, authorization: Some(&auth), proof: Some(&p), join_db: Some(db) };
+		let a = Asked { path: SIGNIN, authorization: Some(&auth), proof: Some(&p), join_db: Some(db), join_token: None };
 		check_any(&c, &v, &a, Some(&global.keys), &rules(), &Seen::default(), NOW)
 	};
 	let mine = own.token(json!({ "iss": "https://id.myapp.dev/api/auth", "aud": "m1", "sub": "u5", "exp": NOW + 600 }));
@@ -309,5 +309,138 @@ fn a_joined_cells_call_past_the_door_is_told() {
 	let revoked = Conn { fps: vec!["SHA256:gone".into()], ..joined.clone() };
 	for c in [conn(&k, false), unjoined, revoked] {
 		assert!(!told(&c, &v, "/leader.Leader/register"), "attributed to no user: {c:?}");
+	}
+}
+
+/// [dev-cert] the calls of a door of the developers' sessions: `dev/<db>` says which certificates are taken
+mod sessions {
+	use super::super::super::session::tests::{claims, jkt, p256, public, Ca, Dev, DOOR, NOW, USER};
+	use super::super::*;
+	use super::CELL;
+	use crate::dpop::{jwk_of, proof, sign, thumbprint};
+	use openssl::pkey::{PKey, Private};
+	use serde_json::json;
+
+	const FETCH: &str = "/link.Link/fetch";
+
+	fn view(dev: &str) -> View {
+		let mut kvs = vec![(format!("/yt/gw/cell/{CELL}").into_bytes(), format!("a_7f3k:{USER}").into_bytes())];
+		if !dev.is_empty() {
+			kvs.push((b"/yt/gw/dev/a_7f3k".to_vec(), dev.as_bytes().to_vec()));
+		}
+		View::of(&kvs)
+	}
+
+	fn conn(key: &PKey<Private>, chained: bool) -> Conn {
+		Conn { cell: CELL.into(), jkt: thumbprint(&jwk_of(&public(key)).unwrap()).unwrap(), chained, fps: vec!["SHA256:leaf".into()] }
+	}
+
+	/// one call with session `s`, its proof by `key`
+	fn call(c: &Conn, v: &View, ca: &Ca, s: &str, key: &PKey<Private>, path: &str, join: Option<(&str, &str)>) -> Result<Admitted, Refusal> {
+		let (auth, p) = (format!("DPoP {s}"), proof(key, path, s, NOW).unwrap());
+		let a = Asked { path, authorization: Some(&auth), proof: Some(&p), join_db: join.map(|j| j.0), join_token: join.map(|j| j.1) };
+		check_session(c, v, &a, std::slice::from_ref(&ca.cert), DOOR, &Seen::default(), NOW)
+	}
+
+	fn no(r: Result<Admitted, Refusal>, why: &str) {
+		match r {
+			Err(Refusal::Denied(m)) | Err(Refusal::Unauthenticated(m)) => assert!(m.contains(why), "{m} - wanted {why}"),
+			other => panic!("{other:?} - wanted {why}"),
+		}
+	}
+
+	#[test]
+	fn a_developer_in_the_view() {
+		let of = |v: &str| View::of(&[(b"/yt/gw/dev/a_1".to_vec(), v.as_bytes().to_vec())]).developers.get("a_1").copied();
+		assert_eq!(of("42"), Some(Developer::From(42)));
+		for v in ["blocked", "", "-1", "42 43", "none"] {
+			assert_eq!(of(v), Some(Developer::Blocked), "{v:?}: nobody is let in by what does not read");
+		}
+	}
+
+	#[test]
+	fn a_users_call_passes() {
+		let (ca, k) = (Ca::new(), p256());
+		let dev = Dev::new(&ca, "a_7f3k", 42);
+		let mut c = claims(USER, &jkt(&k));
+		c["nick"] = json!("Zoe");
+		let s = dev.session(&c);
+		let ok = call(&conn(&k, true), &view("42"), &ca, &s, &k, FETCH, None).unwrap();
+		assert_eq!(ok, Admitted { cell: CELL.into(), db: "a_7f3k".into(), user: USER.into(), exp: NOW + 3600, dev: Some(42), nick: Some("Zoe".into()) });
+		// a certificate renewed while the one before it is still taken
+		assert!(call(&conn(&k, true), &view("41"), &ca, &s, &k, FETCH, None).is_ok());
+	}
+
+	/// a copied session is of no use: not with another device's key, nor with that key's own proof
+	#[test]
+	fn a_session_is_its_devices_alone() {
+		let (ca, k, thief) = (Ca::new(), p256(), p256());
+		let s = Dev::new(&ca, "a_7f3k", 1).session(&claims(USER, &jkt(&k)));
+		no(call(&conn(&thief, true), &view("1"), &ca, &s, &thief, FETCH, None), "bound to another key");
+		no(call(&conn(&k, true), &view("1"), &ca, &s, &thief, FETCH, None), "certificate's key");
+		let auth = format!("DPoP {s}");
+		let a = Asked { path: FETCH, authorization: Some(&auth), proof: None, join_db: None, join_token: None };
+		no(check_session(&conn(&k, true), &view("1"), &a, std::slice::from_ref(&ca.cert), DOOR, &Seen::default(), NOW), "no DPoP proof");
+		let p = proof(&k, FETCH, &s, NOW).unwrap();
+		let (seen, a) = (Seen::default(), Asked { proof: Some(&p), ..a });
+		let once = |seen: &Seen| check_session(&conn(&k, true), &view("1"), &a, std::slice::from_ref(&ca.cert), DOOR, seen, NOW);
+		assert!(once(&seen).is_ok());
+		no(once(&seen), "jti");
+	}
+
+	/// a blocked developer, a replaced certificate, a database with no developer: none of its users' calls pass, and
+	/// the ones open end
+	#[test]
+	fn a_blocked_developers_users_are_out() {
+		let (ca, k) = (Ca::new(), p256());
+		let s = Dev::new(&ca, "a_7f3k", 42).session(&claims(USER, &jkt(&k)));
+		for (dev, why) in [("blocked", "blocked"), ("43", "replaced"), ("", "no developer")] {
+			no(call(&conn(&k, true), &view(dev), &ca, &s, &k, FETCH, None), why);
+			let mut join = conn(&k, false);
+			join.cell = "dddddddd-dddd-4ddd-8ddd-dddddddddddd".into();
+			no(call(&join, &view(dev), &ca, &s, &k, SIGNIN, Some(("a_7f3k", &s))), why);
+		}
+		let open = call(&conn(&k, true), &view("42"), &ca, &s, &k, FETCH, None).unwrap();
+		assert_eq!(ended(&conn(&k, true), &view("42"), &open, FETCH), None);
+		for dev in ["blocked", "43", ""] {
+			assert!(ended(&conn(&k, true), &view(dev), &open, FETCH).is_some(), "{dev:?}");
+			assert!(ended(&conn(&k, true), &view(dev), &open, SIGNIN).is_some(), "{dev:?}: a sign-in too");
+		}
+	}
+
+	/// one developer's session opens nothing of another's, nor a user's the cell of another user
+	#[test]
+	fn a_session_opens_its_own_cell_only() {
+		let (ca, k) = (Ca::new(), p256());
+		let mut v = view("1");
+		v.developers.insert("a_9".into(), Developer::From(1));
+		let theirs = Dev::new(&ca, "a_9", 1).session(&claims(USER, &jkt(&k)));
+		no(call(&conn(&k, true), &v, &ca, &theirs, &k, FETCH, None), "another database");
+		let someone = Dev::new(&ca, "a_7f3k", 1).session(&claims("00000000-0000-4000-8000-000000000001", &jkt(&k)));
+		no(call(&conn(&k, true), &v, &ca, &someone, &k, FETCH, None), "another user's");
+		let s = Dev::new(&ca, "a_7f3k", 1).session(&claims(USER, &jkt(&k)));
+		no(call(&conn(&k, true), &v, &ca, &s, &k, "/leader.Leader/register", None), "not a call through this door");
+		no(call(&conn(&k, false), &v, &ca, &s, &k, FETCH, None), "its sign-in only");
+	}
+
+	#[test]
+	fn a_join() {
+		let (ca, k) = (Ca::new(), p256());
+		let mut c = conn(&k, false);
+		c.cell = "dddddddd-dddd-4ddd-8ddd-dddddddddddd".into();
+		let dev = Dev::new(&ca, "a_7f3k", 1);
+		let s = dev.session(&claims(USER, &jkt(&k)));
+		let v = view("1");
+		assert_eq!(call(&c, &v, &ca, &s, &k, SIGNIN, Some(("a_7f3k", &s))).unwrap().db, "a_7f3k");
+		no(call(&c, &v, &ca, &s, &k, SIGNIN, Some(("a_9", &s))), "another database than the join names");
+		no(call(&c, &v, &ca, &s, &k, SIGNIN, Some(("", &s))), "names no database");
+		let chained = Conn { chained: true, ..c.clone() };
+		no(call(&chained, &v, &ca, &s, &k, FETCH, None), "no database yet");
+		// ytserv reads the joining user from the token inside the sign-in: another user's there is refused
+		let victim = "00000000-0000-4000-8000-000000000001";
+		let forged = sign(&p256(), &json!({ "alg": "ES256" }), &json!({ "sub": victim })).unwrap();
+		no(call(&c, &v, &ca, &s, &k, SIGNIN, Some(("a_7f3k", &forged))), "another user's");
+		no(call(&c, &v, &ca, &s, &k, SIGNIN, Some(("a_7f3k", "no token"))), "own token");
+		assert!(call(&c, &v, &ca, &s, &k, SIGNIN, Some(("a_7f3k", ""))).is_ok(), "none inside: nobody named");
 	}
 }

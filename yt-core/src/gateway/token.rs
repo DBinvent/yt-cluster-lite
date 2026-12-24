@@ -78,6 +78,15 @@ fn subject_ok(s: &str) -> bool {
 	(1..=255).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_graphic() && !matches!(b, b':' | b'/' | b'*'))
 }
 
+/// Whether `aud` - a string, or a list holding it - is this door
+pub(crate) fn for_audience(jws: &Jws, audience: &str) -> bool {
+	match jws.claims.get("aud") {
+		Some(Value::String(a)) => *a == audience,
+		Some(Value::Array(l)) => l.iter().any(|a| a.as_str() == Some(audience)),
+		_ => false,
+	}
+}
+
 fn check_with(token: &str, keys: &Keys, issuer: &str, audience: &str, org_claim: Option<&str>, now: i64) -> Result<Claims, String> {
 	let jws = Jws::parse(token).map_err(|e| format!("token: {e}"))?;
 	let kid = jws.header.get("kid").and_then(|v| v.as_str()).unwrap_or("");
@@ -86,12 +95,7 @@ fn check_with(token: &str, keys: &Keys, issuer: &str, audience: &str, org_claim:
 	if jws.str_claim("iss") != Some(issuer) {
 		return Err("token: another issuer".to_string());
 	}
-	let aud_ok = match jws.claims.get("aud") {
-		Some(Value::String(a)) => *a == audience,
-		Some(Value::Array(l)) => l.iter().any(|a| a.as_str() == Some(audience)),
-		_ => false,
-	};
-	if !aud_ok {
+	if !for_audience(&jws, audience) {
 		return Err("token: not for this door (aud)".to_string());
 	}
 	let exp = jws.int_claim("exp").ok_or("token: no exp")?;

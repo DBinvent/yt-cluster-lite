@@ -1,6 +1,6 @@
 [package]
 name = "yt-core"
-version = "1.21.16"
+version = "1.21.17"
 edition.workspace = true
 description = "YT Cluster lite: a YT node for one database, linked to a YT cluster above - inside an application, or beside one PostgreSQL instance (yt-lite)"
 

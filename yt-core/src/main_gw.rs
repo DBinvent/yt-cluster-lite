@@ -2,13 +2,15 @@
 //! ytserv-gw: a YT global cluster's door (gateway.md, feature `gateway`).
 //!
 //!   ytserv-gw --listen <ip:port> --upstream <host:port> --uuid <uuid> --root <SHA256:...>
-//!             --jwks <file> --issuer <url> --audience <name> [--key-dir <dir>] [--org-claim org]
-//!             [--clients-per-tenant 100]
+//!             --dev-ca <file> --audience <name> [--key-dir <dir>] [--clients-per-tenant 100]
+//!   ytserv-gw ... --jwks <file> --issuer <url> --audience <name> [--org-claim org] ...
 //!
 //! - `--upstream`: ytserv on loopback; the gateway signs in there as a lite node with no store,
 //!   its CA approved once: `ytctl --skv-approve <uuid> --fingerprint <fp>` (said at the start),
 //!   its uuid listed in the C row `link_gateways`.
-//! - `--jwks`: yt-global-id's published keys, a file read again when it changes.
+//! - `--dev-ca`: the CA of the developers' certificates, PEM, a file read again when it changes: the sessions the
+//!   developers sign for their users are taken (gateway.md), and no other token.
+//! - `--jwks`: without `--dev-ca`, an identity service's published keys, a file read again when it changes.
 //! - `ytserv-gw --fingerprint --uuid <uuid> [--key-dir <dir>]`: its CA's fingerprint - made at the first
 //!   start - printed, for the approval; nothing served.
 mod banner;
@@ -23,8 +25,8 @@ const CLIENTS_PER_TENANT: usize = 100;
 
 fn usage() -> &'static str {
 	"ytserv-gw --listen <ip:port> --upstream <host:port> --uuid <uuid> --root <SHA256:...>\n\
-	 \x20         --jwks <file> --issuer <url> --audience <name> [--key-dir <dir>] [--org-claim org]\n\
-	 \x20         [--clients-per-tenant 100]\n\
+	 \x20         --dev-ca <file> --audience <name> [--key-dir <dir>] [--clients-per-tenant 100]\n\
+	 ytserv-gw ... --jwks <file> --issuer <url> --audience <name> [--org-claim org] ...\n\
 	 ytserv-gw --fingerprint --uuid <uuid> [--key-dir <dir>]"
 }
 
@@ -69,14 +71,21 @@ fn config(m: &BTreeMap<String, String>) -> Result<Config, String> {
 		None => CLIENTS_PER_TENANT,
 	};
 	let key_dir = key_dir(m, &uuid);
+	let dev_ca = m.get("dev-ca").map(|v| v.trim()).filter(|v| !v.is_empty()).map(PathBuf::from);
+	// one way in or the other: a door told both would leave open which one it is
+	if let Some(both) = ["jwks", "issuer", "org-claim"].iter().find(|k| dev_ca.is_some() && m.contains_key(**k)) {
+		return Err(format!("--{both} beside --dev-ca: a door of the developers' sessions takes no other token"));
+	}
+	let (jwks, issuer) = if dev_ca.is_some() { (PathBuf::new(), String::new()) } else { (PathBuf::from(need("jwks")?), need("issuer")?) };
 	Ok(Config {
 		listen: need("listen")?,
 		upstream: need("upstream")?,
 		uuid,
 		root,
 		key_dir,
-		jwks: PathBuf::from(need("jwks")?),
-		rules: Rules { issuer: need("issuer")?, audience: need("audience")?,
+		jwks,
+		dev_ca,
+		rules: Rules { issuer, audience: need("audience")?,
 			org_claim: m.get("org-claim").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "org".into()) },
 		clients_per_tenant,
 	})
@@ -147,6 +156,20 @@ mod tests {
 		assert!(given("--uuid a --uuid b").unwrap_err().contains("twice"));
 		assert!(given("stray").is_err());
 		assert!(given("--listen").unwrap_err().contains("needs a value"));
+	}
+
+	/// a door of the developers' sessions needs neither keys nor an issuer - and is told none
+	#[test]
+	fn a_door_of_the_developers_sessions() {
+		let dev = ALL.replace("--jwks /x/jwks.json --issuer https://id.example", "--dev-ca /x/dev-ca.pem");
+		let c = config(&given(&dev).unwrap()).unwrap();
+		assert_eq!((c.dev_ca, c.rules.audience.as_str(), c.rules.issuer.as_str()), (Some(PathBuf::from("/x/dev-ca.pem")), "m1", ""));
+		assert_eq!(config(&given(ALL).unwrap()).unwrap().dev_ca, None);
+		for both in ["--jwks /x/jwks.json", "--issuer https://id.example", "--org-claim org"] {
+			assert!(config(&given(&format!("{dev} {both}")).unwrap()).unwrap_err().contains("beside --dev-ca"), "{both}");
+		}
+		assert!(config(&given(&dev.replace("--audience m1", "")).unwrap()).unwrap_err().contains("--audience"));
+		assert!(config(&given(&ALL.replace("--jwks /x/jwks.json", "")).unwrap()).unwrap_err().contains("--jwks"));
 	}
 
 	/// `--fingerprint`: the CA made once in the key directory, the same fingerprint every time

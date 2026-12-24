@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
--- YT global node: the yt_global database - the tenants' users (the back office pushes them), the cells the join
+-- YT global node: the yt_global database - the users registered for a number of devices of their own, the cells the join
 -- check admitted, and the join check itself: an rppd function in the sandbox (Monty), the auto step of every
 -- tenant's approval queue cell-join.<db> (its definition, written at provisioning by whoever holds etcd's root:
 -- {"steps": [{"name": "user", "need": 1, "auto": "cell-join-check"}]}). Run once in yt_global as postgres,

@@ -126,6 +126,41 @@ fn ranges_and_frames() {
 	assert_eq!(got.as_deref(), Some("a_9"));
 }
 
+/// a cell the cluster let in is known at once, and stays known by the reads that do not name it yet; one the state
+/// names is the state's, and a cell let in long ago and named by no read is known no more
+#[test]
+fn a_cell_let_in_is_known_at_once() {
+	let read = |s: &str| View::of(&s.split_whitespace().map(|c| (format!("/yt/gw/cell/{c}").into_bytes(), b"a_1:u2".to_vec())).collect::<Vec<_>>());
+	let a = Admitted { cell: CELL.into(), db: "a_1".into(), user: "u1".into(), exp: 0, dev: None, nick: None };
+	let known = |c: &Cells| c.view.cells.get(CELL).map(|(db, u)| format!("{db}:{u}"));
+	let mut c = Cells::default();
+	c.read(read(GW));
+	assert_eq!(known(&c), None);
+	let before = c.view.clone();
+	c.let_in(&a);
+	assert_eq!(known(&c).as_deref(), Some("a_1:u1"));
+	assert!(!before.cells.contains_key(CELL), "a call's own view is left as it was");
+	c.read(read(GW));
+	assert_eq!(known(&c).as_deref(), Some("a_1:u1"), "a read begun before it, or ytserv's key not written yet");
+	assert!(c.view.cells.contains_key(GW), "the others beside it");
+	c.read(read(CELL));
+	assert_eq!((known(&c).as_deref(), c.let_in.len()), (Some("a_1:u2"), 0), "the state's from then on");
+	c.let_in(&a);
+	assert_eq!(known(&c).as_deref(), Some("a_1:u2"), "a cell the state names is not changed by a sign-in");
+	c.read(read(GW));
+	assert_eq!(known(&c), None, "taken away");
+	c.let_in(&a);
+	if let Some(at) = Instant::now().checked_sub(LET_IN) {
+		c.let_in.get_mut(CELL).unwrap().0 = at;
+		c.read(read(GW));
+		assert_eq!(known(&c), None, "no key of its came in time");
+	}
+	// the answer that lets it in
+	let frame = |g: LinkGrant| { let m = prost::Message::encode_to_vec(&g); [&[0][..], &(m.len() as u32).to_be_bytes(), &m].concat() };
+	assert!(granted(&frame(LinkGrant { granted: true, ..Default::default() })));
+	assert!(!granted(&frame(LinkGrant { reason: "it waits".into(), ..Default::default() })) && !granted(b""), "none - refused with a status alone");
+}
+
 /// a stream let through ends with status 16 when its token expires
 #[tokio::test]
 async fn a_stream_ends_when_its_token_expires() {

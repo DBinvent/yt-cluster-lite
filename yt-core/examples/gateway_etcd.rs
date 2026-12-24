@@ -3,7 +3,7 @@
 //! the node's own TLS (its key directory) and a DPoP proof on every call (`Tls::dpop_headers`).
 //!
 //!   GATEWAY=<host:port> KEY_DIR=<the node's key directory> NODE_UUID=<its uuid> ROOT=<SHA256:...> \
-//!   TENANT=<t> CELL_USER=<the user's id> ACCESS_TOKEN=<the user's token> \
+//!   TENANT=<t> CELL_USER=<the user's id> ACCESS_TOKEN=<the user's session> \
 //!   cargo run -p yt-core --features gateway --example gateway_etcd
 //!
 //! An app that runs the node itself (feature turso) takes `node.tls` instead of opening the directory.

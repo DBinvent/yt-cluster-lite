@@ -4,7 +4,7 @@
 -- it (SET, never INHERIT); nothing else of the instance reaches into it.
 --
 --   psql -d postgres -v db=a_7f3k00000001 -f tenant.sql                          the database and its role
---   psql -d a_7f3k00000001 -v part=tenant -v org=<organization> -v iss="<issuer> <JWKS>" -f tenant.sql
+--   psql -d a_7f3k00000001 -v part=tenant -v org=<organization> -v dev=<serial number> -f tenant.sql
 --   psql -d a_7f3k00000001 -v part=table -v t=public.items -f tenant.sql         a table synced with its cells
 --
 -- On a YT global node the back office does these steps through SECURITY DEFINER functions of postgres that
@@ -55,12 +55,12 @@ select format('grant connect on database %I to ytproxy', :'db') \gexec
 revoke execute on function public.yt_info(text) from public;
 -- the proxy enters a person's session with the extension's session lock
 grant execute on function public.yt_session_enter(text, text) to ytproxy;
--- the Database-scope rows the gateway reads (through ytserv): who owns the database - a token's organization
--- must be it - and, when the developer has one, its own sign-in for its users ("<issuer> <JWKS>")
-delete from public.yt_config where module = 'C' and name in ('tenant_org', 'tenant_issuer');
+-- the Database-scope rows the gateway reads (through ytserv): who owns the database, and which of its developer's
+-- certificates it takes its users' sessions under: the least serial number, or `blocked` - none
+delete from public.yt_config where module = 'C' and name in ('tenant_org', 'tenant_dev');
 insert into public.yt_config (name, module, value) values ('tenant_org', 'C', :'org');
-\if :{?iss}
-insert into public.yt_config (name, module, value) values ('tenant_issuer', 'C', :'iss');
+\if :{?dev}
+insert into public.yt_config (name, module, value) values ('tenant_dev', 'C', :'dev');
 \endif
 select public.yt_complete(true);
 \endif

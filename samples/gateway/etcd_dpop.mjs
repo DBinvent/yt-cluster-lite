@@ -4,7 +4,7 @@
 //
 //   npm install @grpc/grpc-js
 //   GATEWAY=<host:port> GATEWAY_UUID=<its uuid> KEY_DIR=<the node's key directory> \
-//   TENANT=<t> CELL_USER=<the user's id> ACCESS_TOKEN=<the user's token> node etcd_dpop.mjs
+//   TENANT=<t> CELL_USER=<the user's id> ACCESS_TOKEN=<the user's session> node etcd_dpop.mjs
 //
 // KEY_DIR as for etcd_dpop.py: cell.key, cell.crt (yt_cell_identity()) and roots.pem.
 import crypto from 'node:crypto';
