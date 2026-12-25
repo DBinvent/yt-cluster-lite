@@ -7,8 +7,11 @@ use yt_core_proto::link::RelayBatch;
 use super::pos::Pos;
 use super::store::{self, Node};
 
-/// Where a fetch starts: this node's own cursor.
+/// Where a fetch starts: this node's own cursor - or nowhere, for the tables whole, when one is new here (`Db::fill`).
 pub async fn start(node: &Node, src: &str) -> Option<Pos> {
+	if let Some(db) = &node.db && db.fill().await {
+		return None;
+	}
 	store::cursor(node, src).await
 }
 

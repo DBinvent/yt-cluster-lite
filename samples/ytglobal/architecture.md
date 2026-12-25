@@ -54,8 +54,8 @@ loopback; the Tunnel is outbound only.
 ## The flows, as the end-to-end test runs them
 
 1. **Sign-up.** The developer signs up in the dash and confirms its address. The free tier
-   checks the account: a personal (non-company) email, its own non-company domain, a Cloudflare account that looks
-   free - the tier's whole lifetime; anything else, a month. Its Cloudflare token is read once and kept nowhere.
+   is a person's for its whole lifetime, and a month for one that looks ready to pay: a company's email, a business's
+   website. A domain on a Cloudflare Business or Enterprise plan, as public DNS shows it, is not free. Nothing of the developer's own accounts is asked for.
 2. **The tenant.** The back office places it on a node and provisions it there through postgres's functions
    (`tenant.sql` shows the same steps): the database on every node, its role, its limits, its organization.
 3. **The developer's certificate.** Its key is made on its side and stays there; DBinvent makes a certificate of 90 days
@@ -99,7 +99,7 @@ loopback; the Tunnel is outbound only.
 - The test account is DBinvent's: a fixed email, confirmed.
 - A wipe takes everything but the audit history.
 - A developer's functions: the sandbox only, sealed keys per database, SQL as the database's owner.
-- Free tier eligibility: a non-company email and domain, a Cloudflare account that looks free; else one month.
+- Free tier eligibility: a guess from the email, the website and public DNS; one that looks ready to pay: one month; a Cloudflare Business or Enterprise plan: none.
 - Terms of the free tier: [README.md](README.md#the-terms-of-yt-global).
 
 ## Not built yet

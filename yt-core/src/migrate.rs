@@ -333,6 +333,13 @@ fn d_upsert(d: crate::lite::Dialect) -> &'static str {
 /// `schema`, the config table's. Its `migrate` setting runs it at the start.
 #[cfg(feature = "service")]
 pub async fn migrate_pg(url: &str, schema: &str, dir: &Path) -> Result<Report, String> {
+	migrate_pg_at(url, schema, "yt_config", dir).await
+}
+
+/// The same, the config table's name given with its schema: `yt_setup` would ask it of the node, which serves nothing
+/// yet when a start migrates
+#[cfg(feature = "service")]
+pub async fn migrate_pg_at(url: &str, schema: &str, config_table: &str, dir: &Path) -> Result<Report, String> {
 	use std::str::FromStr;
 	let cfg = tokio_postgres::Config::from_str(url).map_err(|x| x.to_string())?;
 	let (mut client, conn) = cfg.connect(tokio_postgres::NoTls).await.map_err(|x| x.to_string())?;
@@ -385,7 +392,8 @@ pub async fn migrate_pg(url: &str, schema: &str, dir: &Path) -> Result<Report, S
 	}
 	to_sync.dedup();
 	for t in to_sync {
-		client.query("SELECT yt_setup($1::varchar)", &[&t]).await.map_err(|x| format!("yt_setup('{}'): {}", t, x))?;
+		crate::pg::mark_new(&client, schema, config_table, &t).await.map_err(|x| format!("yt_position: {}", x))?;
+		client.query("SELECT yt_setup($1::varchar, ''::varchar, true, $2::varchar)", &[&t, &format!("{}.{}", schema, config_table)]).await.map_err(|x| format!("yt_setup('{}'): {}", t, x))?;
 		report.synced.push(t);
 	}
 	Ok(report)

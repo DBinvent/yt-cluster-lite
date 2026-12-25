@@ -4,6 +4,7 @@
 //!
 //!   yt-lite-mysql <url> --uuid <uuid> --upper <host:port,...> --cluster-db <name>
 //!                 [--root <SHA256:...>] [--key-dir <dir>] [--migrate <dir>] [--sync <schema.table,...>]
+//!                 [--attach <schema.table,...>]
 //!                 [--token <token> | --token @<file>] [--access-token <token> | --access-token @<file>]
 //!   yt-lite-mysql <url> --migrate <dir> --once
 //!
@@ -13,6 +14,8 @@
 //!   (yt_core::migrate). Run it again after a schema change. With `--once`, that alone.
 //! - `--sync`: tables synced with no capture here: an A row, both ways, no triggers - their rows
 //!   come down; writes here go up only for a table `--migrate` set up.
+//! - `--attach` [attach]: tables the application had before, their rows with them: set up as `--migrate` sets one up, and
+//!   every row there now sent up, once - given again at the next start it changes nothing.
 //! - The node's key and certificate in `--key-dir` (`~/.yt-lite/<uuid>` by default); its CA's
 //!   fingerprint is said at the start, to approve on the cluster's leader:
 //!   `ytctl --skv-approve <uuid> --fingerprint <fp>`.
@@ -54,12 +57,18 @@ fn args() -> Result<(String, BTreeMap<String, String>), String> {
 fn usage() -> &'static str {
 	"yt-lite-mysql <mysql://user:password@host:3306/database> --uuid <uuid> --upper <host:port,...> --cluster-db <name>\n\
 	 \x20             [--root <SHA256:...>] [--key-dir <dir>] [--migrate <dir>] [--sync <schema.table,...>]\n\
+	 \x20             [--attach <schema.table,...>]\n\
 	 \x20             [--token <token> | --token @<file>] [--access-token <token> | --access-token @<file>]\n\
 	 yt-lite-mysql <url> --migrate <dir> --once"
 }
 
 fn say(s: &str) {
 	println!("{}", s);
+}
+
+/// The names of option `--<opt>`, apart by commas
+fn listed(m: &BTreeMap<String, String>, opt: &str) -> Vec<String> {
+	m.get(opt).map(|s| s.split(',').map(str::trim).filter(|t| !t.is_empty()).map(String::from).collect()).unwrap_or_default()
 }
 
 /// [cell-join] `--token`'s value: the token itself, or `@<file>` - read from that file (its
@@ -108,8 +117,15 @@ async fn run(url: &str, m: &BTreeMap<String, String>) -> Result<(), String> {
 	if m.contains_key("once") {
 		return Ok(());
 	}
-	for t in m.get("sync").map(|s| s.split(',').map(str::trim).filter(|t| !t.is_empty()).map(String::from).collect::<Vec<_>>()).unwrap_or_default() {
+	for t in listed(m, "sync") {
 		store.sync(&t, "").await?;
+	}
+	for t in listed(m, "attach") {
+		if store.attached(&t).await? {
+			continue;
+		}
+		let n = store.attach(&t).await?;
+		say(&format!("{}: {} row(s) of before go up", t, n));
 	}
 	let Some((uuid, hosts)) = link else { return Ok(()) };
 	let uuid_s = uuid.to_string();
@@ -118,6 +134,7 @@ async fn run(url: &str, m: &BTreeMap<String, String>) -> Result<(), String> {
 	let tls = Arc::new(yt_core::tls::Tls::open(&key_dir, &uuid_s, m.get("root").map(|s| s.as_str()))?);
 	say(&format!("fingerprint {}", tls.fingerprint()));
 	say(&format!("approve on the cluster's leader: ytctl --skv-approve {} --fingerprint {}", uuid_s, tls.fingerprint()));
+	say(&format!("this device's key, for its session: {} (kept in {})", tls.write_cell_jkt()?, key_dir.join("cell.jkt").display()));
 	let node = Arc::new(Node::with_db(uuid.as_u128(), hosts, store.clone()).with_tls(tls));
 	if let Some(t) = m.get("token").map(|v| token_of(v)).transpose()?.flatten() {
 		node.join_as_cell(&t, &cluster_db).await;

@@ -1,6 +1,6 @@
 [package]
 name = "yt-core-proto"
-version = "1.21.17"
+version = "1.21.18"
 edition.workspace = true
 description = "YT Cluster lite: the Rust types of the base, db and link protos, their helper code, and the gRPC client and server stubs"
 

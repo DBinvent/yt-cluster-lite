@@ -12,6 +12,8 @@
 //   developer.mjs session <file> <json>            a session: {"user", "jkt", "nick"}
 //   developer.mjs serve <port> <file>              the sign-in: POST /account {"email"} -> {"user"}, a uuid the first
 //                                                  time and the same after; POST /session <json> -> {"session"}
+//                                                  and what a device needs beside it (samples/sign-in); {"jkt"} alone with
+//                                                  authorization: Bearer <user>, as samples/app asks
 //
 // In <json> also, for what the door must refuse: "as", another developer's file; "claims", put over the session's own
 // (iat and exp in seconds from now; null takes one away).
@@ -70,7 +72,12 @@ function serve(port, file) {
           if (!users.has(v.email)) users.set(v.email, randomUUID());
           return answer(200, { user: users.get(v.email) });
         }
-        if (req.url === "/session") return answer(200, { session: await make(file, v) });
+        if (req.url === "/session") {
+          // an application's own call (samples/app): its user is who signed in, here the bearer itself
+          const user = v.user ?? (req.headers.authorization ?? "").replace(/^Bearer /, "");
+          const t = await make(file, { ...v, user }), dev = read(file);
+          return answer(200, { session: t, user, expires_in: v.seconds ?? 3600, db: dev.db, door: dev.door, root: dev.root });
+        }
         answer(404, {});
       } catch (e) {
         answer(400, { error: String(e.message ?? e) });

@@ -9,7 +9,8 @@ This folder is the part of YT global anyone may read and reuse: how it is put to
 tests that run it end to end, and how to run them, are in [tests/ytglobal](../../tests/ytglobal/README.md).
 The gateway's code and its own page are in [yt-core](../../yt-core/gateway.md); an application's etcd client
 through it in [samples/gateway](../gateway/README.md); a developer's own registration and sign-in for its users - which
-signs their devices' sessions -, on Cloudflare, in [samples/sign-in](../sign-in/README.md).
+signs their devices' sessions -, on Cloudflare, in [samples/sign-in](../sign-in/README.md); and the app itself, step by
+step, with the smallest one to start from: [samples/app](../app/agent.md).
 
 ## The terms of YT global
 
@@ -27,11 +28,12 @@ signs their devices' sessions -, on Cloudflare, in [samples/sign-in](../sign-in/
    service.
 6. **The paid tier needs no extra business YT Cluster license**: its YT Cluster license is part of it.
 
-Who gets the free tier: a free account whose developer looks like a company (a company's email or domain, a paid
-Cloudflare account) is free for a month; a person's (a personal email, its own domain, a free Cloudflare account)
-for as long as the free tier lasts. The account has a confirmed email address, and names the website of the project
-the database is for by its host name alone (`myapp.dev`, 20 characters at most): a public page that says what is being
-built, an early one is fine. An AI model reads the page and lets a game or a project of your own in at once;
+Who gets the free tier: a free account that looks like a business's (a company's email, a business's website) is free
+for a month; a person's for as long as the free tier lasts. A domain on a Business or Enterprise plan of Cloudflare's,
+as its public DNS shows it, is not free: a person at DBinvent looks at it. No account of yours elsewhere, and no key to
+one, is asked for. The account has a confirmed email address, and names the website of the project the database is for by
+its host name alone (`myapp.dev`, 20 characters at most): a public page that says what is being built, an early one is
+fine. An AI model reads the page and lets a game or a project of your own in at once;
 anything else a person at DBinvent looks at, and the answer comes by mail.
 
 The full licensing page: https://www.dbinvent.com/cluster/guide/licensing

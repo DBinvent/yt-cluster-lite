@@ -10,7 +10,7 @@ try to break it. How it is put together, its configuration samples and its terms
 | `20_mysql_tls.sh` (T lines) | yt-lite-mysql deploys a schema to MySQL 8 over TLS, each ssl-mode | MySQL 8.4's image, yt-lite-mysql |
 | `30_sizing.sh` (Z lines) | how many tenants one node takes on the docker host: connections, memory, disk per step | the node's image |
 | `40_attack.sh` (A lines, `attack.sh`) | cross access, by attack: another user's row from a cell, a stolen token, a replayed proof, a guessed secret, SQL injection, another database, a config table | the node's image |
-| `50_e2e.sh` (E, W, B, D, N, O, P and S lines) | the free tier from sign-up to wipe: sign-up and eligibility, the project's website read by Claude (a stand-in) or let through by an operator, the tenant, the developer's certificate, its own sign-in, a user and its cell, sge on both sides, rows both ways, the app's direct calls (`direct.py`), a cell's configuration changed to pull, the etcd's separation, a developer's break-ins, bans and lifts with their notices, env keys and functions in the sandbox, the wipe; the ways round the free tier's rules, each closed (B1-B11: another's rows, the disk, one user's share, a banned person again, ...); the developer's screens for devices and banned users (D); the operators' page: bans, license reviews, tiers (O) | the node's image, the back office |
+| `50_e2e.sh` (E, W, B, D, N, O, P and S lines) | the free tier from sign-up to wipe: sign-up and eligibility, the project's website read by Claude (a stand-in) or let through by an operator, one account's alone, the tenant made once it passed, the developer's certificate, its own sign-in, a user and its cell, sge on both sides, rows both ways, the app's direct calls (`direct.py`), a cell's configuration changed to pull, the etcd's separation, a developer's break-ins, bans and lifts with their notices, env keys and functions in the sandbox, the wipe; the ways round the free tier's rules, each closed (B1-B11: another's rows, the disk, one user's share, a banned person again, ...); the developer's screens for devices and banned users (D); the operators' page: bans, license reviews, tiers (O) | the node's image, the back office |
 
 Each suite's header lists every line it asserts, with its settings.
 
@@ -34,7 +34,7 @@ is skipped.
 - **Python 3** with `cryptography` and `venv` (the cells, `cell.py`; `attack.py`; `jwt.py`, a token that is no session; the
   direct calls' `grpcio` goes into a venv of the run).
 - **For `50_e2e.sh`** also the back office (DBinvent's, not published: `YT_BO_BIN`), and `YTG_E2E_ADDR`: this host's address as the docker host's containers reach it. Everything
-  outward is a stand-in of the run's own: the developer's sign-in, Cloudflare's API and Telegram
+  outward is a stand-in of the run's own: the developer's sign-in, Cloudflare's API, Claude's, Telegram and a DNS resolver
   (`cf_stub.py`) - nothing leaves the test.
 
 ## Settings (tests/.env)

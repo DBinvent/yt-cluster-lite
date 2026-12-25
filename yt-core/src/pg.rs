@@ -34,7 +34,7 @@ use tokio_postgres::types::ToSql;
 use tokio_postgres::{Client, NoTls};
 use yt_core_proto::db::{DbAction, DbInputEntity};
 use yt_core_proto::link::{RelayBatch, RelayItem};
-use yt_core_proto::{base::var_type::Value, MAX_SUBTERM};
+use yt_core_proto::{base::{var_type::Value, ColumnRef, TableRef, VarType}, MAX_SUBTERM};
 
 use crate::core::pos::{to_pos, Pos};
 
@@ -85,10 +85,32 @@ pub struct Pg {
 	/// the last outbox position whose rows of a table not syncing up were counted: a range
 	/// collected again after a failed send counts nothing twice
 	counted: Mutex<Pos>,
+	/// [fill] the tables whole asked for a new one: not answered yet, and when
+	filling: std::sync::Mutex<(bool, Option<Instant>)>,
 }
 
 /// `yt_position`'s row of how far this node applied what came down
 const CURSOR: &str = "cursor";
+/// [fill] ... and, before a table's name: it is new in this database since the node joined, the cluster's rows of before
+/// are not here yet (crate::migrate writes it too)
+pub(crate) const NEW: &str = "new ";
+/// [fill] the tables whole are not asked for again sooner
+const FILL_EVERY: Duration = Duration::from_secs(600);
+
+/// [fill] `schema.table` marked new, when the node has joined and the config table has no row of it: asked before its
+/// `yt_setup`. `schema`: the config table's, `yt_position` beside it
+pub(crate) async fn mark_new<C: tokio_postgres::GenericClient>(c: &C, schema: &str, config_table: &str, table: &str) -> Result<(), tokio_postgres::Error> {
+	let s = ident(schema);
+	// a node that never started here has no positions yet
+	if c.query_one("SELECT to_regclass($1) IS NULL", &[&format!("{s}.yt_position")]).await?.get(0) {
+		return Ok(());
+	}
+	c.execute(&format!("INSERT INTO {s}.yt_position (name, term, subterm) SELECT $1, 0, 0 \
+		WHERE EXISTS (SELECT 1 FROM {s}.yt_position WHERE name = $2) \
+		AND NOT EXISTS (SELECT 1 FROM {s}.{} WHERE module = 'A' AND name = $3) ON CONFLICT DO NOTHING", ident(config_table)),
+		&[&format!("{}{}", NEW, table), &CURSOR, &table]).await?;
+	Ok(())
+}
 
 /// A database error, said with what it was about - `what` a name of the database's own
 /// (a table, a function, a setting), the same in every language.
@@ -99,6 +121,83 @@ fn e<E: std::fmt::Display>(what: &'static str) -> impl Fn(E) -> String {
 /// A name for SQL, quoted.
 fn ident(s: &str) -> String {
 	format!("\"{}\"", s.replace('"', "\"\""))
+}
+
+/// [attach] rows of before in one item going up: what a door takes in one call, and more
+const ATTACH_ROWS: usize = 100;
+
+/// [attach] A table's column, as a row's image names it
+struct ImageCol {
+	attnum: u32,
+	name: String,
+	oid: u32,
+	pk: bool,
+}
+
+/// [attach] A table's columns, in their order; empty for no such table
+async fn image(c: &Client, schema: &str, table: &str) -> Result<Vec<ImageCol>, String> {
+	Ok(c.query("SELECT a.attnum::int4, a.attname::text, a.atttypid, \
+			coalesce(a.attnum = ANY ((SELECT i.indkey::int2[] FROM pg_index i WHERE i.indrelid = c.oid AND i.indisprimary)::int2[]), false) \
+		FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace \
+		WHERE n.nspname = $1 AND c.relname = $2 AND c.relkind IN ('r', 'p') AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum",
+		&[&schema, &table]).await.map_err(e("pg_attribute"))?
+		.iter().map(|r| ImageCol { attnum: r.get::<_, i32>(0) as u32, name: r.get(1), oid: r.get(2), pk: r.get(3) }).collect())
+}
+
+/// [attach] The rows of a table whose insert is in no outbox row, each column's text in the columns' order
+async fn unsent(tx: &tokio_postgres::Transaction<'_>, s: &str, schema: &str, table: &str, cols: &[ImageCol]) -> Result<Vec<Vec<Option<String>>>, String> {
+	let mut sent = std::collections::HashSet::new();
+	for r in tx.query(&format!("SELECT rows FROM {s}.yt_outbox"), &[]).await.map_err(e("yt_outbox"))? {
+		let bytes: Vec<u8> = r.get(0);
+		for row in RelayItem::decode(bytes.as_slice()).map_err(e("yt_outbox, a row's bytes"))?.data {
+			let Some(t) = row.table.as_ref().filter(|t| t.schema == schema && t.table == table) else { continue };
+			if row.action != DbAction::Insert as i32 {
+				continue;
+			}
+			let key = cols.iter().filter(|c| c.pk).map(|c| match t.columns.iter().find(|x| x.name == c.name).and_then(|x| row.new_data.get(&x.attnum)) {
+				Some(v) => text(v),
+				None => Ok(None),
+			}).collect::<Result<Vec<_>, _>>()?;
+			sent.insert(key);
+		}
+	}
+	// a boolean's text is t or f, a value's here true or false
+	let list = cols.iter().map(|c| if c.oid == 16 { format!("CASE WHEN {0} THEN 'true' WHEN NOT {0} THEN 'false' END", ident(&c.name)) }
+		else { format!("{}::text", ident(&c.name)) }).collect::<Vec<_>>().join(", ");
+	let key = cols.iter().filter(|c| c.pk).map(|c| ident(&c.name)).collect::<Vec<_>>().join(", ");
+	Ok(tx.query(&format!("SELECT {} FROM {}.{} ORDER BY {}", list, ident(schema), ident(table), key), &[]).await.map_err(e("the table's rows"))?
+		.iter().map(|r| (0..cols.len()).map(|i| r.get::<_, Option<String>>(i)).collect::<Vec<_>>())
+		.filter(|row| !sent.contains(&cols.iter().zip(row).filter(|(c, _)| c.pk).map(|(c, v)| key_text(c, v.clone())).collect::<Vec<_>>())).collect())
+}
+
+/// [attach] A key column's text as a sent row's has it: PostgreSQL writes 1e+20 where a number's text here is its digits
+fn key_text(c: &ImageCol, v: Option<String>) -> Option<String> {
+	v.map(|v| match c.oid {
+		700 | 701 => v.parse::<f64>().ok().and_then(|f| text(&VarType { value: Some(Value::Flt(f)) }).ok().flatten()).unwrap_or(v),
+		_ => v,
+	})
+}
+
+/// [attach] A row there already, as the extension sends one inserted: a number as a number, the rest its text
+fn entity(db: &str, schema: &str, table: &str, cols: &[ImageCol], row: &[Option<String>]) -> Result<DbInputEntity, String> {
+	let mut new_data = HashMap::new();
+	for (c, v) in cols.iter().zip(row) {
+		let value = match v {
+			None => None,
+			Some(v) => Some(match c.oid {
+				20 | 21 | 23 => Value::Int(v.parse().map_err(|_| t!("lite-turso-value", value = v, decl = "bigint"))?),
+				700 | 701 => Value::Flt(v.parse().map_err(|_| t!("lite-turso-value", value = v, decl = "double precision"))?),
+				16 => Value::Bool(v == "true"),
+				_ => Value::Universal(v.clone()),
+			}),
+		};
+		new_data.insert(c.attnum, VarType { value });
+	}
+	Ok(DbInputEntity {
+		table: Some(TableRef { db: db.into(), schema: schema.into(), table: table.into(),
+			columns: cols.iter().map(|c| ColumnRef { attnum: c.attnum, name: c.name.clone(), pk: c.pk, atttypid: c.oid, ..Default::default() }).collect(),
+			..Default::default() }),
+		new_data, action: DbAction::Insert as i32, ..Default::default() })
 }
 
 /// The position after `p`: a term holds at most MAX_SUBTERM subterms.
@@ -167,7 +266,7 @@ impl Pg {
 			cluster_db: cluster_db.unwrap_or_else(|| db.clone()), db, last: Mutex::new((1, 0)), types: Mutex::new(HashMap::new()),
 			missed: AtomicU64::new(0), not_held: AtomicU64::new(0), apply_error: std::sync::Mutex::new(String::new()),
 			unknown: AtomicU64::new(0), not_synced: AtomicU64::new(0), syncs: Mutex::new((None, HashMap::new())),
-			counted: Mutex::new((0, 0)) };
+			counted: Mutex::new((0, 0)), filling: Default::default() };
 		let last = pg.position("last").await?.unwrap_or((1, 0));
 		*pg.last.lock().await = last;
 		Ok(pg)
@@ -388,6 +487,26 @@ impl Pg {
 		self.position(CURSOR).await
 	}
 
+	/// [fill] The tables new in this database, whose rows of before are not here yet
+	async fn new_tables(&self) -> Result<Vec<String>, String> {
+		let c = self.session(&self.capture).await?;
+		let r = c.query(&format!("SELECT name FROM {}.yt_position WHERE name LIKE $1", ident(&self.schema)), &[&format!("{}%", NEW)])
+			.await.map_err(e("yt_position"))?;
+		Ok(r.iter().filter_map(|r| r.get::<_, String>(0).strip_prefix(NEW).map(str::to_string)).collect())
+	}
+
+	/// [fill] Whether the next fetch asks for the tables whole (crate::db)
+	async fn asks_fill(&self) -> bool {
+		if self.filling.lock().unwrap_or_else(|e| e.into_inner()).1.is_some_and(|at| at.elapsed() < FILL_EVERY) {
+			return false;
+		}
+		if !matches!((self.new_tables().await, self.cursor().await), (Ok(n), Ok(Some(_))) if !n.is_empty()) {
+			return false;
+		}
+		*self.filling.lock().unwrap_or_else(|e| e.into_inner()) = (true, Some(Instant::now()));
+		true
+	}
+
 	/// The tables that sync and which way: the config table's A rows, read again after two
 	/// seconds - every row the extension sends asks; that is an early answer only. What is
 	/// sent and what is applied is decided on them as they are (`syncs_now`).
@@ -440,6 +559,64 @@ impl Pg {
 		Ok(Some(t))
 	}
 
+	/// [attach] A table this database had before the node, its rows with it: the extension captures it from now on
+	/// (`yt_setup`, when it does not sync yet), and every row there whose insert was not captured goes up as one, once -
+	/// a cell's first re-seed would put the cluster's rows in place of these (YT-E090 there). The table is locked against
+	/// writes meanwhile. How many rows; none when it was attached before.
+	pub async fn attach(&self, table: &str) -> Result<Option<u64>, String> {
+		let (schema, name) = table.split_once('.').unwrap_or(("public", table));
+		let full = format!("{}.{}", schema, name);
+		let mark = format!("attached {}", full);
+		if self.position(&mark).await?.is_some() {
+			return Ok(None);
+		}
+		let synced = self.syncs_now().await?.contains_key(&full);
+		if synced && self.cursor().await?.is_some() && self.position(&format!("{}{}", NEW, full)).await?.is_none() {
+			return Err(t!("lite-attach-again", table = full));
+		}
+		let mut last = self.last.lock().await;
+		let mut c = self.session(&self.capture).await?;
+		let cols = image(&c, schema, name).await?;
+		if cols.is_empty() {
+			return Err(t!("lite-turso-no-table", table = full));
+		}
+		if !cols.iter().any(|c| c.pk) {
+			return Err(t!("lite-turso-no-key", table = full));
+		}
+		if !synced {
+			mark_new(&*c, &self.schema, &self.config_table, &full).await.map_err(e("yt_position"))?;
+			// the config table named: no node serves this database yet, for yt_setup to ask it
+			c.query("SELECT yt_setup($1::varchar, ''::varchar, true, $2::varchar)", &[&full, &format!("{}.{}", self.schema, self.config_table)])
+				.await.map_err(e("yt_setup"))?;
+		}
+		let s = ident(&self.schema);
+		let tx = c.transaction().await.map_err(e("yt_outbox"))?;
+		tx.batch_execute(&format!("SET LOCAL lock_timeout = '30s'; SET LOCAL statement_timeout = 0; LOCK TABLE {}.{} IN SHARE ROW EXCLUSIVE MODE", ident(schema), ident(name)))
+			.await.map_err(e("LOCK TABLE"))?;
+		let rows = unsent(&tx, &s, schema, name, &cols).await?;
+		let held = tx.query_opt(&format!("SELECT term, subterm FROM {s}.yt_position WHERE name = 'last' FOR UPDATE"), &[])
+			.await.map_err(e("yt_position"))?.map(|r| (r.get::<_, i64>(0) as u64, r.get::<_, i32>(1) as u32));
+		let mut at = held.unwrap_or(*last).max(*last);
+		// no transaction's id is below zero: theirs are PostgreSQL's
+		let mut xid: i64 = tx.query_one(&format!("SELECT least(coalesce(min(xid), 0), 0) FROM {s}.yt_outbox"), &[]).await.map_err(e("yt_outbox"))?.get(0);
+		let n = rows.len() as u64;
+		for part in rows.chunks(ATTACH_ROWS) {
+			at = next_pos(at);
+			xid -= 1;
+			let data = part.iter().map(|row| entity(&self.cluster_db, schema, name, &cols, row)).collect::<Result<Vec<_>, _>>()?;
+			tx.execute(&format!("INSERT INTO {s}.yt_outbox (xid, term, subterm, rows, done) VALUES ($1, $2, $3, $4, true)"),
+				&[&xid, &(at.0 as i64), &(at.1 as i32), &RelayItem { term: 0, subterm: 0, data }.encode_to_vec()]).await.map_err(e("yt_outbox"))?;
+		}
+		for (name, p) in [("last", at), (mark.as_str(), (0, 0))] {
+			tx.execute(&format!("INSERT INTO {s}.yt_position (name, term, subterm) VALUES ($1, $2, $3) \
+				ON CONFLICT (name) DO UPDATE SET term = EXCLUDED.term, subterm = EXCLUDED.subterm"),
+				&[&name, &(p.0 as i64), &(p.1 as i32)]).await.map_err(e("yt_position"))?;
+		}
+		tx.commit().await.map_err(e("yt_outbox"))?;
+		*last = at;
+		Ok(Some(n))
+	}
+
 	/// Apply a batch that came down, with its cursor, in one transaction: what is at or
 	/// below the cursor is skipped, so a batch sent twice changes nothing. A row of a
 	/// table this database does not hold - or of another database - is not this node's:
@@ -464,6 +641,12 @@ impl Pg {
 		let mut c = self.session(&self.apply).await?;
 		let at = self.cursor().await?;
 		let Some(upto) = to_pos(&batch.upto) else { return Ok(at) };
+		let filling = std::mem::take(&mut self.filling.lock().unwrap_or_else(|e| e.into_inner()).0);
+		if filling && !batch.reseed {
+			// a source that sends no tables whole (this node is no cell of it): not asked again
+			c.execute(&format!("DELETE FROM {}.yt_position WHERE name LIKE $1", ident(&self.schema)), &[&format!("{}%", NEW)])
+				.await.map_err(e("yt_position"))?;
+		}
 		// [reseed] the tables' whole content: taken wherever the cursor is
 		if Some(upto) <= at && !batch.reseed {
 			return Ok(at);
@@ -471,10 +654,15 @@ impl Pg {
 		let mut plans = Vec::new();
 		let (mut not_held, mut not_synced) = (0, 0);
 		let syncs = self.syncs_now().await?;
+		// [fill] asked for the tables new here: their rows are taken beside the ones there, nothing else is, and the
+		// cursor stays - the history goes on from it. Those the source does not send yet are asked for at the next start
+		let fill: Option<Vec<String>> = if batch.reseed && filling && at.is_some() {
+			Some(self.new_tables().await?.into_iter().filter(|t| batch.seeded.contains(t)).collect())
+		} else { None };
 		// [reseed] YT global 2.13: away longer than the history above holds - the tables that come
 		// down emptied, then the rows sent inserted, in the one transaction; not while a write of
 		// this node's own waits to go up
-		if batch.reseed {
+		if batch.reseed && fill.is_none() {
 			let waiting = self.waiting().await?;
 			if waiting > 0 {
 				return Err(t!("lite-reseed-waits", n = waiting));
@@ -485,6 +673,15 @@ impl Pg {
 			for name in down {
 				let (schema, table) = name.split_once('.').unwrap_or(("public", name.as_str()));
 				if self.columns(&c, schema, table).await?.is_some() {
+					// [attach] the first one: rows the application had before, which the cluster never got, are not lost
+					if at.is_none() && syncs.get(name).is_some_and(|s| s.up) {
+						let cols = image(&c, schema, table).await?;
+						let tx = c.transaction().await.map_err(e("the table's rows"))?;
+						let n = if cols.iter().any(|c| c.pk) { unsent(&tx, &ident(&self.schema), schema, table, &cols).await?.len() } else { 0 };
+						if n > 0 {
+							return Err(t!("lite-reseed-unsent", table = name, n = n));
+						}
+					}
 					plans.push((format!("DELETE FROM {}.{}", ident(schema), ident(table)), vec![], false));
 				}
 			}
@@ -503,12 +700,17 @@ impl Pg {
 					not_synced += 1;
 					continue;
 				}
+				if fill.as_ref().is_some_and(|f| !f.contains(&format!("{}.{}", t.schema, t.table))) {
+					continue;
+				}
 				match self.columns(&c, &t.schema, &t.table).await? {
 					Some(types) => plans.push(statement(row, &types)?),
 					None => not_held += 1,
 				}
 			}
 		}
+		let taken = match &fill { Some(f) => f.clone(), None if batch.reseed => self.new_tables().await?, None => vec![] };
+		let upto = if fill.is_some() { at.unwrap_or(upto) } else { upto };
 		let tx = c.transaction().await.map_err(e("the apply's transaction"))?;
 		tx.batch_execute("SET LOCAL yt.node = 'local'").await.map_err(e("the apply's transaction"))?;
 		let mut missed = 0;
@@ -522,6 +724,10 @@ impl Pg {
 		tx.execute(&format!("INSERT INTO {}.yt_position (name, term, subterm) VALUES ($1, $2, $3) \
 			ON CONFLICT (name) DO UPDATE SET term = EXCLUDED.term, subterm = EXCLUDED.subterm", ident(&self.schema)),
 			&[&CURSOR, &(upto.0 as i64), &(upto.1 as i32)]).await.map_err(e("yt_position"))?;
+		for t in taken {
+			tx.execute(&format!("DELETE FROM {}.yt_position WHERE name = $1", ident(&self.schema)), &[&format!("{}{}", NEW, t)])
+				.await.map_err(e("yt_position"))?;
+		}
 		tx.commit().await.map_err(e("the apply's transaction"))?;
 		self.missed.fetch_add(missed, Ordering::Relaxed);
 		self.not_held.fetch_add(not_held, Ordering::Relaxed);
@@ -537,6 +743,9 @@ impl crate::db::Db for Pg {
 	}
 	async fn cursor(&self) -> Result<Option<Pos>, String> {
 		Pg::cursor(self).await
+	}
+	async fn fill(&self) -> bool {
+		self.asks_fill().await
 	}
 	async fn collect(&self, from: Option<Pos>, max_rows: usize) -> Result<(Vec<RelayItem>, Pos, bool), String> {
 		Pg::collect(self, from, max_rows).await

@@ -80,13 +80,15 @@ pub async fn down(node: &store::Node, upper: &str) -> Outcome {
 			store::note_round(node, upper, Flow::Down, true).await;
 			return if moved { Outcome::Moved } else { Outcome::Idle }; // nothing new over there
 		}
-		if let Err(e) = store::apply(node, &batch).await {
-			return Outcome::ApplyFailed(e);
-		}
+		let at = match store::apply(node, &batch).await {
+			Ok(at) => at,
+			Err(e) => return Outcome::ApplyFailed(e),
+		};
 		members::after_apply(node, &batch).await;
 		store::note_round(node, upper, Flow::Down, batch.items.is_empty() && !batch.more).await;
 		moved = true;
-		from = upto;
+		// [fill] tables whole, taken for a new one alone: the history goes on from where this node was
+		from = if batch.reseed { at } else { upto };
 		if !batch.more {
 			break;
 		}

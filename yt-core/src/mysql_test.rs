@@ -141,3 +141,36 @@ async fn on_mysql_a_migration_syncs_up_and_down() {
 	assert_eq!(s.waiting().await.unwrap(), 1);
 	let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// live: [attach] a table the application had before: its rows go up once, each value as a trigger would have sent it,
+/// and a first re-seed is refused while the cluster never got them
+#[tokio::test]
+#[ignore = "needs a MySQL server: YT_MYSQL_URL=mysql://user:pw@host/db"]
+async fn on_mysql_a_table_of_before_is_attached_with_its_rows() {
+	let url = std::env::var("YT_MYSQL_URL").expect("YT_MYSQL_URL");
+	let app = MysqlConn::connect(&url).await.unwrap();
+	for t in ["old_notes", "yt_outbox", "yt_position", "yt_config", "yt_columns", "yt_migrations"] {
+		app.batch(&format!("DROP TABLE IF EXISTS {}", t)).await.unwrap();
+	}
+	app.batch("CREATE TABLE old_notes (id char(36) PRIMARY KEY, n int, ok tinyint(1), b blob, v text)").await.unwrap();
+	app.batch("INSERT INTO old_notes VALUES (uuid(), 1, 1, x'00ff', 'one'), (uuid(), 2, 0, NULL, 'two')").await.unwrap();
+	let s = Mysql::open(&url, "appdb").await.unwrap();
+	s.setup("old_notes").await.unwrap();
+	app.batch("INSERT INTO old_notes VALUES (uuid(), 3, NULL, NULL, 'three')").await.unwrap();
+	let seed = RelayBatch { upto: Some(RelayPos { term: 5, subterm: 1 }), reseed: true, seeded: vec!["public.old_notes".into()], ..Default::default() };
+	let (_, upto, _) = s.collect(None, 10).await.unwrap();
+	s.passed(upto).await.unwrap();
+	let e = s.apply(&seed).await.unwrap_err();
+	assert!(e.starts_with("YT-E090") && e.contains("2 row(s)"), "{e}");
+	assert_eq!(s.attach("public.old_notes").await.unwrap(), 2, "not the third again");
+	assert!(s.attached("old_notes").await.unwrap());
+	assert_eq!(s.attach("old_notes").await.unwrap(), 0, "once");
+	let (items, upto, _) = s.collect(Some(upto), 10).await.unwrap();
+	let mut got: Vec<_> = items.iter().map(|i| { let d = &i.data[0].new_data; (d[&2].value.clone(), d[&3].value.clone(), d[&4].value.clone(), d[&5].value.clone()) }).collect();
+	got.sort_by_key(|g| format!("{:?}", g.0));
+	assert_eq!(got, vec![(Some(V::Int(1)), Some(V::Bool(true)), Some(V::Universal("\\x00ff".into())), Some(V::Universal("one".into()))),
+		(Some(V::Int(2)), Some(V::Bool(false)), None, Some(V::Universal("two".into())))]);
+	s.passed(upto).await.unwrap();
+	assert_eq!(s.apply(&seed).await.unwrap(), Some((5, 1)));
+	app.batch("DROP TABLE old_notes").await.unwrap();
+}

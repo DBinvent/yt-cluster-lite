@@ -1,6 +1,6 @@
 [package]
 name = "labac-host"
-version = "1.21.17"
+version = "1.21.18"
 edition = "2021"
 description = "The host program of the labac login environment (yt-cluster-lite/tests/labac): signon's labac behind an OIDC sign-in"
 license = "MIT"

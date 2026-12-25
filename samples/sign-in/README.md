@@ -75,9 +75,6 @@ error 1102. Two ways:
   [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/), the `send_email` part of
   `wrangler.toml`. Without them an address is taken as it is typed, and a forgotten password is not reset.
 
-A paid Cloudflare account is one of the signs YT global takes for a company's, whose free tier is a month
-([its terms](../ytglobal/README.md#the-terms-of-yt-global)).
-
 ## In the app
 
 1. Open `https://<id.your-app.com>/api/auth/oauth2/authorize` in the user's browser with `response_type=code`,
@@ -103,7 +100,8 @@ A paid Cloudflare account is one of the signs YT global takes for a company's, w
    SELECT yt_access_token('<a newer one>');
    ```
 
-The app's own etcd calls through the same gateway: [samples/gateway](../gateway/README.md).
+The app that asks for these sessions: [samples/app](../app/agent.md). The app's own etcd calls through the same gateway:
+[samples/gateway](../gateway/README.md).
 
 ## Your own sign-in instead
 

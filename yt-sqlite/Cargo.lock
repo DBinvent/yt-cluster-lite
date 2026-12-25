@@ -1864,7 +1864,7 @@ dependencies = [
 
 [[package]]
 name = "yt-core"
-version = "1.21.17"
+version = "1.21.18"
 dependencies = [
  "base64 0.23.1",
  "hyper-util",
@@ -1884,7 +1884,7 @@ dependencies = [
 
 [[package]]
 name = "yt-core-proto"
-version = "1.21.17"
+version = "1.21.18"
 dependencies = [
  "diff_doc",
  "prost",
@@ -1898,7 +1898,7 @@ dependencies = [
 
 [[package]]
 name = "yt-sqlite"
-version = "1.21.17"
+version = "1.21.18"
 dependencies = [
  "openssl",
  "rusqlite",

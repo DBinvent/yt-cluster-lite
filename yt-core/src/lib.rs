@@ -45,6 +45,10 @@ pub mod lite;
 // the lite node inside an application, on Turso
 #[cfg(feature = "turso")]
 pub mod turso;
+// [attach] a table the application had before, its rows with it
+#[cfg(all(test, feature = "turso"))]
+#[path = "attach_test.rs"]
+mod attach_test;
 // [mysql] the lite node on MySQL
 #[cfg(feature = "mysql")]
 pub mod mysql;

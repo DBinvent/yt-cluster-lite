@@ -222,11 +222,22 @@ fi
 
 # DataFusion answers, out of band - the equivalent of 94's "ClickHouse answers
 # SELECT 1". If this fails nothing downstream is about ytserv.
-df_probe="$( { rh "docker exec ${NODES[0]} python3 -c '
+#
+# The context is held in a name while the query runs, as rppd holds the DF of a function: a
+# DataFrame does not keep it alive, and ballista 56 says so ("TaskContextProvider went out of
+# scope") where 54 answered. The error is kept, and printed when there is no answer.
+df_probe="$( { rh "docker exec ${NODES[0]} sh -c 'timeout 60 python3 -c \"
 from ballista import BallistaSessionContext
-print(BallistaSessionContext(\"$DF_URL\").sql(\"select 41+1 as a\").collect()[0].column(0)[0].as_py())
-' 2>/dev/null" 2>/dev/null || true; } | tr -d ' \n')"
+ctx = BallistaSessionContext(\\\"$DF_URL\\\")
+print(ctx.sql(\\\"select 41+1 as a\\\").collect()[0].column(0)[0].as_py())
+\" 2>/tmp/dfq.err'" 2>/dev/null || true; } | tr -d ' \n')"
 check "DataFusion answers a query on $DF_URL" "42" "$df_probe"
+if [ "$df_probe" != 42 ]; then
+	for f in dfq.err dfd.log; do
+		echo "     ${NODES[0]} /tmp/$f:"
+		rh "docker exec ${NODES[0]} tail -5 /tmp/$f" 2>/dev/null | cut -c1-300 | sed 's/^/       /' || true
+	done
+fi
 
 L=""
 for n in "${NODES[@]}"; do

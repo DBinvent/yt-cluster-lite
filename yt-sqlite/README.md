@@ -43,6 +43,7 @@ c.load_extension("./yt")
 | Function | What it does |
 |---|---|
 | `yt_setup(table)` | Captures the table's writes (three triggers into `yt_outbox`) and syncs it both ways (its A row in `yt_config`). Run it again after a schema change. |
+| `yt_attach(table)` | The same for a table the application had before, its rows with it: `yt_setup` captures what is written after it only, `yt_attach` also sends up every row there now, once. How many; 0 when the table was attached before, so an application may call it at each start. Call it before the first link: a device's first join puts the cluster's rows in place of its own, and one with rows the cluster never got is refused until then (YT-E090), nothing lost. A table set up without it and filled from the cluster since is refused (YT-E091). |
 | `yt_sync(table [, value])` | Syncs a table with no capture: only its rows from the cluster come down. The value is the cluster's encoding of which ways, `ytctl --encode-table-cfg`. Leave it empty for both. A value it cannot read is refused (YT-E085). |
 | `yt_unsync(table)` | Stops syncing a table: its A row and its triggers are removed. |
 | `yt_link()`, `yt_link(upper, upper_root)` | Links the database file to the cluster above, from its settings. The two given are written to the settings first, and a link already running is made again with them. It returns the node's CA fingerprint, for the cluster's operator to approve. Not inside a transaction (YT-E084): a rollback would take the settings and the node's uuid while the link runs. |

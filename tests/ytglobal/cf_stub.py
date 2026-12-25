@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT - Copyright (c) 2024 Vladimir Krinitsyn (DBinvent.com)
-"""[e2e] A stand-in for Cloudflare's API, Claude's Messages API and Telegram's Bot API: nothing leaves the test.
+"""[e2e] A stand-in for Cloudflare's API, Claude's Messages API, Telegram's Bot API and a public DNS resolver:
+nothing leaves the test.
 
   cf_stub.py <port> <accounts.json> <calls.jsonl>
 
 accounts.json, read at every call (the test edits it between steps):
-  {"<account id>": {"token": "<API token>", "type": "standard", "zones": [{"name": "myapp.dev", "plan": "free"}]}}
+  {"<account id>": {"token": "<API token>"}}
 
 Cloudflare (under /client/v4), the account's token as Bearer, else 403 with Cloudflare's 10000:
-  GET  /accounts/<id>                      its type
-  GET  /zones?account.id=<id>&page=<n>     its zones, 50 a page
   POST /accounts/<id>/email/sending/send   a mail, answered delivered
 Claude, the key CLAUDE_KEY of the environment as x-api-key, else 401:
   POST /v1/messages                        a website read and judged, by the name of its host: `parked.` no, `unsure.`
-                                           not read, any other yes
+                                           not read, any other yes; `studio.` a business's,
+                                           any other an individual's
+DNS over HTTPS, as dns.google answers it:
+  GET  /resolve?name=<host>&type=<type>    every host is a zone at Cloudflare, `corp.` with nameservers of its own
 Telegram:
   POST /bot<token>/sendMessage             a message, answered ok
 
@@ -61,8 +63,8 @@ class Stub(BaseHTTPRequestHandler):
         self.answer(403, {"success": False, "errors": [{"code": 10000, "message": "Authentication error"}]})
 
     def judged(self, asked: str) -> dict:
-        says = json.dumps({"answer": "no", "why": "A parked domain, no project there."} if "//parked." in asked
-                          else {"answer": "yes", "why": "A page of the test's."})
+        says = json.dumps({"answer": "no", "level": "free", "why": "A parked domain, no project there."} if "//parked." in asked
+                          else {"answer": "yes", "level": "paying" if "//studio." in asked else "free", "why": "A page of the test's."})
         page = {"type": "web_fetch_result", "url": "https://the.site", "content": {
             "type": "document", "source": {"type": "text", "media_type": "text/plain", "data": "a page"}}}
         if "//unsure." in asked:
@@ -75,25 +77,15 @@ class Stub(BaseHTTPRequestHandler):
 
     def do_GET(self):
         u = urlparse(self.path)
-        p = u.path.removeprefix("/client/v4")
-        q = parse_qs(u.query)
-        if p.startswith("/accounts/") and p.count("/") == 2:
-            a, keyed = self.cf(p.split("/")[2])
-            self.note(u.path, None, keyed)
-            if not keyed:
-                return self.refused()
-            return self.answer(200, {"success": True, "result": {"id": p.split("/")[2], "type": a.get("type", "standard")}})
-        if p == "/zones":
-            a, keyed = self.cf(q.get("account.id", [""])[0])
-            self.note(u.path, None, keyed)
-            if not keyed:
-                return self.refused()
-            page = int(q.get("page", ["1"])[0])
-            zones = a.get("zones", [])
-            pages = max(1, (len(zones) + 49) // 50)
-            part = zones[(page - 1) * 50:page * 50]
-            return self.answer(200, {"success": True, "result": [{"name": z["name"], "plan": {"legacy_id": z["plan"]}} for z in part],
-                                     "result_info": {"page": page, "total_pages": pages}})
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if u.path == "/resolve":
+            self.note(u.path, q, True)
+            name, kind = q.get("name", ""), {"CNAME": 5, "SOA": 6}.get(q.get("type", ""), 0)
+            a = {"Status": 0, "Question": [{"name": f"{name}.", "type": kind}]}
+            if kind == 6:
+                ns = f"ns1.{name}." if name.startswith("corp.") else "ada.ns.cloudflare.com."
+                a["Answer"] = [{"name": f"{name}.", "type": 6, "TTL": 300, "data": f"{ns} dns.cloudflare.com. 1 10000 2400 604800 1800"}]
+            return self.answer(200, a)
         self.answer(404, {"success": False})
 
     def do_POST(self):

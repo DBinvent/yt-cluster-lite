@@ -8,6 +8,8 @@
 //! Its functions, on the connection that loaded it:
 //!
 //! - `yt_setup(table)` capture a table's writes and sync it both ways (its triggers, its A row)
+//! - `yt_attach(table)` [attach] the same for a table the application had before, its rows with it: they go up too, once;
+//!   how many
 //! - `yt_sync(table [, value])` sync a table with no capture: its rows only come down; the
 //!   value is the cluster's encoding of which ways (`ytctl --encode-table-cfg`)
 //! - `yt_unsync(table)` stop syncing a table: its A row and its triggers go
@@ -64,6 +66,12 @@ fn init(db: Connection) -> Result<bool> {
 	db.create_scalar_function("yt_setup", 1, f, |c| {
 		let t: String = c.get(0)?;
 		on_caller(c, |s| now(s.setup(&t))).map(|_| t)
+	})?;
+	// [attach] a table with rows of before: they go up once, then it is as yt_setup's
+	db.create_scalar_function("yt_attach", 1, f, |c| {
+		let t: String = c.get(0)?;
+		let s = now(Lite::new(Sqlite::new(caller(c)?), "")).map_err(user)?;
+		now(s.attach(&t)).map(|n| n as i64).map_err(user)
 	})?;
 	db.create_scalar_function("yt_sync", 1, f, |c| {
 		let t: String = c.get(0)?;

@@ -41,6 +41,44 @@ struct Settings {
 	key_dir: Option<String>,
 	/// the language of its messages (i18n.rs `pick`)
 	lang: Option<String>,
+	/// [attach] tables the database had before this node: their rows go up, once
+	attach: Vec<String>,
+}
+
+/// [cell-join] A setting that is a secret: a line of --file alone, never a row of the config table - its value, or
+/// `@<file>`, read from that file. Empty: none
+fn secret(file: &HashMap<String, String>, name: &str) -> Result<Option<String>, String> {
+	let Some(v) = file.get(name).map(|v| v.trim()) else { return Ok(None) };
+	let t = match v.strip_prefix('@') {
+		Some(path) => std::fs::read_to_string(path).map_err(|e| t!("lite-file", path = path, error = e))?,
+		None => v.to_string(),
+	};
+	Ok(Some(t.trim().to_string()).filter(|t| !t.is_empty()))
+}
+
+/// [cell-join] A YT global cell behind a gateway: `token` joins it as a cell of the cluster's database with its user's
+/// session, `access_token` is the one its calls carry from then on - read again each minute when it is a file's, as the
+/// application writes a newer one there
+async fn sessions(node: &Arc<Node>, file: &HashMap<String, String>, cluster_db: &str, log: &Logger) -> Result<(), String> {
+	if let Some(t) = secret(file, "token")? {
+		node.join_as_cell(&t, cluster_db).await;
+	}
+	let Some(t) = secret(file, "access_token")? else { return Ok(()) };
+	node.use_access_token(Some(&t));
+	if file.get("access_token").is_some_and(|v| v.trim().starts_with('@')) {
+		let (node, file, log) = (node.clone(), file.clone(), log.clone());
+		tokio::spawn(async move {
+			loop {
+				tokio::time::sleep(Duration::from_secs(60)).await;
+				match secret(&file, "access_token") {
+					Ok(Some(t)) => node.use_access_token(Some(&t)),
+					Ok(None) => {} // empty: the one before kept
+					Err(e) => warn!(log, "{}", e),
+				}
+			}
+		});
+	}
+	Ok(())
 }
 
 fn settings(file: &HashMap<String, String>, rows: &HashMap<String, String>) -> Result<Settings, String> {
@@ -52,6 +90,7 @@ fn settings(file: &HashMap<String, String>, rows: &HashMap<String, String>) -> R
 		upper_root: get("upper_root"),
 		key_dir: get("key_dir"),
 		lang: get("lang"),
+		attach: get("attach").map(|v| v.split(',').map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect()).unwrap_or_default(),
 	})
 }
 
@@ -232,6 +271,16 @@ async fn link(node: Arc<Node>, pg: Arc<Pg>, lite: Lite, log: Logger) {
 	}
 }
 
+/// [attach] The tables of the setting `attach`, each once
+async fn attach(pg: &Pg, tables: &[String], log: &Logger) -> Result<(), String> {
+	for t in tables {
+		if let Some(n) = pg.attach(t).await? {
+			info!(log, "attach {}: {} row(s) of before go up", t, n);
+		}
+	}
+	Ok(())
+}
+
 async fn signalled() -> String {
 	use tokio::signal::unix::{signal, SignalKind};
 	let (Ok(mut i), Ok(mut t), Ok(mut h)) = (signal(SignalKind::interrupt()), signal(SignalKind::terminate()), signal(SignalKind::hangup()))
@@ -291,7 +340,7 @@ async fn main() -> ExitCode {
 	// [migrate] the `migrate` setting (--file, or the config table's module L): sge's schemas and
 	// scripts there deployed first, and each table they name with a key set up to sync (yt_core::migrate, owner 2026-11-19)
 	if let Some(dir) = m.cfg.get("migrate").cloned().or_else(|| rows.as_ref().ok().and_then(|r| r.get("migrate").cloned())) {
-		match yt_core::migrate::migrate_pg(&m.db_url, &pg.schema, std::path::Path::new(&dir)).await {
+		match yt_core::migrate::migrate_pg_at(&m.db_url, &pg.schema, &pg.config_table, std::path::Path::new(&dir)).await {
 			Ok(r) => {
 				for (f, what) in &r.ran { info!(log, "migrate {}: {}", f, what); }
 				for n in &r.notes { warn!(log, "migrate: {}", n); }
@@ -353,7 +402,23 @@ async fn main() -> ExitCode {
 		warn!(log, "{}", t!("lite-no-root"));
 	}
 	info!(log, "{}", t!("lite-tls-line", status = tls.status()));
+	// [device-key] a cell of YT global: its key, which the user's session is made for
+	if m.cfg.contains_key("token") || m.cfg.contains_key("access_token") {
+		match tls.write_cell_jkt() {
+			Ok(jkt) => info!(log, "{}", t!("lite-cell-key", jkt = jkt, file = tls.dir().join("cell.jkt").display())),
+			Err(e) => warn!(log, "{}", e),
+		}
+	}
 	let node = Arc::new(Node::with_pg(uuid, args.upper.clone(), pg.clone()).with_tls(tls));
+	let ready = match attach(&pg, &args.attach, &log).await {
+		Ok(()) => sessions(&node, &m.cfg, &pg.cluster_db, &log).await,
+		Err(e) => Err(e),
+	};
+	if let Err(e) = ready {
+		error!(log, "{}", e);
+		release(&socket, &pid_file);
+		return ExitCode::from(11);
+	}
 	let (stop, stopped) = oneshot::channel();
 	let (ended_send, mut ended) = mpsc::unbounded_channel();
 	let service = Lite::new(node.clone(), pg.clone(), log.clone());
@@ -396,12 +461,27 @@ mod tests {
 	fn the_settings_come_from_the_file_first_then_the_config_table() {
 		let rows = m(&[("upper", "http://a:7421, http://b:7421")]);
 		let a = settings(&HashMap::new(), &rows).unwrap();
-		assert_eq!(a, Settings { upper: s(&["http://a:7421", "http://b:7421"]), cluster_db: None, upper_root: None, key_dir: None, lang: None });
+		assert_eq!(a, Settings { upper: s(&["http://a:7421", "http://b:7421"]), cluster_db: None, upper_root: None, key_dir: None, lang: None, attach: vec![] });
 		let a = settings(&m(&[("upper", "http://c:7421"), ("cluster_db", "app")]), &rows).unwrap();
 		assert_eq!((a.upper, a.cluster_db.as_deref()), (s(&["http://c:7421"]), Some("app")));
 		let e = settings(&HashMap::new(), &HashMap::new()).unwrap_err();
 		assert!(e.starts_with("YT-E034 ") && e.contains("no setting upper") && e.contains("module L"), "{}", e);
 		assert!(settings(&m(&[("upper", " ")]), &HashMap::new()).is_err(), "an empty value is none");
+	}
+
+	/// [attach] [cell-join] the tables of before; a session is a line of --file alone, or a file's
+	#[test]
+	fn a_cells_session_is_never_read_from_the_config_table() {
+		let rows = m(&[("upper", "u"), ("attach", "public.a, b"), ("token", "eyJ.table")]);
+		assert_eq!(settings(&HashMap::new(), &rows).unwrap().attach, s(&["public.a", "b"]));
+		assert_eq!(secret(&HashMap::new(), "token").unwrap(), None, "the table's is not asked");
+		assert_eq!(secret(&m(&[("token", " eyJ.a.b ")]), "token").unwrap().as_deref(), Some("eyJ.a.b"));
+		let f = std::env::temp_dir().join(format!("yt-lite-session-{}", std::process::id()));
+		std::fs::write(&f, "eyJ.c.d\n").unwrap();
+		assert_eq!(secret(&m(&[("access_token", &format!("@{}", f.display()))]), "access_token").unwrap().as_deref(), Some("eyJ.c.d"));
+		let _ = std::fs::remove_file(&f);
+		assert!(secret(&m(&[("token", "@/nonexistent/yt-lite")]), "token").unwrap_err().starts_with("YT-E070 "));
+		assert!(usage().contains("  attach ") && usage().contains("  token, access_token"));
 	}
 
 	#[test]

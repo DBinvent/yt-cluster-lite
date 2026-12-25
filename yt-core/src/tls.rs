@@ -378,6 +378,14 @@ impl Tls {
 		crate::dpop::headers(&key, path, token, now)
 	}
 
+	/// [device-key] That thumbprint in `cell.jkt` of the key directory, for the application beside a service: it asks its
+	/// sign-in for this device's session with it. The thumbprint
+	pub fn write_cell_jkt(&self) -> Result<String, String> {
+		let jkt = self.device_key()?;
+		put(&self.dir, "cell.jkt", jkt.as_bytes(), false)?;
+		Ok(jkt)
+	}
+
 	/// [device-key] The thumbprint (RFC 7638) of this node's TLS key, which signs its DPoP proofs: what a session
 	/// is made for (`cnf.jkt`). The key is kept in `cell.key` from the first call on, so a session asked for before
 	/// the node links, or before it starts again, is good after it

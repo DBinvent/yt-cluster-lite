@@ -4,7 +4,7 @@
 # the certificate made for its key, its users' own sign-in - which signs each device's sessions -, sge on both sides,
 # rows both ways, bans and their lifts with their notifications, the Python sandbox, yui opened from the dash, and the
 # account wiped at the end. Everything outward is the run's own stand-in: the developer's sign-in (developer.mjs, by
-# the code of samples/sign-in), Cloudflare's API, Claude's and Telegram (cf_stub.py) - nothing leaves the test.
+# the code of samples/sign-in), Cloudflare's API, Claude's, Telegram and DNS (cf_stub.py) - nothing leaves the test.
 #
 # Settings (tests/.env): YX_HOST, the docker host; YTG_IMAGE (dbinvent/yt-mt:local); YTG_DOOR_HOST (YX_HOST's
 # address, as this host reaches it); YTG_E2E_ADDR - this host's address as the docker host's containers reach
@@ -30,14 +30,22 @@
 #     scheme, a slash, any other symbol, no public host, more than 20 characters - refused (YG-E053); Claude's no, a
 #     site not read - it waits, DBinvent told with the answer (Telegram), the developer without it; an operator's to
 #     decide and not the developer's own; refused by it, the next one is not Claude's to pass; an operator has Claude
-#     asked again, within a hundred calls a day; three websites a day (YG-E055); a yes, and the database is made. Claude
-#     is asked one question with the address in it, nothing of the developer
-# W2  a website let through by an operator's own yes; then its developer, with no database yet, banned by hand by its
-#     address however spelled: every call refused (YG-E037) until the lift; an address with no account (YG-E056)
+#     asked again, within a hundred calls a day; three websites a day (YG-E055); a yes, and the database is made with
+#     no other call, the developer's one (YG-E051). Claude is asked one question with the address in it, nothing of the
+#     developer
+# W2  a developer whose website waits, with no database yet, banned by hand by its address however spelled: every call
+#     refused (YG-E037) until the lift; an address with no account (YG-E056); then its website let through by an
+#     operator's own yes: its database made at once, called by the website's host
+# W3  a website is one account's: another account's that passed is refused, with `www.` too (YG-E057); one that was
+#     refused may be named again
+# W4  a website let through while no yt-mt takes a database: the operator is told why there is none, the developer that
+#     it is approved; the database is made by itself once one does, and its developer is told by mail, once
+# W5  an account with a paid YT Cluster license, under whichever address, has no free tier: its waiting website is not
+#     let through, the operator told why, and it names no other (YG-E026)
 # E6  a company's developer: its tenant's free tier ends 30 days on - why: a company's email domain
-# E7  a person's (a verified personal address): a month until its Cloudflare account is checked; its free
-#     account and own domain linked: the tier's whole lifetime
-# E8  a paid zone in that account: a month again; the developer's Cloudflare token kept nowhere
+# E7  a person's project (a verified personal address, a website of an individual's): free eligible, the whole 180 days
+# E8  one that looks ready to pay by its website: a month; one on a Business or Enterprise plan of Cloudflare's, as public
+#     DNS shows it: never free by itself, an operator's to let in; no account and no token of the developer's is asked for
 # E9  a database is its developer's alone: another account sees none of it and gets no certificate for it
 # E10 the developer's certificate (POST /v1/ytg/tenants/<id>/certificate): its key made on its side, the request
 #     alone sent; for its own database only (YG-E043), its number kept in the tenant's own row; renewed by the key
@@ -80,8 +88,8 @@
 #     others go on
 # B4  a banned developer's mailbox under another spelling, a new account: refused (YG-E037); a banned user signed
 #     up again: its device is not let in as the new user's
-# B5  one free tier a person: the same mailbox spelled another way (YG-E025), the same Cloudflare account under another
-#     organization (YG-E039), an address not confirmed (YG-E001) or none (YG-E038), a second database of one account (YG-E051)
+# B5  one free tier a person: the same mailbox spelled another way (YG-E025), the same website under another
+#     account (YG-E057), an address not confirmed (YG-E001) or none (YG-E038), a second database of one account (YG-E051)
 # B6  a user named *, or with : or / in its id, or none, is not taken at the door: a user is a uuid
 # B7  a watch open when its user is banned is ended
 # B8  a banned developer's database held - its writes refused - and let go with the lift
@@ -109,6 +117,19 @@
 #     user's cell goes on - its row held while banned reaches the database
 # E21 the developer opens yui from the dash, with no second sign-in: a ticket, good once and from the dash alone, and
 #     its db-admin runs a statement in its database as the database's owner (yui's sso file is the image's own)
+# G1-G6, the developer's own path from an app it has to its users' devices, with nothing but the dash and yui:
+# G1  the dash opens yui on its schema page; the CREATE TABLEs of the app's SQLite read there, checked, applied: its
+#     tables made in its database, its own; MySQL's and PostgreSQL's read too; a table of the server's own refused
+# G2  whose rows each holds, said there: each user's own, read only on devices, on the server only; the schema file for
+#     the app has those that come to devices alone; yui's cluster page: the node, the database, its tables
+# G3  the app (samples/app, as agent.md says it) on a SQLite file with rows of before: they go up as its user's, none
+#     lost; the server's rows of the read-only table come down, none of the app's go up
+# G4  the user's second device has the user's rows, another user's device none of them
+# G5  an update of the app with a table more: the server's rows of before come to a device that had joined already
+# G6  a table opened in the dash: made when it is not there - an id, the user, a text, the time -, once; one with no
+#     such column (YG-E059), one not there and not to be made (YG-E014), refused; back on the server only
+# G7  a developer's forms at yui: made, published, a row put in by one; over another database, the product's objects,
+#     the configuration, etcd or with a query of its own: refused at the save and at the opening
 # E22 a developer's ban: a statement on another database's table - banned at once in the yt-mt's yt_global; its
 #     next statement refused; the back office pulls the ban and notices DBinvent (Telegram stubbed: its bot, its chat)
 # E23 DBinvent lifts it (POST /v1/ytg/instances/<id>/developers/<who>/unban, its operators only - the developer's own
@@ -151,8 +172,9 @@ command -v node >/dev/null || { bad "no node on this host: the developer's sign-
 W="$(mktemp -d "${TMPDIR:-/tmp}/ytg-e2e.XXXXXX" || true)"
 PIDS=()
 finish() {
+	local rc=$?
 	for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done
-	if [ "$fail" -eq 0 ] && [ "${YTG_KEEP:-0}" != 1 ]; then
+	if [ "$rc" -eq 0 ] && [ "$fail" -eq 0 ] && [ "${YTG_KEEP:-0}" != 1 ]; then
 		rh "docker rm -f $NAME >/dev/null 2>&1; docker volume rm $NAME >/dev/null 2>&1" || true
 	else
 		echo "  (kept: container $NAME on the docker host, the run's files in $W)"
@@ -212,7 +234,7 @@ bo() {
 	out="$(printf '%s\n%s' "$3" "${4:-}" | rh "docker exec -i $NAME bo-call $1 $2" 2>&1)" || true
 	CODE="$(tail -1 <<< "$out")"; BODY="$(sed '$d' <<< "$out" || true)"
 }
-# the stub's Cloudflare accounts: accounts <json>
+# the stub's Cloudflare accounts, which mail, and its bots: accounts <json>
 accounts() { printf '%s' "$1" > "$W/accounts.json"; }
 yx() { rh "docker exec $NAME gosu postgres ytctl $* --yes -U postgres -d postgres -t public.yt_config" 2>&1 || true; }
 info() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$W/$1/info.json" "$2" 2>/dev/null || true; }
@@ -349,7 +371,7 @@ RUST_LOG=info
 YTG_DEV_CA_CERT='$MT/dev-ca.pem'
 YTG_DEV_CA_KEY='$MT/dev-ca.key'
 YTG_TEST_EMAIL='$TEST_MAIL'
-YTG_CF_API='http://$ADDR:$STUB_PORT/client/v4'
+YTG_DNS_API='http://$ADDR:$STUB_PORT/resolve'
 ANTHROPIC_API_KEY='$CLAUDE_KEY'
 YTG_CLAUDE_API='http://$ADDR:$STUB_PORT'
 YTG_SEC_PULL_SEC=5
@@ -394,7 +416,7 @@ if [ "$CODE" = 201 ] && [[ "$DB" =~ ^a_[a-z0-9]{12}$ ]]; then
 		(select not rolsuper and not rolcreaterole and not rolcreatedb and not rolcanlogin from pg_roles where rolname = '$DB'),
 		(select m.set_option and not m.inherit_option from pg_auth_members m where m.roleid = '$DB'::regrole and m.member = 'ytproxy'::regrole)" | tr '|' ' ' || true)"
 	org="$(q $DB "select value from public.yt_config where module = 'C' and name = 'tenant_org'" || true)"
-	if [ "$iso" = "t t t t" ] && [ "$org" = "$TEST_ORG" ] && [ "$(jv "$BODY" 'd["personal"]')" = True ] && [ -z "$(jv "$BODY" 'd["free_until"]')" ]; then
+	if [ "$iso" = "t t t t" ] && [ "$org" = "$TEST_ORG" ] && [ "$(jv "$BODY" 'd["level"]')" = free ] && [ -n "$(jv "$BODY" 'd["free_until"]')" ]; then
 		ok "E4 the test developer's tenant $DB: its role owns it, PUBLIC kept out, ytproxy with SET only, its organization set; its free tier not limited"
 	else bad "E4 $DB's isolation [$iso] (owner, no public connect, role attributes, ytproxy SET) org [$org] answer [$BODY]"; fi
 else bad "E4 no tenant: $CODE $BODY $(rh "docker exec $NAME tail -5 $MT/bo.log")"; summary; fi
@@ -444,7 +466,8 @@ q bo "insert into ytg_claude_call select now() from generate_series(1, 100)" >/d
 w_full="$(reread)"
 q bo "delete from ytg_claude_call" >/dev/null || true
 w_yes="$(reread)"
-bo POST /v1/ytg/tenants "$WES" '{}'; w_made="$CODE $(jv "$BODY" 'd["db"]')"
+bo GET /v1/ytg/tenants "$WES"; w_made="$CODE $(jv "$BODY" '" ".join((str(len(d)), d[0]["db"], d[0]["state"], d[0]["project"]))')"
+bo POST /v1/ytg/tenants "$WES" '{"website": "third.wes.dev"}'; w_one="$CODE $BODY"
 # what Claude was asked: the site's address, with the key, and nobody's name
 w_asked="$(python3 - "$W/calls.jsonl" <<'PY' || true
 import json, sys
@@ -457,15 +480,13 @@ PY
 if [[ "$w_none" == 400*YG-E053* ]] && [ -z "$w_bad" ] && [[ "$w_no" == 202*'"state":"waits"'* ]] && [[ "$w_no" != *Claude* ]] && [ "$w_tg_no" = yes ] && [ "$w_no_seen" = "https://parked.wes.dev/ waits" ] \
 	&& [ "$w_refused" = "200 no not a project" ] && [ "$w_next" = "202 waits https://good.wes.dev/ waits wes@gmail.com" ] && [ "$w_waits" = "202 waits" ] && [[ "$w_often" == 429*YG-E055* ]] && [ "$w_list" = "https://unsure.wes.dev/ waits wes@gmail.com" ] \
 	&& [ "$w_self" = "403 403 403" ] && [ "$w_tg" = yes ] && [ "$w_yes" = "200 True " ] && [ "$w_final" = "404 " ] \
-	&& [[ "$w_again" == "200 None the site was not read"* ]] && [[ "$w_full" == "200 None 100 calls"* ]] && [[ "$w_made" == "201 a_"* ]] && [ "$w_asked" = "4 True False True" ]; then
-	ok "W1 the project's website, its host name alone: none, a scheme, a slash, another symbol, no public host or 21 characters refused (YG-E053); Claude asked the one question; its no, and a site not read, wait, DBinvent told with the answer and the developer not; an operator's alone to decide - refused by it, the next one waits for it too; Claude asked again by an operator, never past a hundred calls a day; let through, the database made; three a day (YG-E055); its address alone sent"
-else bad "W1 the website: none [$w_none] taken though no host alone [$w_bad] parked [$w_no] seen [$w_no_seen] its answer told [$w_tg_no] unsure [$w_waits] refused [$w_refused] the next [$w_next] the fourth [$w_often] listed [$w_list] by itself [$w_self] told [$w_tg] asked again [$w_again] once refused by an operator [$w_final] past the calls [$w_full] at last [$w_yes] made [$w_made] asked of Claude [$w_asked]"; fi
+	&& [[ "$w_again" == "200 None the site was not read"* ]] && [[ "$w_full" == "200 None 100 calls"* ]] && [[ "$w_made" == "200 1 a_"*" active good.wes.dev" ]] && [[ "$w_one" == 409*YG-E051* ]] && [ "$w_asked" = "4 True False True" ]; then
+	ok "W1 the project's website, its host name alone: none, a scheme, a slash, another symbol, no public host or 21 characters refused (YG-E053); Claude asked the one question; its no, and a site not read, wait, DBinvent told with the answer and the developer not; an operator's alone to decide - refused by it, the next one waits for it too; Claude asked again by an operator, never past a hundred calls a day; let through, its one database made with no other call (YG-E051); three a day (YG-E055); its address alone sent"
+else bad "W1 the website: none [$w_none] taken though no host alone [$w_bad] parked [$w_no] seen [$w_no_seen] its answer told [$w_tg_no] unsure [$w_waits] refused [$w_refused] the next [$w_next] the fourth [$w_often] listed [$w_list] by itself [$w_self] told [$w_tg] asked again [$w_again] once refused by an operator [$w_final] past the calls [$w_full] at last [$w_yes] made [$w_made] another [$w_one] asked of Claude [$w_asked]"; fi
 
 # ── W2 a developer banned by hand ───────────────────────────────────────────
 ZED="$(signup zed.z@gmail.com "$(pwd_)" || true)"
-bo POST /v1/ytg/tenants "$ZED" '{"website": "unsure.zed.dev"}'; z_site="$CODE"
-w_first; bo POST "/v1/ytg/admin/websites/${W_ID:-0}" "$OPS_TOK" '{"approve": true}'; z_site+=" $CODE"
-bo GET /v1/ytg/website "$ZED"; z_site+=" $(jv "$BODY" 'd["url"] + " " + d["state"]')"
+bo POST /v1/ytg/tenants "$ZED" '{"website": "unsure.zed.dev"}'; z_site="$CODE $(jv "$BODY" 'd["website"]["state"]')"
 bo POST /v1/ytg/admin/ban "$ZED" '{"email": "zed.z@gmail.com", "reason": "x"}'; z_no="$CODE"
 bo POST /v1/ytg/admin/ban "$OPS_TOK" '{"email": "zed.z@gmail.com", "reason": " "}'; z_no+=" $CODE"
 bo POST /v1/ytg/admin/ban "$OPS_TOK" '{"email": "nobody@nowhere.example", "reason": "x"}'; z_no+=" $CODE $BODY"
@@ -475,44 +496,110 @@ bo GET /v1/ytg/admin/bans "$OPS_TOK"
 z_row="$(jv "$BODY" 'next((" ".join((str(b["instance"]), b["who"], b["state"], b["reason"])) for b in d["bans"] if b["email"] == "zed.z@gmail.com"), "")')"
 read -r z_inst z_who _ <<< "$z_row" || true
 bo POST "/v1/ytg/admin/instances/${z_inst:-0}/developers/${z_who:-none}/unban" "$OPS_TOK"; z_lift="$CODE"
-bo GET /v1/ytg/tenants "$ZED"; z_lift+=" $CODE"
-if [ "$z_site" = "202 200 https://unsure.zed.dev/ yes" ] && [[ "$z_no" == "403 400 404 "*YG-E056* ]] && [ "$z_ban" = "200 zed.z@gmail.com" ] && [[ "$z_out" == 403*YG-E037* ]] \
-	&& [[ "$z_row" == *" banned management: blocked by ops@example.com: spam" ]] && [ "$z_lift" = "200 200" ]; then
-	ok "W2 a website let through by an operator's yes; its developer, no database yet, banned by hand by its address however spelled: refused (YG-E037) until the lift; an address with no account (YG-E056), no reason, no operator: no ban"
-else bad "W2 the ban by hand: the website [$z_site] not banned [$z_no] banned [$z_ban] its call [$z_out] listed [$z_row] lifted, served [$z_lift]"; fi
+bo GET /v1/ytg/tenants "$ZED"; z_lift+=" $CODE $BODY"
+bo POST /v1/ytg/tenants "$ZED" '{"website": "unsure.zed.dev"}'; z_yes="$CODE"
+w_first; bo POST "/v1/ytg/admin/websites/${W_ID:-0}" "$OPS_TOK" '{"approve": true}'; z_yes+=" $CODE $(jv "$BODY" 'str(d["not_made"])')"; z_db="$(jv "$BODY" 'd["db"]')"
+bo GET /v1/ytg/website "$ZED"; z_yes+=" $(jv "$BODY" 'd["url"] + " " + d["state"]')"
+bo GET /v1/ytg/tenants "$ZED"; z_has="$(jv "$BODY" '" ".join((d[0]["db"], d[0]["state"], d[0]["project"], str(d[0]["yui"])))')"
+bo GET /v1/ytg/admin/websites "$OPS_TOK"; z_seen="$(jv "$BODY" 'next(w["db"] + " " + w["instance"] for w in d["websites"] if w["url"] == "https://unsure.zed.dev/" and w["state"] == "yes")')"
+if [ "$z_site" = "202 waits" ] && [ "$z_yes" = "202 200 None https://unsure.zed.dev/ yes" ] && [[ "$z_db" == a_* ]] && [ "$z_has" = "$z_db active unsure.zed.dev True" ] && [ "$z_seen" = "$z_db m1" ] && [[ "$z_no" == "403 400 404 "*YG-E056* ]] && [ "$z_ban" = "200 zed.z@gmail.com" ] && [[ "$z_out" == 403*YG-E037* ]] \
+	&& [[ "$z_row" == *" banned management: blocked by ops@example.com: spam" ]] && [ "$z_lift" = "200 200 []" ]; then
+	ok "W2 a developer, no database yet, banned by hand by its address however spelled: refused (YG-E037) until the lift; an address with no account (YG-E056), no reason, no operator: no ban; its website let through by an operator's yes: the database made at once, called by its host, and seen by the operator"
+else bad "W2 the ban by hand: the website [$z_site] not banned [$z_no] banned [$z_ban] its call [$z_out] listed [$z_row] lifted, served [$z_lift] let through [$z_yes] made [$z_db] its developer's [$z_has] the operator's [$z_seen]"; fi
+
+# ── W3 a website is one account's ───────────────────────────────────────────
+YAN="$(signup yan@gmail.com "$(pwd_)" || true)"
+y_taken=""
+for h in "good.wes.dev" "www.good.wes.dev" "GOOD.wes.dev"; do
+	bo POST /v1/ytg/tenants "$YAN" "{\"website\": \"$h\"}"; [[ "$CODE $BODY" == 409*YG-E057* ]] || y_taken+="[$h: $CODE $BODY] "
+done
+bo GET /v1/ytg/website "$YAN"; y_none="$CODE $BODY"
+bo POST /v1/ytg/tenants "$YAN" '{"website": "unsure.wes.dev"}'; y_free="$CODE $(jv "$BODY" 'd["website"]["state"]')"
+if [ -z "$y_taken" ] && [ "$y_none" = "200 null" ] && [ "$y_free" = "202 waits" ]; then
+	ok "W3 a website is one account's: another's that passed is refused, with www. or in capitals too (YG-E057), and nothing kept of it; one refused before may be named"
+else bad "W3 a website of another account: taken $y_taken kept [$y_none] a refused one [$y_free]"; fi
+
+# ── W4 let through while no yt-mt takes a database ──────────────────────────
+q bo "update ytg_instance set accepting = false" >/dev/null || true
+w_first; bo POST "/v1/ytg/admin/websites/${W_ID:-0}" "$OPS_TOK" '{"approve": true}'; y_yes="$CODE $(jv "$BODY" 'str(d["db"]) + " " + d["not_made"]')"
+bo GET /v1/ytg/tenants "$YAN"; y_yes+=" $CODE $BODY"
+bo GET /v1/ytg/website "$YAN"; y_yes+=" $(jv "$BODY" 'd["state"]')"
+q bo "update ytg_instance set accepting = true" >/dev/null || true
+y_made() { bo GET /v1/ytg/tenants "$YAN"; [ "$(jv "$BODY" 'd[0]["state"] + " " + d[0]["project"]')" = "active unsure.wes.dev" ]; }
+wait_for 120 y_made && y_db=yes || y_db=no
+y_mails() { rh "docker exec $NAME grep -c 'https://unsure.wes.dev/ is approved$1' $MT/bo.log" || true; }
+y_ready() { [ "$(y_mails ', and its database is ready')" != 0 ]; }
+wait_for 30 y_ready || true
+y_mail="$(y_mails '\. Its database is being made') $(y_mails ', and its database is ready')"
+if [[ "$y_yes" == "200 None YG-E005 "*" 200 [] yes" ]] && [ "$y_db" = yes ] && [ "$y_mail" = "1 1" ]; then
+	ok "W4 a website let through while no yt-mt takes a database: its operator told why there is none (YG-E005); made by itself once one does; its developer told by mail that it is approved, then that it is ready"
+else bad "W4 let through with no yt-mt: [$y_yes] made later [$y_db] its mails [$y_mail]"; fi
+
+# ── W5 no free tier beside a paid license ───────────────────────────────────
+PAT="$(signup pat@gmail.com "$(pwd_)" || true)"
+PAT_SUB="$(sub_of pat@gmail.com || true)"
+bo POST /v1/ytg/tenants "$PAT" '{"website": "unsure.pat.dev"}'; p_site="$CODE $(jv "$BODY" 'd["website"]["state"]')"
+q bo "insert into lic_cluster (cluster, account, email, spki, csr) values ('e2e-paid', '$PAT_SUB', 'office@pat.example', '', '');
+	insert into lic_license (cluster, tier, issued, until, text) values ('e2e-paid', 'paid', current_date, current_date + 365, 'e2e')" >/dev/null || true
+w_first; bo POST "/v1/ytg/admin/websites/${W_ID:-0}" "$OPS_TOK" '{"approve": true}'; p_yes="$CODE $BODY"
+bo GET /v1/ytg/website "$PAT"; p_still="$(jv "$BODY" 'd["state"]')"
+bo POST /v1/ytg/tenants "$PAT" '{"website": "good.pat.dev"}'; p_other="$CODE $BODY"
+bo GET /v1/ytg/tenants "$PAT"; p_has="$CODE $BODY"
+q bo "delete from lic_license where cluster = 'e2e-paid'; delete from lic_cluster where cluster = 'e2e-paid'" >/dev/null || true
+w_first; bo POST "/v1/ytg/admin/websites/${W_ID:-0}" "$OPS_TOK" '{"approve": false, "why": "done"}'; p_end="$CODE"
+if [ "$p_site" = "202 waits" ] && [[ "$p_yes" == 409*YG-E026* ]] && [ "$p_still" = waits ] && [[ "$p_other" == 403*YG-E026* ]] && [ "$p_has" = "200 []" ] && [ "$p_end" = 200 ]; then
+	ok "W5 no free tier beside a paid license, under whichever address: its website not let through, its operator told why, no other named (YG-E026)"
+else bad "W5 a paid license: named [$p_site] let through [$p_yes] stands [$p_still] another [$p_other] has [$p_has] refused [$p_end]"; fi
 
 # ── E6 a company's developer ────────────────────────────────────────────────
 ANN="$(signup ann@acme.example "$(pwd_)" || true)"
 bo POST /v1/ytg/tenants "$ANN" '{"website": "ann.acme.dev"}'
 ANN_DB="$(jv "$BODY" 'd["db"]' || true)"
 days="$(q bo "select extract(day from free_until - created)::int from ytg_tenant where db = '$(jv "$BODY" 'd["db"]')'" 2>/dev/null || true)"
-if [ "$CODE" = 201 ] && [ "$(jv "$BODY" 'd["personal"]')" = False ] && [ "$days" = 30 ] && [[ "$(jv "$BODY" 'd["why"]')" == *"a company's email domain"* ]]; then
+if [ "$CODE" = 201 ] && [ "$(jv "$BODY" 'd["level"]')" = paying ] && [ "$days" = 30 ] && [[ "$(jv "$BODY" 'd["why"]')" == *"a company's email domain"* ]]; then
 	ok "E6 a company's developer: its free tier ends 30 days on - $(jv "$BODY" 'd["why"]')"
 else bad "E6 a company's developer: $CODE days [$days] $BODY"; fi
 
-# ── E7 a person's, its Cloudflare account linked ────────────────────────────
+# ── E7 a person's project: the whole free tier ──────────────────────────────
+# level <a tenant's database>: the days of its free tier, and whether a month was set
+level() { q bo "select extract(day from least(coalesce(extended_until, created + interval '180 days'), free_until) - created)::int || ' ' || (free_until is not null) from ytg_tenant where db = '$1'" || true; }
+# seen_as <host>: the operators' word on its developer: "<level> <why>"
+seen_as() { bo GET /v1/ytg/admin/websites "$OPS_TOK"; jv "$BODY" 'next(w["level"] + " " + w["level_why"] for w in d["websites"] if w["url"] == "https://'"$1"'/")'; }
 BOB="$(signup bob@gmail.com "$(pwd_)" || true)"
 bo POST /v1/ytg/tenants "$BOB" '{"website": "bobapp.dev"}'
-BOB_DB="$(jv "$BODY" 'd["db"]')"; first="$(jv "$BODY" 'd["why"]')"; until1="$(jv "$BODY" 'd["free_until"]' || true)"
-CFA=0123456789abcdef0123456789abcdef; CFT="cf-$(pwd_)"
-accounts "{\"bots\": [], \"$CFA\": {\"token\": \"$CFT\", \"type\": \"standard\", \"zones\": [{\"name\": \"bobapp.dev\", \"plan\": \"free\"}]}}"
-bo POST /v1/ytg/cloudflare "$BOB" "{\"account\": \"$CFA\", \"token\": \"$CFT\", \"domain\": \"id.bobapp.dev\"}"
-linked="$CODE $(jv "$BODY" 'd["personal"]')"
-until2="$(q bo "select coalesce(free_until::text, 'none') from ytg_tenant where db = '$BOB_DB'" || true)"
-if [ -n "$until1" ] && [[ "$first" == *"no Cloudflare account checked yet"* ]] && [ "$linked" = "200 True" ] && [ "$until2" = none ]; then
-	ok "E7 a person's: a month until its Cloudflare account is checked; its free account and own domain linked - the tier's lifetime"
-else bad "E7 a person's: first [$until1 $first] linked [$linked $BODY] after [$until2]"; fi
+BOB_DB="$(jv "$BODY" 'd["db"]')"; b_level="$CODE $(jv "$BODY" 'd["level"] + " " + "; ".join(d["why"])')"; b_until="$(jv "$BODY" 'd["free_until"][:10]' || true)"
+b_days="$(level "$BOB_DB")"; b_end="$(q bo "select (created + interval '180 days')::date from ytg_tenant where db = '$BOB_DB'" || true)"; b_seen="$(seen_as bobapp.dev)"
+if [ "$b_level" = "201 free " ] && [ "$b_days" = "180 false" ] && [ -n "$b_until" ] && [ "$b_until" = "$b_end" ] && [ "$b_seen" = "free " ]; then
+	ok "E7 a person's project - its own mailbox, a website of an individual's -: free eligible, the whole 180 days"
+else bad "E7 a person's: [$b_level] days [$b_days] until [$b_until] of [$b_end] the operators' [$b_seen]"; fi
 
-# ── E8 a paid zone: a month again; the token kept nowhere ───────────────────
-accounts "{\"bots\": [], \"$CFA\": {\"token\": \"$CFT\", \"type\": \"standard\", \"zones\": [{\"name\": \"bobapp.dev\", \"plan\": \"free\"}, {\"name\": \"bigcorp.com\", \"plan\": \"business\"}]}}"
-bo POST /v1/ytg/cloudflare "$BOB" "{\"account\": \"$CFA\", \"token\": \"$CFT\", \"domain\": \"id.bobapp.dev\"}"
-paid="$CODE $(jv "$BODY" 'd["personal"]') $(jv "$BODY" 'd["why"]')"
-until3="$(q bo "select extract(day from free_until - created)::int from ytg_tenant where db = '$BOB_DB'" || true)"
-kept="$(q bo "select count(*) from ytg_org o where o::text like '%$CFT%'")$(rh "docker exec $NAME grep -c -- '$CFT' $MT/bo.log" || true)"
-keyed="$(python3 -c 'import json,sys; print(all(json.loads(l)["keyed"] for l in open(sys.argv[1]) if l.strip()))' "$W/calls.jsonl" || true)"
-if [[ "$paid" == "200 False"*"a zone on a paid plan"* ]] && [ "$until3" = 30 ] && [ "$kept" = 00 ] && [ "$keyed" = True ]; then
-	ok "E8 a paid zone in its account: a month again; its token used with Cloudflare's API and kept nowhere (records, log)"
-else bad "E8 a paid zone: [$paid] days [$until3] the token's copies [$kept] keyed [$keyed]"; fi
+# ── E8 one that looks ready to pay: a month; nothing of its own accounts asked ──
+# accounts made straight: the dash takes ten registrations an hour from one address
+SAM="$(bsess sam@gmail.com || true)"
+bo POST /v1/ytg/tenants "$SAM" '{"website": "studio.sam.dev"}'; s_level="$CODE $(jv "$BODY" 'd["level"] + " " + "; ".join(d["why"])')"
+s_days="$(level "$(jv "$BODY" 'd["db"]')")"; s_seen="$(seen_as studio.sam.dev)"
+COR="$(bsess cor@gmail.com || true)"
+bo POST /v1/ytg/tenants "$COR" '{"website": "corp.cor.dev"}'; c_level="$CODE $(jv "$BODY" 'd["website"]["state"]')"
+bo GET /v1/ytg/tenants "$COR"; c_level+=" $CODE $BODY"; c_seen="$(seen_as corp.cor.dev)"
+c_word="a Cloudflare Business or Enterprise plan (custom nameservers)"
+c_told() { [ "$(tg_seen "https://corp.cor.dev/" "not free: $c_word")" -ge 1 ]; }
+wait_for 90 c_told && c_tg=yes || c_tg=no
+w_first; bo POST "/v1/ytg/admin/websites/${W_ID:-0}/read" "$OPS_TOK" '{}'; c_again="$CODE $(jv "$BODY" 'str(d["approved"])')"
+bo POST "/v1/ytg/admin/websites/${W_ID:-0}" "$OPS_TOK" '{"approve": true}'; c_days="$CODE $(level "$(jv "$BODY" 'd["db"]')")"
+bo POST /v1/ytg/cloudflare "$BOB" '{"account": "0123456789abcdef0123456789abcdef", "token": "t", "domain": "bobapp.dev"}'; no_token="$CODE"
+dns_asked="$(python3 - "$W/calls.jsonl" <<'PY' || true
+import json, sys
+c = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+d = [x["body"] for x in c if x["path"] == "/resolve"]
+print(all(x["keyed"] for x in c), " ".join(sorted(x["type"] for x in d if x["name"] == "corp.cor.dev")), {k for x in d for k in x} == {"name", "type"})
+PY
+)"
+s_word="the website is a business's"
+if [ "$s_level" = "201 paying $s_word" ] && [ "$s_days" = "30 true" ] && [ "$s_seen" = "paying $s_word" ] \
+	&& [ "$c_level" = "202 waits 200 []" ] && [ "$c_tg" = yes ] && [ "$c_again" = "200 None" ] && [ "$c_days" = "200 30 true" ] && [ "$c_seen" = "paying $c_word" ] \
+	&& [ "$no_token" = 404 ] && [ "$dns_asked" = "True CNAME CNAME SOA SOA True" ]; then
+	ok "E8 one that looks ready to pay, with a personal mailbox: a business's website - a month; a Cloudflare Business or Enterprise plan, seen in public DNS - never free by itself, whatever its site says: DBinvent told, an operator alone lets it in, for a month; no account and no token of the developer's asked for, its host name alone looked up"
+else bad "E8 ready to pay: its website [$s_level] days [$s_days] seen [$s_seen] its Cloudflare plan [$c_level] told [$c_tg] read again [$c_again] let in, days [$c_days] seen [$c_seen] a token's call [$no_token] looked up [$dns_asked]"; fi
 
 # ── E9 a database is its developer's alone ──────────────────────────────────
 TID="$(q bo "select id from ytg_tenant where db = '$DB'" || true)"
@@ -858,17 +945,16 @@ else bad "B4 the same person again: token [${GIL2:0:12}] [$again_dev]"; fi
 # ── B5 one free tier a person ───────────────────────────────────────────────
 bo POST /v1/ytg/tenants "$(bsess b.o.b+two@gmail.com || true)" '{}'; two="$CODE $BODY"
 bo POST /v1/ytg/tenants "$BOB" '{}'; second="$CODE $BODY"
-accounts "{\"bots\": [\"$OPSBOT\"], \"$CFA\": {\"token\": \"$CFT\", \"type\": \"standard\", \"zones\": [{\"name\": \"bobapp.dev\", \"plan\": \"free\"}]}}"
-bo POST /v1/ytg/cloudflare "$(bsess hal@gmail.com || true)" "{\"account\": \"$CFA\", \"token\": \"$CFT\", \"domain\": \"id.bobapp.dev\"}"; shared_cf="$CODE $BODY"
+bo POST /v1/ytg/tenants "$(bsess hal@gmail.com || true)" '{"website": "bobapp.dev"}'; same_site="$CODE $BODY"
 bo POST /v1/ytg/tenants "$(bsess kit@gmail.com false || true)" '{}'; unverified="$CODE $BODY"
 # an account with no address at all: a sign-in through a service that gives none
 NOADDR="$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 q bo "with u as (insert into users (email_verified) values (true) returning id)
 	insert into sessions (token_hash, user_id, expires_at) select encode(sha256('$NOADDR'::bytea), 'hex'), id, now() + interval '1 hour' from u" >/dev/null
 bo POST /v1/ytg/tenants "session:$NOADDR" '{}'; noaddr="$CODE $BODY"
-if [[ "$two" == 403*YG-E025* || "$two" == 409*YG-E025* ]] && [[ "$shared_cf" == 409*YG-E039* ]] && [[ "$unverified" == 401*YG-E001* ]] && [[ "$noaddr" == 403*YG-E038* ]] && [[ "$second" == 409*YG-E051* ]]; then
-	ok "B5 one free tier a person: its mailbox spelled another way (YG-E025), its Cloudflare account under another account (YG-E039), an address not confirmed (YG-E001) or none (YG-E038), a second database (YG-E051) - each refused"
-else bad "B5 one free tier: the mailbox [$two] a second database [$second] the Cloudflare account [$shared_cf] not verified [$unverified] no address [$noaddr]"; fi
+if [[ "$two" == 403*YG-E025* || "$two" == 409*YG-E025* ]] && [[ "$same_site" == 409*YG-E057* ]] && [[ "$unverified" == 401*YG-E001* ]] && [[ "$noaddr" == 403*YG-E038* ]] && [[ "$second" == 409*YG-E051* ]]; then
+	ok "B5 one free tier a person: its mailbox spelled another way (YG-E025), its website under another account (YG-E057), an address not confirmed (YG-E001) or none (YG-E038), a second database (YG-E051) - each refused"
+else bad "B5 one free tier: the mailbox [$two] a second database [$second] its website [$same_site] not verified [$unverified] no address [$noaddr]"; fi
 
 # ── E17.7 a developer's registration is filtered, a user's is not ───────────
 dan_in="$(q postgres "select count(*) from public.yt_config where module = 'K' and value = '$DB:$DAN'" || true)"
@@ -968,7 +1054,7 @@ else bad "B11 the new key: number [$k_was] then [$k_new] its user's cell [$in11]
 # ── E18 the developer's notice routes ──────────────────────────────────────
 BOT="$((RANDOM + 100000)):AAE$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 30)"
 DCFA="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"; DCFT="cft-$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
-accounts "{\"bots\": [\"$BOT\", \"$OPSBOT\"], \"$DCFA\": {\"token\": \"$DCFT\", \"type\": \"standard\", \"zones\": []}}"
+accounts "{\"bots\": [\"$BOT\", \"$OPSBOT\"], \"$DCFA\": {\"token\": \"$DCFT\"}}"
 set_tg() { bo POST "/v1/ytg/tenants/$TID/notify" "$TEST_TOK" "{\"kind\": \"telegram\", \"target\": \"-100777\", \"secret\": \"$BOT\"}"; [ "$CODE" = 200 ]; }
 wait_for 90 set_tg || true
 tg="$CODE $BODY"
@@ -1050,19 +1136,22 @@ NODEU="$(q postgres "select value from public.yt_config where module = 'C' and n
 q bo "update ytg_instance set node = '$NODEU' where id = $INST and node = ''" >/dev/null || true
 bo GET "/v1/ytg/instances/$INST/sso" "$OPS_TOK"
 rules_code="$CODE$([[ "$BODY" == *"dba-$DB"* ]] && echo " named" || true)" # the rules an instance with its own sso file is given
-# enter <ticket> <origin>: a ticket posted to yui, as a page of that origin does -> YENTER the status, YS the session
+# enter <ticket> <origin> [<page>]: a ticket posted to yui, as a page of that origin does -> YENTER the status, YS the
+# session, YLOC the page it lands on
 enter() {
 	local out
-	out="$(printf 'ticket=%s' "$1" | rh "docker exec -i $NAME curl -ks --max-time 60 -o /dev/null -D - -X POST -H 'origin: $2' \
+	out="$(printf 'ticket=%s%s' "$1" "${3:+&page=$3}" | rh "docker exec -i $NAME curl -ks --max-time 60 -o /dev/null -D - -X POST -H 'origin: $2' \
 		-H 'content-type: application/x-www-form-urlencoded' --data-binary @- https://127.0.0.1:8083/api/dash/enter" | tr -d '\r')" || true
 	YENTER="$(awk 'NR == 1 { print $2 }' <<< "$out")"
+	YLOC="$(sed -n 's/^[Ll]ocation: //p' <<< "$out")"
 	YS="$(sed -n 's/^[Ss]et-[Cc]ookie: signon_session=\([^;]*\);.*/\1/p' <<< "$out")"
 }
-# open_yui <session> <tenant>: a developer signed in to the dash opens yui on its database -> YS, YENTER, YTICKET, YURL
+# open_yui <session> <tenant> [<page>]: a developer signed in to the dash opens yui on its database -> YS, YENTER,
+# YTICKET, YURL, YLOC
 open_yui() {
 	bo POST "/v1/ytg/tenants/$2/yui" "$1"
 	YTICKET="$(jv "$BODY" 'd["ticket"]')"; YURL="$(jv "$BODY" 'd["url"]')"
-	enter "$YTICKET" "$DASH_ORIGIN"
+	enter "$YTICKET" "$DASH_ORIGIN" "${3:-}"
 }
 bo POST "/v1/ytg/tenants/$TID/yui" "$CARL"; not_its="$CODE"
 bo POST "/v1/ytg/tenants/$TID/yui" "$TEST_TOK"
@@ -1125,11 +1214,12 @@ for k, v in zip(a[::2], a[1::2]):
     elif k.endswith("#"): d[k[:-1]] = int(v)
     else: d[k] = v
 print(json.dumps(d))' "$@"; }
-# ycall <session> <path> <json>: a developer's call at yui (POST /api/v1/nc<path>) -> YBODY, YCODE
+# ycall <session> <path> <json>: a developer's call at yui (POST /api/v1/nc<path>; YM its method, YP its root, when they
+# are others) -> YBODY, YCODE
 ycall() {
 	local out
-	out="$(printf '%s' "$3" | rh "docker exec -i $NAME curl -ks --max-time 60 -X POST -H 'content-type: application/json' \
-		-H 'cookie: signon_session=$1' --data-binary @- -w '\n%{http_code}' https://127.0.0.1:8083/api/v1/nc$2" 2>&1)" || true
+	out="$(printf '%s' "$3" | rh "docker exec -i $NAME curl -ks --max-time 60 -X ${YM:-POST} -H 'content-type: application/json' \
+		-H 'cookie: signon_session=$1' --data-binary @- -w '\n%{http_code}' https://127.0.0.1:8083${YP-/api/v1/nc}$2" 2>&1)" || true
 	YCODE="$(tail -1 <<< "$out")"; YBODY="$(sed '$d' <<< "$out" || true)"
 }
 # the second developer (bob, E7) at yui
@@ -1303,6 +1393,182 @@ ycall "$DEVS" /dev/user/unban "$(jo cid "$CLUSTER" who "$EVE")"; own_lift="$YCOD
 if [ "$listed" = banned:other-db ] && [ "$other_lift" = "200 False banned" ] && [ "$own_lift" = "200 True lifted" ]; then
 	ok "D2 the developer sees its banned user at yui and lifts it there; another developer's lift changes nothing"
 else bad "D2 the users at yui: listed [$listed] another developer's lift [$other_lift] its own [$own_lift]"; fi
+
+# ── G1 the developer's schema at yui ────────────────────────────────────────
+open_yui "$TEST_TOK" "$TID" schema; DEVS="$YS"; landed="$YENTER $YLOC"
+APP_SQL="CREATE TABLE notes (id uuid PRIMARY KEY, user_id uuid, body TEXT, created_at timestamptz);
+CREATE TABLE catalog (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE costs (id INTEGER PRIMARY KEY, amount NUMERIC);"
+ycall "$DEVS" /dev/schema/read "$(jo cid "$CLUSTER" sql "$APP_SQL" from sqlite)"
+r_lite="$YCODE $(jv "$YBODY" '",".join(t["name"] + ":" + str(len(t["columns"])) for t in d["tables"])')"
+# what the editor sends back: the tables as they were read
+TABS="$(jv "$YBODY" 'd["tables"]')"
+# shellcheck disable=SC2016 # MySQL's own quotes
+ycall "$DEVS" /dev/schema/read "$(jo cid "$CLUSTER" sql 'CREATE TABLE `orders` (`id` char(36) NOT NULL, `total` decimal(10,2) DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB;' from mysql)"
+r_my="$YCODE $(jv "$YBODY" 'd["tables"][0]["name"] + ":" + ",".join(c["type"] for c in d["tables"][0]["columns"])')"
+ycall "$DEVS" /dev/schema/read "$(jo cid "$CLUSTER" sql 'CREATE TABLE app.users (id uuid NOT NULL, mail text); ALTER TABLE ONLY app.users ADD CONSTRAINT users_pkey PRIMARY KEY (id);' from postgres)"
+r_pg="$YCODE $(jv "$YBODY" 'd["tables"][0]["schema"] + "." + d["tables"][0]["name"] + ":" + str(d["tables"][0]["columns"][0]["key"])')"
+# tabs <tables>: a change of the editor's
+tabs() { python3 -c 'import json,sys; print(json.dumps({"cid": sys.argv[1], "tables": json.loads(sys.argv[2])}))' "$CLUSTER" "$1"; }
+ycall "$DEVS" /dev/schema/apply "$(tabs "$(python3 -c 'import json,sys; t = json.loads(sys.argv[1])[0]; t["schema"] = "yt_sec"; t["name"] = "device"; print(json.dumps([t]))' "$TABS")")"
+r_not="$YCODE"
+ycall "$DEVS" /dev/schema/plan "$(tabs "$TABS")"
+planned="$YCODE $(jv "$YBODY" 'len([s for s in d["sql"] if "create table" in s.lower()])')"
+before="$(q $DB "select to_regclass('public.notes') is null" || true)"
+ycall "$DEVS" /dev/schema/apply "$(tabs "$TABS")"; applied="$YCODE"; said="$YBODY"
+mine="$(q $DB "select string_agg(relname || ':' || pg_get_userbyid(relowner), ' ' order by relname) from pg_class where relname in ('notes', 'catalog', 'costs') and relkind = 'r'" || true)"
+if [ "$landed" = "303 /v/open/schema" ] && [ "$r_lite" = "200 notes:4,catalog:2,costs:2" ] && [ "$r_my" = "200 orders:char(36),numeric(10,2)" ] && [ "$r_pg" = "200 app.users:True" ] \
+	&& [[ "$r_not" == 4* ]] && [ "$planned" = "200 3" ] && [ "$before" = t ] && [ "$applied" = 200 ] && [ "$mine" = "catalog:$DB costs:$DB notes:$DB" ]; then
+	ok "G1 the developer's schema page: its SQLite app's tables read, checked and made in $DB, its own; MySQL's and PostgreSQL's read too; a table of the server's refused"
+else bad "G1 the schema: landed [$landed] sqlite [$r_lite] mysql [$r_my] postgres [$r_pg] the server's own [$r_not] planned [$planned] not there before [$before] applied [$applied $said] tables [$mine]"; fi
+
+# ── G2 whose rows ───────────────────────────────────────────────────────────
+# topen <table> <mode> [<owner>]: at yui -> its status
+topen() { ycall "$DEVS" /dev/table/open "$(jo cid "$CLUSTER" table "$1" mode "$2" ${3:+owner "$3"})"; echo "$YCODE"; }
+opened="$(topen public.notes own user_id) $(topen public.catalog read) $(topen public.costs shared) $(topen public.costs server) $(topen public.notes own nothing)"
+ycall "$DEVS" /dev/schema "$(jo cid "$CLUSTER")"
+modes="$(jv "$YBODY" '" ".join(t["name"] + ":" + t["mode"] + ":" + (t["owner"] or "") for t in sorted(d["tables"], key=lambda t: t["name"]) if t["name"] in ("notes", "catalog", "costs"))')"
+mkdir -p "$W/app/schema"
+jv "$YBODY" 'd["device_yaml"]' > "$W/app/schema/S1__schema.yaml"
+in_file="$(for t in notes catalog costs; do grep -c "tableName: $t\$" "$W/app/schema/S1__schema.yaml" || true; done | tr '\n' ' ')"
+ycall "$DEVS" /dev/cluster "$(jo cid "$CLUSTER")"
+clus="$YCODE $(jv "$YBODY" 'str(d["node"]["members"]) + " " + d["db"] + " " + str(d["bytes"] > 0) + " " + str(d["devices"] > 0) + " " + str(len(d["days"]) > 0) + " " + str(any(t["table"].endswith("notes") for t in d["tables"]))')"
+# the cluster and its node: shown with the schema, no developer's to change
+ycall "$DEVS" /dev/schema "$(jo cid "$CLUSTER")"
+place="$(jv "$YBODY" 'str(d["cluster"] == "'"$CLUSTER"'") + " " + str(d["node"]["addr"] != "" and ":" not in d["node"]["addr"]) + " " + d["db"]')"
+theirs=""
+for c in "GET /c/c/$CLUSTER" "PATCH /c/c/$CLUSTER" "DELETE /c/c/$CLUSTER" "POST /c/stat/$CLUSTER" "PUT /c/stat/$CLUSTER" "DELETE /c/stat/$CLUSTER/$NODEU" "PUT /c/tables/$CLUSTER/config/public/notes" "POST /c/pause/$CLUSTER"; do
+	YM="${c%% *}" YP="" ycall "$DEVS" "${c#* }" '{}'
+	# its body is read first where there is one: refused for that (4xx) or for who asks; the rest for who asks alone
+	case "$c" in P[UA]*|POST*stat*) [[ "$YCODE" == 4* && "$YCODE" != 404 ]] ;; *) [ "$YCODE" = 403 ] ;; esac || theirs+="[$c: $YCODE] "
+done
+still="$(q postgres "select value from public.yt_config where module = 'C' and name = 'leader_uuid'" || true)"
+if [ "$place" = "True True $DB" ] && [ -z "$theirs" ] && [ "$still" = "$NODEU" ] && [[ "$opened" == "200 200 200 200 4"* ]] && [ "$modes" = "catalog:read: costs:server: notes:own:user_id" ] && [ "$in_file" = "1 1 0 " ] && [ "$clus" = "200 1 $DB True True True True" ]; then
+	ok "G2 whose rows each table holds, said at yui; the app's schema file has those that come to devices alone; the cluster page: one node, $DB, its devices and days; the cluster and its node shown over the schema, none of their calls taken from a developer"
+else bad "G2 the place [$place] calls taken [$theirs] the node [$still] the modes: opened [$opened] shown [$modes] in the file [$in_file] the cluster [$clus]"; fi
+
+# ── G3 the app with a database of before ────────────────────────────────────
+APP="$LITE_ROOT/samples/app/app.py"
+# app <file> <user> <op> [<arg>]: the sample app, for its signed-in user
+app() { YT_EXT="$EXT" YT_SCHEMA="$W/app/schema" YT_MIGRATE_DIRS="$W/app/schema" ACCESS_TOKEN="$2" timeout 170 python3 "$APP" "$W/app/$1" "${@:3}" 2>&1 || true; }
+# lite_q <file> <sql>: rows of the app's file, read beside it
+lite_q() { python3 -c 'import sqlite3,sys; print(" ".join("|".join("" if x is None else str(x) for x in r) for r in sqlite3.connect(sys.argv[1]).execute(sys.argv[2])))' "$W/app/$1" "$2" 2>&1 || true; }
+newuser gus@gmail.com; GUS="$NU"
+newuser hal@gmail.com; HAL="$NU"
+python3 - "$W/app/notes.db" "$APP_SQL" <<'X'
+import sqlite3, sys, uuid
+c = sqlite3.connect(sys.argv[1])
+c.executescript(sys.argv[2])
+c.executemany("INSERT INTO notes (id, body, created_at) VALUES (?, ?, ?)", [(str(uuid.uuid4()), f"before {i}", f"2026-01-0{i} 10:00:00+00") for i in (1, 2)])
+c.execute("INSERT INTO costs VALUES (1, 9.5)")
+c.commit()
+X
+dba $DB "insert into public.catalog values (1, 'bolt'), (2, 'nut')" >/dev/null || true
+a1="$(app notes.db "$GUS" add "a first note")"
+notes_of() { q $DB "select coalesce(string_agg(body, ',' order by created_at), '') from public.notes where user_id = '$1'" 2>/dev/null; }
+three() { [ "$(notes_of "$GUS")" = "before 1,before 2,a first note" ]; }
+wait_for 60 three || true
+kept="$(lite_q notes.db "select group_concat(body, ',') from (select body from notes order by created_at)")"
+down="$(lite_q notes.db "select group_concat(name, ',') from (select name from catalog order by id)")"
+alone="$(lite_q notes.db "select amount from costs")"
+# the app writes the read-only table all the same: nothing of it goes up
+python3 - "$W/app/notes.db" "$EXT" <<'X' || true
+import sqlite3, sys
+c = sqlite3.connect(sys.argv[1], isolation_level=None)
+c.enable_load_extension(True)
+c.load_extension(sys.argv[2])
+c.execute("INSERT INTO catalog VALUES (3, 'from a device')")
+X
+a2="$(app notes.db "$GUS" add "a second note")"
+four() { [ "$(notes_of "$GUS")" = "before 1,before 2,a first note,a second note" ]; }
+wait_for 60 four || true
+cat_up="$(q $DB "select string_agg(name, ',' order by id) from public.catalog" || true)"
+if four && [ "$kept" = "before 1,before 2,a first note" ] && [ "$down" = "bolt,nut" ] && [ "$alone" = 9.5 ] && [ "$cat_up" = "bolt,nut" ]; then
+	ok "G3 the sample app on a SQLite file with rows of before: all of them reached $DB as its user's, none lost; the read-only table came down and nothing of it went up"
+else bad "G3 the app: first [$(tail -3 <<< "$a1" | tr '\n' ' ')] second [$(tail -3 <<< "$a2" | tr '\n' ' ')] in $DB [$(notes_of "$GUS")] in the file [$kept] the catalog here [$down] there [$cat_up] the device's own [$alone]"; fi
+
+# ── G4 a second device, another user ────────────────────────────────────────
+s2="$(app second.db "$GUS" list | tr '\n' ',')"
+app other.db "$HAL" add "hal's own" >/dev/null
+o2="$(lite_q other.db "select group_concat(body, ',') from notes")"
+if [[ "$s2" == *"before 1"*"before 2"*"a first note"*"a second note"* ]] && [ "$o2" = "hal's own" ]; then
+	ok "G4 the user's second device has the user's rows; another user's device its own alone"
+else bad "G4 the devices: the second [$s2] another user's [$o2]"; fi
+
+# ── G5 an update of the app with a table more ───────────────────────────────
+ycall "$DEVS" /dev/schema/read "$(jo cid "$CLUSTER" sql 'CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT);' from sqlite)"
+ycall "$DEVS" /dev/schema/apply "$(tabs "$(jv "$YBODY" 'd["tables"]')")"; tag_made="$YCODE"
+dba $DB "insert into public.tags values (1, 'of before')" >/dev/null || true
+tag_open="$(topen public.tags shared)"
+ycall "$DEVS" /dev/schema "$(jo cid "$CLUSTER")"
+jv "$YBODY" 'd["device_yaml"]' > "$W/app/schema/S1__schema.yaml"
+a3="$(app notes.db "$GUS" list)"
+tag_here="$(lite_q notes.db "select group_concat(name, ',') from tags")"
+still="$(lite_q notes.db "select count(*) from notes")"
+if [ "$tag_made $tag_open" = "200 200" ] && [ "$tag_here" = "of before" ] && [ "$still" = 4 ]; then
+	ok "G5 an update of the app with a table more: the server's rows of before came to the device that had joined already"
+else bad "G5 the update: made [$tag_made] opened [$tag_open] on the device [$tag_here] its notes [$still] - $(tail -3 <<< "$a3" | tr '\n' ' ')"; fi
+
+# ── G6 a table opened in the dash ───────────────────────────────────────────
+# dopen <json>: -> "<status> <made or the code>"
+dopen() { bo POST "/v1/ytg/tenants/$TID/tables" "$TEST_TOK" "$1"; echo "$CODE $(jv "$BODY" 'd.get("code") or d["made"]')"; }
+d_no="$(dopen '{"table": "public.made", "owner_column": "user_id"}')"
+d_yes="$(dopen '{"table": "public.made", "owner_column": "user_id", "create": true}')"
+d_again="$(dopen '{"table": "public.made", "owner_column": "user_id", "create": true}')"
+d_col="$(dopen '{"table": "public.made", "owner_column": "nobody"}')"
+made_as="$(q $DB "select string_agg(attname, ',' order by attnum) || ' ' || (select pg_get_userbyid(relowner) from pg_class where oid = 'public.made'::regclass) from pg_attribute where attrelid = 'public.made'::regclass and attnum > 0" 2>/dev/null || true)"
+rule() { q $DB "select concat_ws(' ', d->'value'->'Table'->'az_routing'->>'az', d->'value'->'Table'->'az_routing'->>'no_up', d->'value'->'Table'->'cell_owner'->>'column') from (select public.yt_ct_decode(value)::jsonb d from public.yt_config where module = 'A' and name = 'public.made') x" 2>&1; }
+rule1="$(rule)"
+rule2="$(dopen '{"table": "public.made", "shared": true, "devices": "read"}' >/dev/null; rule)"
+rule3="$(dopen '{"table": "public.made", "devices": "none"}' >/dev/null; rule)"
+d_sys="$(dopen '{"table": "yt_sec.mine", "shared": true, "create": true}')"
+if [ "$d_no" = "409 YG-E014" ] && [ "$d_yes" = "200 True" ] && [ "$d_again" = "200 False" ] && [ "$d_col" = "409 YG-E059" ] && [ "$made_as" = "id,user_id,body,created_at $DB" ] \
+	&& [ "$rule1" = '["cells"] false user_id' ] && [ "$rule2" = '["cells"] true' ] && [ -z "$rule3" ] && [[ "$d_sys" == 409* ]]; then
+	ok "G6 a table opened in the dash: made when it is not there, once; its user's column checked; read only on devices, back on the server only"
+else bad "G6 the dash's table: not there [$d_no] made [$d_yes] again [$d_again] no column [$d_col] as [$made_as] rules [$rule1] [$rule2] [$rule3] the server's schema [$d_sys]"; fi
+
+# ── G7 a developer's forms ──────────────────────────────────────────────────
+# yform <save|validate> <path> <base> [more yaml]: a form of the developer's at yui -> YCODE, YBODY
+yform() {
+	ycall "$DEVS" "/forms/$1" "$(python3 -c 'import json,sys
+cid, path, base, more = sys.argv[1:]
+print(json.dumps({"cid": cid, "path": path, "doc": "title: Made\nbase: %s\nschema: {type: object, properties: {}}\n%s" % (base, more)}))' "$CLUSTER" "$2" "$3" "${4:-}")"
+}
+# frow <page|save|get> <json of the call's own>: the form's rows
+frow() { ycall "$DEVS" "/rows/$1" "$(python3 -c 'import json,sys
+print(json.dumps({"cid": sys.argv[1], "path": "made", **json.loads(sys.argv[2])}))' "$CLUSTER" "$2")"; }
+ycall "$DEVS" /forms/list "$(jo cid "$CLUSTER")"; f_none="$YCODE $YBODY"
+ycall "$DEVS" /forms/get "$(jo cid "$CLUSTER" path made)"; f_new="$YCODE"
+yform save made "table:$DB.public.not_made"; f_early="$YCODE $(grep -c 'no table public.not_made in your database' <<< "$YBODY")"
+yform save made "table:$DB.public.made"; f_save="$YCODE $(jv "$YBODY" 'str(d["version"]) + " " + d["state"]')"
+f_pub="$(ycall "$DEVS" /forms/publish "{\"cid\": \"$CLUSTER\", \"path\": \"made\", \"version\": 1}"; echo "$YCODE $(jv "$YBODY" 'd["state"]')")"
+frow save "{\"values\": {\"user_id\": \"$(cat /proc/sys/kernel/random/uuid)\", \"body\": \"by a form\"}}"; f_row="$YCODE"
+frow page '{"size": 10}'; f_page="$YCODE $(grep -c 'by a form' <<< "$YBODY")"
+f_there="$(q $DB "select count(*) || ' ' || (select pg_get_userbyid(relowner) from pg_class where oid = 'public.yt_nc_form'::regclass) from public.made where body = 'by a form'" 2>&1)"
+# over what is not the developer's: refused at the save, and - its document changed in the database - at the opening
+f_bad=""
+while IFS='|' read -r base more; do
+	yform save other "$base" "$more"; [ "$YCODE" = 422 ] || f_bad+="[$base $more: $YCODE] "
+done <<EOF
+table:$BOB_DB.public.notes|
+table:$DB.public.yt_config|
+table:$DB.yt_sec.ban|
+function:$DB.public.yt_info|
+config:A|
+etcd:/approval/q/|
+table:$DB.public.made|meta: [{query: "select value from public.yt_config"}]
+table:$DB.public.made|history: public.yt_config
+EOF
+# the document alone changed, then its row's base with it
+q $DB "update public.yt_nc_form set doc = replace(doc, 'public.made', 'public.yt_config') where path = 'made'" >/dev/null 2>&1 || f_bad+="[not changed] "
+frow page '{"size": 10}'; f_open="$YCODE"
+q $DB "update public.yt_nc_form set base = 'table:$DB.public.yt_config' where path = 'made'" >/dev/null 2>&1 || f_bad+="[not changed] "
+frow page '{"size": 10}'; f_open+=" $YCODE"
+ycall "$BOBS" /forms/open "$(jo cid "$CLUSTER" path made)"; f_bob="$YCODE"
+if [ "$f_none" = "200 []" ] && [ "$f_new" = 404 ] && [ "$f_early" = "422 1" ] && [ "$f_save" = "200 1 draft" ] && [ "$f_pub" = "200 published" ] && [ "$f_row" = 200 ] && [ "$f_page" = "200 1" ] \
+	&& [ "$f_there" = "1 $DB" ] && [ -z "$f_bad" ] && [ "$f_open" = "403 403" ] && [[ "$f_bob" == 40[34] ]]; then
+	ok "G7 a developer's form at yui: saved, published, a row put in by it; one over another database, the product's tables or functions, the configuration, etcd or with a query of its own refused, at the save and at the opening; not another developer's"
+else bad "G7 the forms: none yet [$f_none] new [$f_new] over no table [$f_early] saved [$f_save] published [$f_pub] a row [$f_row] read [$f_page] there [$f_there] taken [$f_bad] opened after a change [$f_open] by bob [$f_bob: $YBODY]"; fi
 
 # ── E17.6 a developer that breaks a database at yui ─────────────────────────
 open_yui "$GIL" "$(q bo "select id from ytg_tenant where db = '$GIL_DB'" || true)"; GILS="$YS"

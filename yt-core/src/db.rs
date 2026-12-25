@@ -13,6 +13,11 @@ pub trait Db: Send + Sync {
 	async fn waiting(&self) -> Result<i64, String>;
 	/// How far this node applied what came down.
 	async fn cursor(&self) -> Result<Option<Pos>, String>;
+	/// [fill] Whether the next fetch asks for the tables whole: one was set up here after this node had joined, and the
+	/// rows the cluster had in it before are not here. The answer is applied to such tables alone, the cursor kept.
+	async fn fill(&self) -> bool {
+		false
+	}
 	/// What goes up after `from`: whole batches, at most `max_rows` rows of them - one more
 	/// when the first alone has more; the position of the last one taken (`from` with
 	/// none); and whether some are left.

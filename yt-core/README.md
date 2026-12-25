@@ -61,6 +61,9 @@ file named `file` instead of the path given.
 | `cluster_db` | this database's name in the cluster above (default: its own name) |
 | `key_dir` | where this node keeps its CA (default: `~/.yt-lite/<uuid>`) |
 | `lang` | the language of its messages: `en`, `ru`, `fr`, `de`, `zh` or `ja` (default: the database's `lc_messages`, else the system locale's, else English) |
+| `migrate` | a directory of schemas and scripts applied at the start (see [Migrate, then sync](#migrate-then-sync)) |
+| `attach` | tables this database had before the node, comma separated: each is set up to sync and its rows go up too, once. The database needs the extension, and is written with `SET yt.node = 'local'` until the node runs. |
+| `token`, `access_token` | lines of `--file` only, never read from the config table: a YT global user's session, or `@<file>` with it. `token` joins the database as a cell of `cluster_db`; `access_token` is carried by each call behind a gateway, read again from its file every minute. |
 
 ```sql
 INSERT INTO yt_config (name, module, value) VALUES ('upper', 'L', 'http://node1:7421');
@@ -105,6 +108,7 @@ to.
 - A row that comes down for a table this database does not have is not this node's: it is
   skipped and counted (`rows_not_held_here`).
 - A table created here later starts from that moment. Copy its rows first.
+- A table with rows of before the node: name it in the setting `attach`, and they go up.
 
 ### yt_info()
 
@@ -197,6 +201,9 @@ yt-lite-mysql mysql://user:pw@host:3306/app --uuid <uuid> --upper http://node1:7
 - **MySQL 8's binary log** (on by default) refuses the capture triggers (1419) to a user without
   SUPER unless the server has `log_bin_trust_function_creators` on: set it, or deploy as such a
   user. A schema whose triggers were refused is not kept as run: the next `--migrate` tries again.
+- **A database with rows already:** `--attach <table,...>` sets each table up and sends up every row
+  there now, once; given again at the next start it changes nothing. Without it a cell's first join
+  is refused while the table holds rows the cluster never got (YT-E090): nothing of it is lost.
 - **A cell of a YT global cluster:** `--token <token>` (or `--token @<file>`, out of the process
   list) joins as a cell of `--cluster-db` with the user's token, its signed-in session's; the join
   waits for the token's checks there, not for an operator. Held in memory only, sent with each

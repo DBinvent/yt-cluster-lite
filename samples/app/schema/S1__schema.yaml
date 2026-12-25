@@ -1,0 +1,26 @@
+# The app's tables, the same file on the server and on every device.
+# On the server: the control panel's "Schema" page (paste it, or make the tables there and download it).
+# On a device: SELECT yt_migrate('schema') - written for SQLite, or MySQL, by itself.
+database:
+  - schemaName: public
+    tables:
+      - table:
+          tableName: notes
+          columns:
+            - column:
+                name: id
+                type: uuid
+                constraint:
+                  primaryKey: true
+            - column:
+                name: user_id
+                type: uuid
+                constraint:
+                  nullable: false
+            - column:
+                name: body
+                type: text
+            - column:
+                name: created_at
+                type: timestamptz
+                defaultValue: now()
