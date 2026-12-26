@@ -105,7 +105,7 @@ jobs:
           ref: ${{ inputs.tests_ref || '' }}
           path: yt-cluster-lite
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         if: ${{ !inputs.image && !inputs.deb_url }}
         with:
           name: yt-cluster-deb
