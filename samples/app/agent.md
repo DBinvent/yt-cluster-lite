@@ -15,6 +15,10 @@ agent together with your app's code.
 A device writes its own database, with or without a network. Its rows go up when it is linked; rows written on the server
 or on the user's other devices come down.
 
+It fits IoT and autonomous devices too: a robot, a vehicle or a sensor gateway keeps its own SQLite and works with no
+link. YT lite sends its readings up and brings settings and tasks down when the link is back. Why it is built so:
+[Beyond client-server](https://www.dbinvent.com/cluster/articles/30-pillars#local-first).
+
 ## The order of the steps
 
 1. **The tables, on the server.** [The dash](https://dash.dbinvent.com/databases), "Open the schema editor": make them

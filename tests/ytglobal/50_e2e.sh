@@ -167,7 +167,7 @@ DOOR_HOST="${YTG_DOOR_HOST:-${YX_HOST#*@}}"
 ADDR="${YTG_E2E_ADDR:-}"
 BO_BIN="${YT_BO_BIN:-}"
 BO_NAME="$(basename "${BO_BIN:-bo-server}")"
-STUB_PORT=17461; DEV_PORT=17462
+STUB_PORT="${YTG_STUB_PORT:-17461}"; DEV_PORT="${YTG_DEV_PORT:-17462}"
 DASH_ORIGIN=https://dash.ytg.test # the dash's address, as yui knows it: nothing answers there
 # DBinvent's own Telegram bot (the back office's notices of its developers' bans), the stub's
 OPSBOT="$((RANDOM + 200000)):AAO$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 30)"
@@ -479,7 +479,8 @@ if [ "$CODE" = 201 ] && [[ "$DB" =~ ^a_[a-z0-9]{12}$ ]]; then
 	else bad "E4 $DB's isolation [$iso] (owner, no public connect, role attributes, ytproxy SET) org [$org] answer [$BODY]"; fi
 else bad "E4 no tenant: $CODE $BODY $(rh "docker exec $NAME tail -5 $MT/bo.log")"; summary; fi
 
-# YTG_ONLY: one part alone, on this node and this developer's database (47_functions.sh)
+# YTG_ONLY: one part alone, on this node and this developer's database (47_functions.sh). YTG_SKIP: that part left
+# to a run of its own beside this one (the nightly's suite runs the two at once, each with its name and ports)
 if [ -n "${YTG_ONLY:-}" ]; then source "$HERE/$YTG_ONLY"; summary; exit 0; fi
 
 # ── E5 the back office's role holds nothing more ────────────────────────────
@@ -1849,7 +1850,7 @@ if [ "$s_list" = "1 $DB active 524288000 $k_new True" ] && [ "$s_days" = "200 $D
 else bad "S1 the figures: listed [$s_list] days [$s_days $BODY] another account's [$s_other]"; fi
 
 # ── F1-F14 the developer's secrets and its functions' calls ──────────────────
-source "$HERE/functions.sh"
+if [ "${YTG_SKIP:-}" = functions.sh ]; then echo "  --    F1-F14: in the run beside this one (47_functions.sh)"; else source "$HERE/functions.sh"; fi
 
 # ── E27 the developer wipes its account ────────────────────────────────────
 bo POST "/v1/ytg/orgs/$TEST_ORG/wipe" "$BOB"

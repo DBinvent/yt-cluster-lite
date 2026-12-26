@@ -48,7 +48,8 @@ is skipped.
 | `YTG_IMAGE` | `dbinvent/yt-mt:local` | the node's image |
 | `YTG_DOOR_HOST` | `YX_HOST`'s address | the docker host's address as this host reaches it |
 | `YTG_DOOR_PORT`, `YTG_E2E_PORT` | `17449`, `17451` | the gateway's published port (10/40, 50) |
-| `YTG_E2E_ADDR` | - | (50) this host's address from the containers: the stub listens on 17461; the developer's sign-in on this host's loopback, 17462 |
+| `YTG_E2E_ADDR` | - | (50) this host's address from the containers: the stub listens on `YTG_STUB_PORT` (17461); the developer's sign-in on this host's loopback, `YTG_DEV_PORT` (17462) |
+| `YTG_SKIP` | - | (50) `functions.sh`: the F lines left to a run of `47_functions.sh` beside it, with a name (`YTG_E2E_NAME`) and ports of its own |
 | `YTG_SIGN_PORT` | `17463` | (10/40) the developer's sign-in, on this host's loopback |
 | `YT_BO_BIN` | - | (50) the back office server's release binary |
 | `YTG_SIZING_STEPS`, `YTG_SIZING_MEM`, `YTG_SIZING_CPUS`, `YTG_SIZING_WRITES` | `10 20 40`, `4g`, `2`, `60` | (30) the steps and the container's limits |

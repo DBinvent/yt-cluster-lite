@@ -161,7 +161,7 @@ for tbl in tc tc1; do
 done
 wait_converged 60 "select count(*) from tc1 where id in (1, 2, 3, 11, 12)" || true
 
-# ups <table> <secs> -> each origin updates a, then b, of its own row for <secs>;
+# ups <table> <secs> -> each origin updates a, then b, of its own row for <secs>, a refused one after a pause;
 # $TMP/<table>.ok, .err (state message), .secs (each transaction's seconds)
 ups() {
 	local tbl="$1" secs="$2" k
@@ -175,7 +175,13 @@ ups() {
 					update $tbl set b = $i where id = $id" 30s)"
 				echo "$((SECONDS - t0))" >> "$TMP/$tbl.secs"
 				if [ -z "$e" ]; then echo "$i" >> "$TMP/$tbl.ok"
-				else echo "$i $(state_of "$e") ${e:0:200}" >> "$TMP/$tbl.err"; fi
+				else
+					echo "$i $(state_of "$e") ${e:0:200}" >> "$TMP/$tbl.err"
+					# a client's pause before it runs a refused transaction again, a random one of 0-0.3 s.
+					# Run again at once, three writers of one rhythm can fall in step, each one's second
+					# update inside another's transaction: 1 acknowledged of 258 in 30 s, no node at fault
+					sleep "0.$(printf '%03d' $((RANDOM % 300)))"
+				fi
 			done
 		) &
 	done

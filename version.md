@@ -1,1 +1,1 @@
-1.21.19 - a user's own secrets on each of its devices: yt_secret() in SQLite, --secret beside PostgreSQL and MySQL
+1.21.20 - the guide for an app on YT global names IoT and autonomous devices: a robot, a vehicle, a sensor gateway

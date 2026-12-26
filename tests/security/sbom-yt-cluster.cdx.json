@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:779ecc3f-fe98-4e8d-9edc-c2e973c12dd6",
+  "serialNumber": "urn:uuid:2095ec41-9caf-4423-969c-668d977ab572",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-25T10:05:52+00:00",
+    "timestamp": "2026-12-26T10:34:49+00:00",
     "tools": {
       "components": [
         {
@@ -20,7 +20,7 @@
       ]
     },
     "component": {
-      "bom-ref": "c21665be-92f9-49c6-8b84-bf818cb83bcf",
+      "bom-ref": "c7d2b3f2-a5a7-4281-b227-505c7d26ee8b",
       "type": "application",
       "name": "/src",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "91100698-8bce-4ffe-8dcc-5f3362b7190b",
+      "bom-ref": "45940b13-7eb5-4867-8a97-5bfa910c8e2c",
       "type": "application",
       "name": "Cargo.lock",
       "properties": [
@@ -3652,15 +3652,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/etcds@0.27.2",
+      "bom-ref": "pkg:cargo/etcds@0.27.3",
       "type": "library",
       "name": "etcds",
-      "version": "0.27.2",
-      "purl": "pkg:cargo/etcds@0.27.2",
+      "version": "0.27.3",
+      "purl": "pkg:cargo/etcds@0.27.3",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "etcds@0.27.2"
+          "value": "etcds@0.27.3"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -8973,15 +8973,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/rppd@0.3.1",
+      "bom-ref": "pkg:cargo/rppd@0.3.2",
       "type": "library",
       "name": "rppd",
-      "version": "0.3.1",
-      "purl": "pkg:cargo/rppd@0.3.1",
+      "version": "0.3.2",
+      "purl": "pkg:cargo/rppd@0.3.2",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "rppd@0.3.1"
+          "value": "rppd@0.3.2"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -10061,15 +10061,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/signon@1.5.1",
+      "bom-ref": "pkg:cargo/signon@1.5.2",
       "type": "library",
       "name": "signon",
-      "version": "1.5.1",
-      "purl": "pkg:cargo/signon@1.5.1",
+      "version": "1.5.2",
+      "purl": "pkg:cargo/signon@1.5.2",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "signon@1.5.1"
+          "value": "signon@1.5.2"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -13376,15 +13376,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/yt-core-proto@1.21.18",
+      "bom-ref": "pkg:cargo/yt-core-proto@1.21.19",
       "type": "library",
       "name": "yt-core-proto",
-      "version": "1.21.18",
-      "purl": "pkg:cargo/yt-core-proto@1.21.18",
+      "version": "1.21.19",
+      "purl": "pkg:cargo/yt-core-proto@1.21.19",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "yt-core-proto@1.21.18"
+          "value": "yt-core-proto@1.21.19"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -13410,15 +13410,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytctl@1.21.25",
+      "bom-ref": "pkg:cargo/ytctl@1.21.27",
       "type": "library",
       "name": "ytctl",
-      "version": "1.21.25",
-      "purl": "pkg:cargo/ytctl@1.21.25",
+      "version": "1.21.27",
+      "purl": "pkg:cargo/ytctl@1.21.27",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytctl@1.21.25"
+          "value": "ytctl@1.21.27"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -13427,15 +13427,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytserv@1.21.25",
+      "bom-ref": "pkg:cargo/ytserv@1.21.27",
       "type": "library",
       "name": "ytserv",
-      "version": "1.21.25",
-      "purl": "pkg:cargo/ytserv@1.21.25",
+      "version": "1.21.27",
+      "purl": "pkg:cargo/ytserv@1.21.27",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytserv@1.21.25"
+          "value": "ytserv@1.21.27"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -13701,16 +13701,16 @@
   ],
   "dependencies": [
     {
-      "ref": "91100698-8bce-4ffe-8dcc-5f3362b7190b",
+      "ref": "45940b13-7eb5-4867-8a97-5bfa910c8e2c",
       "dependsOn": [
-        "pkg:cargo/ytctl@1.21.25",
-        "pkg:cargo/ytserv@1.21.25"
+        "pkg:cargo/ytctl@1.21.27",
+        "pkg:cargo/ytserv@1.21.27"
       ]
     },
     {
-      "ref": "c21665be-92f9-49c6-8b84-bf818cb83bcf",
+      "ref": "c7d2b3f2-a5a7-4281-b227-505c7d26ee8b",
       "dependsOn": [
-        "91100698-8bce-4ffe-8dcc-5f3362b7190b"
+        "45940b13-7eb5-4867-8a97-5bfa910c8e2c"
       ]
     },
     {
@@ -15706,7 +15706,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/etcds@0.27.2",
+      "ref": "pkg:cargo/etcds@0.27.3",
       "dependsOn": [
         "pkg:cargo/bytes@1.12.1",
         "pkg:cargo/clap@4.6.7",
@@ -15729,7 +15729,7 @@
         "pkg:cargo/serde@1.0.229",
         "pkg:cargo/serde_json@1.0.157",
         "pkg:cargo/shims@0.1.0",
-        "pkg:cargo/signon@1.5.1",
+        "pkg:cargo/signon@1.5.2",
         "pkg:cargo/slog@2.8.2",
         "pkg:cargo/sloggers@2.2.0",
         "pkg:cargo/sqlx@0.9.0",
@@ -18215,7 +18215,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/rppd@0.3.1",
+      "ref": "pkg:cargo/rppd@0.3.2",
       "dependsOn": [
         "pkg:cargo/async-trait@0.1.92",
         "pkg:cargo/base64@0.23.1",
@@ -18225,7 +18225,7 @@
         "pkg:cargo/dns-lookup@4.0.2",
         "pkg:cargo/ed25519-dalek@3.0.0",
         "pkg:cargo/etcd-client@0.21.1",
-        "pkg:cargo/etcds@0.27.2",
+        "pkg:cargo/etcds@0.27.3",
         "pkg:cargo/jiff@1.0.3",
         "pkg:cargo/monty-pool@1.7.0",
         "pkg:cargo/monty-types@1.7.0",
@@ -18895,7 +18895,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/signon@1.5.1",
+      "ref": "pkg:cargo/signon@1.5.2",
       "dependsOn": [
         "pkg:cargo/anyhow@1.0.104",
         "pkg:cargo/argon2@0.5.3",
@@ -20475,7 +20475,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/yt-core-proto@1.21.18",
+      "ref": "pkg:cargo/yt-core-proto@1.21.19",
       "dependsOn": [
         "pkg:cargo/diff_doc@1.2.0",
         "pkg:cargo/prost@0.14.4",
@@ -20506,11 +20506,11 @@
         "pkg:cargo/tonic@0.14.11",
         "pkg:cargo/tower@0.5.3",
         "pkg:cargo/uuid@1.28.0",
-        "pkg:cargo/yt-core-proto@1.21.18"
+        "pkg:cargo/yt-core-proto@1.21.19"
       ]
     },
     {
-      "ref": "pkg:cargo/ytctl@1.21.25",
+      "ref": "pkg:cargo/ytctl@1.21.27",
       "dependsOn": [
         "pkg:cargo/aes-gcm@0.11.1",
         "pkg:cargo/aes@0.9.3",
@@ -20546,7 +20546,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytserv@1.21.25",
+      "ref": "pkg:cargo/ytserv@1.21.27",
       "dependsOn": [
         "pkg:cargo/arrow@60.2.0",
         "pkg:cargo/async-trait@0.1.92",
@@ -20560,7 +20560,7 @@
         "pkg:cargo/diff_data@0.4.1",
         "pkg:cargo/diff_doc@1.2.0",
         "pkg:cargo/dns-lookup@4.0.2",
-        "pkg:cargo/etcds@0.27.2",
+        "pkg:cargo/etcds@0.27.3",
         "pkg:cargo/futures-util@0.3.34",
         "pkg:cargo/futures@0.3.34",
         "pkg:cargo/hickory-server@0.26.3",
@@ -20588,7 +20588,7 @@
         "pkg:cargo/ron@0.12.2",
         "pkg:cargo/roxmltree@0.21.1",
         "pkg:cargo/rppd-common@0.2.5",
-        "pkg:cargo/rppd@0.3.1",
+        "pkg:cargo/rppd@0.3.2",
         "pkg:cargo/rsa@0.10.0",
         "pkg:cargo/rust-i18n@4.2.4",
         "pkg:cargo/rustix@1.1.5",
@@ -20611,7 +20611,7 @@
         "pkg:cargo/tokio@1.54.1",
         "pkg:cargo/tracing-subscriber@0.3.23",
         "pkg:cargo/uuid@1.28.0",
-        "pkg:cargo/yt-core-proto@1.21.18",
+        "pkg:cargo/yt-core-proto@1.21.19",
         "pkg:cargo/ytct@1.21.0",
         "pkg:cargo/zeroize@1.9.1",
         "pkg:cargo/zip@9.1.0"

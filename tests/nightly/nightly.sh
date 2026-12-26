@@ -752,6 +752,13 @@ build() {
 	if [ -d "$GIT_ROOT/etcd" ]; then
 		(cd "$GIT_ROOT/etcd" && cargo build --release --example yxetcd) || { echo "  FAIL  build: etcd's yxetcd"; return 1; }
 	fi
+	# [ytglobal] its image, here: its closed parts compile for 12-23 minutes when their versions went up, which is
+	# no test's time, and in the suite's hour, beside the release's build, left the tests 35 minutes (2026-12-26).
+	# Not made: that suite fails and says so, the rest of the run goes on
+	case " $NIGHTLY_SUITES " in *" ytglobal "*)
+		if ytg_image > "$LOGS/ytglobal-image.log" 2>&1; then : > "$LOGS/ytglobal-image.ok"
+		else echo "  WARN  build: ytglobal's image not made ($LOGS/ytglobal-image.log)"; fi ;;
+	esac
 	echo "  OK    built $(basename "$DEB")"
 }
 
@@ -1015,20 +1022,36 @@ s_pgbench_m2m() {
 # [ytglobal] YT global's free tier from sign-up to wipe, its separation and its bans (ytglobal/50_e2e.sh), on
 # YX_HOST: the node made on an image of this run's deb, with the parts that are not published - by yt-cluster's
 # docker/yt-mt/e2e-image.sh, the image GitHub's ytglobal.yml runs too, never pushed here. The node's and the
-# cells' logs of a failed run in the run's logs (ytglobal/); its container goes either way
-s_ytglobal() {
-	local make="$YT_PGXT/docker/yt-mt/e2e-image.sh" base=dbinvent/yt-mt-base rc=0
-	[ -x "$make" ] || { echo "SKIP ytglobal: no checkout of the parts that are not published"; return 77; }
+# cells' logs of a failed run in the run's logs (ytglobal/, ytglobal-fn/); its containers go either way
+YTG_MAKE="$YT_PGXT/docker/yt-mt/e2e-image.sh"; YTG_E2E_IMAGE=dbinvent/yt-global-e2e:local
+# ytg_image: that image and yt-sqlite's extension, made in the build step (build)
+ytg_image() (
+	base=dbinvent/yt-mt-base
+	[ -x "$YTG_MAKE" ] || { echo "no checkout of the parts that are not published"; exit 1; }
 	[ "${YX_HOST:-local}" = local ] || export DOCKER_HOST="ssh://$YX_HOST"
 	DEB="$DEB" PUSH=0 TRIVY_GATE=0 IMAGE="$base" REPO_DIR="$REPO_DIR" INFRA_APT="$INFRA_APT" "$DIST/docker/publish.sh" "$DEB_V" \
-		|| { echo "  FAIL  ytglobal: no image of $(basename "$DEB")"; return 1; }
-	BASE="$base:$DEB_V" "$make" || { echo "  FAIL  ytglobal: the node's image not built ($make)"; return 1; }
-	(cd "$YT_LITE/yt-sqlite" && cargo build --release) || { echo "  FAIL  ytglobal: yt-sqlite's extension not built"; return 1; }
-	YTG_LOGS="$LOGS/ytglobal" "$TESTS/ytglobal/e2e_image.sh" dbinvent/yt-global-e2e:local || rc=1
+		|| { echo "no image of $(basename "$DEB")"; exit 1; }
+	BASE="$base:$DEB_V" "$YTG_MAKE" || { echo "the node's image not built ($YTG_MAKE)"; exit 1; }
+	cd "$YT_LITE/yt-sqlite" && cargo build --release || { echo "yt-sqlite's extension not built"; exit 1; }
+)
+# The functions' lines (F: 47_functions.sh, 23 minutes) in a run of their own beside the rest, each on a node, with a
+# name and ports of its own: one after the other they no longer fit the suite's hour, nor the 55 minutes the e2e's
+# devices live. Their output after the rest's, so the counts read whole
+s_ytglobal() {
+	local rc=0 fn_pid fn_out="$LOGS/ytglobal-fn.out"
+	[ -x "$YTG_MAKE" ] || { echo "SKIP ytglobal: no checkout of the parts that are not published"; return 77; }
+	[ "${YX_HOST:-local}" = local ] || export DOCKER_HOST="ssh://$YX_HOST"
+	[ -e "$LOGS/ytglobal-image.ok" ] || { tail -n 40 "$LOGS/ytglobal-image.log" | sed 's/^/   | /'
+		echo "  FAIL  ytglobal: its image was not made in the build step (ytglobal-image.log)"; return 1; }
+	YTG_ONLY=functions.sh YTG_E2E_NAME=ytg-fn YTG_E2E_PORT=17452 YTG_STUB_PORT=17465 YTG_DEV_PORT=17466 \
+		YTG_LOGS="$LOGS/ytglobal-fn" "$TESTS/ytglobal/e2e_image.sh" "$YTG_E2E_IMAGE" > "$fn_out" 2>&1 & fn_pid=$!
+	YTG_SKIP=functions.sh YTG_LOGS="$LOGS/ytglobal" "$TESTS/ytglobal/e2e_image.sh" "$YTG_E2E_IMAGE" || rc=1
+	wait "$fn_pid" || rc=1
+	cat "$fn_out"; rm -f "$fn_out"
 	# the build that serves on that host, when one does, taken over with its data by this one
 	local up="$YT_PGXT/docker/yt-mt/upgrade-check.sh"
 	[ ! -x "$up" ] || "$up" || rc=1
-	on_docker_host "docker rm -f ytg-e2e >/dev/null 2>&1; docker volume rm ytg-e2e >/dev/null 2>&1; true" || true
+	on_docker_host "docker rm -f ytg-e2e ytg-fn >/dev/null 2>&1; docker volume rm ytg-e2e ytg-fn >/dev/null 2>&1; true" || true
 	return $rc
 }
 # a failed suite's node logs, one file per container, before the next suite's
