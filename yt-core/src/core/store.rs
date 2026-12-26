@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use tokio::sync::Mutex;
 use yt_core_proto::base::{BaseApi, PeerUuid};
 use yt_core_proto::db::DbInputEntity;
-use yt_core_proto::link::{RelayBatch, RelayItem};
+use yt_core_proto::link::{CellPos, RelayBatch, RelayItem};
 
 use super::pos::{to_pos, Pos};
 use super::route::Flow;
@@ -142,6 +142,12 @@ impl Node {
 		}
 	}
 
+	/// [ukey] The user whose session keys are held; an error when the cluster handed none
+	#[cfg(feature = "tls")]
+	pub fn key_user(&self) -> Result<String, String> {
+		self.user_keys.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|k| k.user.clone()).ok_or_else(crate::ukey::no_user_keys)
+	}
+
 	/// [dpop] YT global 2.20: the user's access token for every link call from now, with a proof
 	/// signed by this node's TLS key (`crate::dpop`); `None` or empty: none. A gateway refuses a call
 	/// without one; a node linked to a cluster directly needs none
@@ -215,6 +221,15 @@ pub async fn cursor(node: &Node, _src: &str) -> Option<Pos> {
 		return db.cursor().await.ok().flatten();
 	}
 	*node.cursor.lock().await
+}
+
+/// [cells] How far this node took what the other cells of its database delivered, for a fetch to ask for more: with no
+/// node when it took none yet; none without a database.
+pub async fn cells(node: &Node) -> Option<CellPos> {
+	match &node.db {
+		Some(db) => db.cells().await.ok().flatten(),
+		None => None,
+	}
 }
 
 /// What goes up after `from`: the outbox, every row of it - a lite node writes

@@ -1025,6 +1025,9 @@ s_ytglobal() {
 	BASE="$base:$DEB_V" "$make" || { echo "  FAIL  ytglobal: the node's image not built ($make)"; return 1; }
 	(cd "$YT_LITE/yt-sqlite" && cargo build --release) || { echo "  FAIL  ytglobal: yt-sqlite's extension not built"; return 1; }
 	YTG_LOGS="$LOGS/ytglobal" "$TESTS/ytglobal/e2e_image.sh" dbinvent/yt-global-e2e:local || rc=1
+	# the build that serves on that host, when one does, taken over with its data by this one
+	local up="$YT_PGXT/docker/yt-mt/upgrade-check.sh"
+	[ ! -x "$up" ] || "$up" || rc=1
 	on_docker_host "docker rm -f ytg-e2e >/dev/null 2>&1; docker volume rm ytg-e2e >/dev/null 2>&1; true" || true
 	return $rc
 }

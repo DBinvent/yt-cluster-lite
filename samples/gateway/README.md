@@ -45,6 +45,9 @@ Then any of these, with `GATEWAY`, `GATEWAY_UUID`, `KEY_DIR`, `TENANT`, `CELL_US
 Each writes `/a/<t>/o/<user>/hello` - the user's outbox, the one range a cell writes - and reads
 `/a/<t>/d/<user>/`, what reaches the user. The tenant's `g/` is readable too; nothing else is.
 
+`/a/<t>/d/<user>/secret/<name>` is the user's own secret of that name, sealed: a client can watch it to hear of a change,
+and reads the value with `yt_secret(name)` on the node's side.
+
 ## What the gateway refuses
 
 A call with no session, another user's, one for another database or another device's key, an expired

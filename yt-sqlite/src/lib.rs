@@ -21,6 +21,8 @@
 //!   for the token's checks, not for an operator. The token is held in memory only, never in
 //!   the file, and sent until a sign-in is granted
 //! - `yt_unlink()` stop the link of this database file
+//! - `yt_secret(name)`, `yt_secret_put(name, value)`, `yt_secret_remove(name)`, `yt_secrets()` [user-secret] the own
+//!   secrets of the user this file is a cell of: the same on each of its devices, read by no other user
 //! - `yt_info()` where the link is, as JSON
 mod conn;
 mod link;
@@ -31,12 +33,13 @@ use std::path::PathBuf;
 use std::task::{Context as Cx, Poll, Waker};
 
 use rusqlite::functions::{Context, FunctionFlags};
-use rusqlite::types::ValueRef;
+use rusqlite::types::{Value as SqlValue, ValueRef};
 use rusqlite::{ffi, Connection, Error, OptionalExtension, Result};
 use serde_json::json;
 use yt_core::db::Db;
 use yt_core::lite::Lite;
 use yt_core_proto::uuid::{Builder, Uuid};
+use zeroize::Zeroizing;
 
 use crate::conn::Sqlite;
 
@@ -173,6 +176,34 @@ fn init(db: Connection) -> Result<bool> {
 		let file = path(&caller(c)?);
 		link::with(&file, |l| l.node.open_for_user(&column, &pk, &env).map(|v| v.to_vec()))
 			.ok_or_else(|| user(yt_core::lite::not_linked()))?.map(Some).map_err(user)
+	})?;
+	// [user-secret] the own secrets of the user this database is a cell of, asked of the cluster and opened here; none
+	// is written in the file (yt_core::secret). `yt_secret(name)`: its value - text, or a blob when it is none - or NULL
+	db.create_scalar_function("yt_secret", 1, f, |c| {
+		let (file, name) = (path(&caller(c)?), text(c, 0)?);
+		let v = link::ask(&file, |n| async move { n.secret_get(&name).await }).map_err(user)?;
+		Ok(v.map(|v| match std::str::from_utf8(&v) {
+			Ok(t) => SqlValue::Text(t.to_string()),
+			Err(_) => SqlValue::Blob(v.to_vec()),
+		}))
+	})?;
+	db.create_scalar_function("yt_secret_put", 2, f, |c| {
+		let (file, name, value) = (path(&caller(c)?), text(c, 0)?, Zeroizing::new(bytes(c, 1)?));
+		if matches!(c.get_raw(1), ValueRef::Null) {
+			return Err(user(yt_core::secret::no_value(&name)));
+		}
+		let said = name.clone();
+		link::ask(&file, |n| async move { n.secret_put(&name, &value).await }).map(|_| said).map_err(user)
+	})?;
+	// whether there was one
+	db.create_scalar_function("yt_secret_remove", 1, f, |c| {
+		let (file, name) = (path(&caller(c)?), text(c, 0)?);
+		link::ask(&file, |n| async move { n.secret_remove(&name).await }).map_err(user)
+	})?;
+	// their names, a JSON array
+	db.create_scalar_function("yt_secrets", 0, f, |c| {
+		let file = path(&caller(c)?);
+		link::ask(&file, |n| async move { n.secret_names().await }).map(|n| json!(n).to_string()).map_err(user)
 	})?;
 	// a closure, not `info` itself: the function's lifetimes are not the bound's (E0631)
 	#[allow(clippy::redundant_closure)]

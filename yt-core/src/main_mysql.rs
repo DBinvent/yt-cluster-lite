@@ -6,6 +6,7 @@
 //!                 [--root <SHA256:...>] [--key-dir <dir>] [--migrate <dir>] [--sync <schema.table,...>]
 //!                 [--attach <schema.table,...>]
 //!                 [--token <token> | --token @<file>] [--access-token <token> | --access-token @<file>]
+//!                 [--secret list | get:<name> | put:<name> | remove:<name>]
 //!   yt-lite-mysql <url> --migrate <dir> --once
 //!
 //! - `<url>`: `mysql://user:password@host:3306/database` - the database the node serves.
@@ -26,6 +27,9 @@
 //! - `--access-token` [dpop] YT global 2.20: behind a gateway, every link call carries the user's
 //!   access token and a proof by the node's TLS key. `@<file>`: read again every minute - the
 //!   application writes a new token there before the old one expires.
+//! - `--secret` [user-secret]: with the options the node runs with - one of its user's own secrets read (to the
+//!   standard output, as it is), set (from the standard input), removed, or their names, then the end; the node
+//!   itself goes on running (yt_core::secret).
 mod banner;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -59,6 +63,7 @@ fn usage() -> &'static str {
 	 \x20             [--root <SHA256:...>] [--key-dir <dir>] [--migrate <dir>] [--sync <schema.table,...>]\n\
 	 \x20             [--attach <schema.table,...>]\n\
 	 \x20             [--token <token> | --token @<file>] [--access-token <token> | --access-token @<file>]\n\
+	 \x20             [--secret list | get:<name> | put:<name> | remove:<name>]\n\
 	 yt-lite-mysql <url> --migrate <dir> --once"
 }
 
@@ -86,6 +91,12 @@ fn value_of(opt: &str, v: &str) -> Result<Option<String>, String> {
 	Ok(Some(t.trim().to_string()).filter(|t| !t.is_empty()))
 }
 
+/// Where the node's key and certificate are
+fn key_dir(m: &BTreeMap<String, String>, uuid: &str) -> PathBuf {
+	m.get("key-dir").map(PathBuf::from)
+		.unwrap_or_else(|| PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".yt-lite").join(uuid))
+}
+
 /// [dpop] how often `--access-token @<file>` is read again
 const ACCESS_REREAD: std::time::Duration = std::time::Duration::from_secs(60);
 
@@ -101,7 +112,20 @@ async fn run(url: &str, m: &BTreeMap<String, String>) -> Result<(), String> {
 		}
 		Some((uuid, hosts))
 	};
+	let ask = m.get("secret").map(|v| yt_core::secret::Ask::parse(v)).transpose()?;
 	let store = Arc::new(Mysql::open(url, &cluster_db).await?);
+	if let Some(ask) = ask {
+		let (uuid, hosts) = link.ok_or_else(|| usage().to_string())?;
+		let tls = Arc::new(yt_core::tls::Tls::open(&key_dir(m, &uuid.to_string()), &uuid.to_string(), m.get("root").map(|s| s.as_str()))?);
+		let node = Node::with_db(uuid.as_u128(), hosts, store).with_tls(tls);
+		// the session its calls carry: the one of now, or the join's
+		let session = match m.get("access-token") {
+			Some(v) => value_of("access-token", v)?,
+			None => m.get("token").map(|v| token_of(v)).transpose()?.flatten(),
+		};
+		node.use_access_token(session.as_deref());
+		return yt_core::secret::once(&node, &ask, &mut std::io::stdin(), &mut std::io::stdout()).await;
+	}
 	if let Some(dir) = m.get("migrate") {
 		let r = store.migrate_dir(&*store, &PathBuf::from(dir)).await?;
 		for (f, what) in &r.ran {
@@ -129,8 +153,7 @@ async fn run(url: &str, m: &BTreeMap<String, String>) -> Result<(), String> {
 	}
 	let Some((uuid, hosts)) = link else { return Ok(()) };
 	let uuid_s = uuid.to_string();
-	let key_dir = m.get("key-dir").map(PathBuf::from)
-		.unwrap_or_else(|| PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".yt-lite").join(&uuid_s));
+	let key_dir = key_dir(m, &uuid_s);
 	let tls = Arc::new(yt_core::tls::Tls::open(&key_dir, &uuid_s, m.get("root").map(|s| s.as_str()))?);
 	say(&format!("fingerprint {}", tls.fingerprint()));
 	say(&format!("approve on the cluster's leader: ytctl --skv-approve {} --fingerprint {}", uuid_s, tls.fingerprint()));

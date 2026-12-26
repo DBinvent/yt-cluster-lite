@@ -63,6 +63,8 @@ pub struct Link {
 	pub upper: Vec<String>,
 	/// [dpop] the node: the application's access token given to it (`yt_access_token`)
 	pub node: Arc<Node>,
+	/// [user-secret] the link's runtime: a call an SQL function makes runs there (`ask`)
+	runtime: tokio::runtime::Handle,
 }
 
 impl Link {
@@ -112,11 +114,12 @@ pub fn start(s: Settings) -> Result<String, String> {
 	let stop = Arc::new(AtomicBool::new(false));
 	let (st, w, sp) = (status.clone(), words.clone(), stop.clone());
 	let held = node.clone();
+	let runtime = rt.handle().clone();
 	let thread = std::thread::Builder::new().name("yt-link".into())
 		.spawn(move || rt.block_on(leaf::run_until(node, st, move |m| said(&w, m), sp)))
 		.map_err(|e| e.to_string())?;
 	all.insert(s.path.clone(), Link { stop, thread: Some(thread), status, said: words, store, uuid: s.uuid,
-		fingerprint: fingerprint.clone(), cluster_db: s.cluster_db, upper: s.upper, node: held });
+		fingerprint: fingerprint.clone(), cluster_db: s.cluster_db, upper: s.upper, node: held, runtime });
 	Ok(fingerprint)
 }
 
@@ -134,6 +137,24 @@ pub fn stop(path: &str) -> bool {
 		}
 		None => false,
 	}
+}
+
+/// [user-secret] how long an SQL function waits for the cluster above
+const ASK: Duration = Duration::from_secs(15);
+
+/// [user-secret] A call to the cluster above from an SQL function: `f` on the node of `path`, run on the link's
+/// runtime - the application's thread may be inside a runtime of its own - and waited for, the registry free meanwhile
+pub fn ask<T, F>(path: &str, f: impl FnOnce(Arc<Node>) -> F) -> Result<T, String>
+where T: Send + 'static, F: std::future::Future<Output = Result<T, String>> + Send + 'static {
+	let (node, runtime) = with(path, |l| (l.node.clone(), l.runtime.clone())).ok_or_else(yt_core::lite::not_linked)?;
+	let (send, answer) = std::sync::mpsc::channel();
+	let call = f(node);
+	runtime.spawn(async move {
+		let r = tokio::time::timeout(ASK, call).await.unwrap_or_else(|_| Err(yt_core::secret::late(ASK)));
+		let _ = send.send(r);
+	});
+	// unlinked meanwhile: the runtime ends, and the call with it
+	answer.recv().unwrap_or_else(|_| Err(yt_core::lite::not_linked()))
 }
 
 /// What `f` takes from the link of `path`, if it is linked.

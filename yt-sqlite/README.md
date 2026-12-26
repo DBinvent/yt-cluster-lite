@@ -2,7 +2,8 @@
 
 A SQLite loadable extension, `yt`. Load it into SQLite, set up the tables to sync, and link
 the database file to a YT cluster. The rows written to those tables go up to the cluster.
-What the cluster holds of them comes down. It syncs both ways, as
+What the cluster holds of them comes down, and for a device of a YT global database so does what
+the user's other devices write, while they are linked. It syncs both ways, as
 [yt-lite](../yt-core/README.md#yt-lite) does beside PostgreSQL and the
 [Turso form](../yt-core/README.md#inside-an-application-turso) does inside an application.
 All three use one store: `yt-core/src/lite.rs`.
@@ -51,6 +52,10 @@ c.load_extension("./yt")
 | `yt_cell_key()` | The thumbprint of this device's key (RFC 7638, 43 characters), before the file links or after. An application whose users are its own (YT global) sends it to its sign-in and gets a session made for this device alone (`cnf.jkt`), then links with that. The key is made on the first call and kept in the key directory (`cell.key`): the same after a restart. |
 | `yt_access_token(token)` | A YT global cell behind a gateway: every link call from now carries the user's access token and a proof by the node's TLS key (DPoP). Give a new one before it expires; `NULL` or `''` takes it away. A join's token (`yt_link(upper, upper_root, token)`) is that token too until another is given. False: not linked. Held in memory only. |
 | `yt_cell_identity()` | The node's TLS identity for the application's own etcd client through the gateway: `cell.key` and `cell.crt` written in its key directory, their paths returned, one a line. Again after every start - the certificate is new each time, the key stays. Refused before the link (YT-E088) or before the node's CA is countersigned. See [samples/gateway](../samples/gateway/README.md). |
+| `yt_secret(name)` | The value of a secret of the user this file is a cell of (YT global), the same on each of that user's devices and read by no other user; `NULL` when there is none. Text, or a blob when it is not UTF-8. It is asked of the cluster each time and kept in no file here, so it needs the link: the call waits for the answer on its own thread, 15 seconds at most (YT-E095). Call it outside a transaction, which would hold the file meanwhile, and in an async application where blocking is allowed. |
+| `yt_secret_put(name, value)` | Sets it: the value is sealed here, under a key of that user alone, before it leaves the device. A name is 1 to 64 of `A-Z a-z 0-9 _ . -`, a value 4096 bytes at most, a user has 32 at most and changes 30 a minute. Returns the name; a `NULL` value is refused (YT-E097). |
+| `yt_secret_remove(name)` | Removes it from every device; false when there was none. |
+| `yt_secrets()` | The names of the user's secrets, a JSON array. |
 | `yt_unlink()` | Stops the link of this database file, once its turn ends: the call waits up to a second. It returns false when the file was not linked. |
 | `yt_migrate(dir)` | Deploys a directory of sge's files here - `S<version>__name.yaml` schemas (the cluster's PostgreSQL ones, mapped for SQLite, each column's PostgreSQL type kept in `yt_columns`), `V<version>__name.sql` scripts once, `R__name.sql` again when changed, each kept in `yt_migrations` - then sets up each table they name with a primary key as `yt_setup` does. Says what it did, one line a file; empty when nothing changed. Run it again after a schema change. When the application's environment sets `YT_MIGRATE_DIRS` (directories apart by `:`), only a directory under one of them is read, and no file of it that links out; unset, any. |
 | `yt_info()` | Where the link is, as JSON: `linked`, `granted`, `tls`, `caught_up`, `waiting` (rows not yet passed by the cluster), `problem`, the counts of rows not held or not synced, the last batch from above that failed (`apply_error`) and the link's last messages (`said`). |

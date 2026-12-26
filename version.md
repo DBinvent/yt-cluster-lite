@@ -1,1 +1,1 @@
-1.21.18 - a database with rows of before joins with them (yt_attach); a new table is filled on joined devices; samples/app
+1.21.19 - a user's own secrets on each of its devices: yt_secret() in SQLite, --secret beside PostgreSQL and MySQL

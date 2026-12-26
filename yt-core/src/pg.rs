@@ -23,7 +23,7 @@
 //!   cluster node - `yt_setup` writes it with the trigger - each the ways its value says. A
 //!   table with none: what comes down for it is not applied, its writes are not sent; both
 //!   counted (yt_info `rows_not_synced_here`).
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::str::FromStr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -33,7 +33,7 @@ use tokio::sync::{Mutex, MutexGuard};
 use tokio_postgres::types::ToSql;
 use tokio_postgres::{Client, NoTls};
 use yt_core_proto::db::{DbAction, DbInputEntity};
-use yt_core_proto::link::{RelayBatch, RelayItem};
+use yt_core_proto::link::{CellPos, RelayBatch, RelayItem};
 use yt_core_proto::{base::{var_type::Value, ColumnRef, TableRef, VarType}, MAX_SUBTERM};
 
 use crate::core::pos::{to_pos, Pos};
@@ -87,6 +87,8 @@ pub struct Pg {
 	counted: Mutex<Pos>,
 	/// [fill] the tables whole asked for a new one: not answered yet, and when
 	filling: std::sync::Mutex<(bool, Option<Instant>)>,
+	/// [cells] the tables whole came while a write of this node's own waited, and were not taken
+	whole_waits: std::sync::atomic::AtomicBool,
 }
 
 /// `yt_position`'s row of how far this node applied what came down
@@ -94,6 +96,8 @@ const CURSOR: &str = "cursor";
 /// [fill] ... and, before a table's name: it is new in this database since the node joined, the cluster's rows of before
 /// are not here yet (crate::migrate writes it too)
 pub(crate) const NEW: &str = "new ";
+/// [cells] ... and, before a node's uuid: how far this one took the other cells' rows of that node's list
+const CELLS: &str = "cells ";
 /// [fill] the tables whole are not asked for again sooner
 const FILL_EVERY: Duration = Duration::from_secs(600);
 
@@ -200,6 +204,68 @@ fn entity(db: &str, schema: &str, table: &str, cols: &[ImageCol], row: &[Option<
 		new_data, action: DbAction::Insert as i32, ..Default::default() })
 }
 
+/// [cells] A row's key: `schema.table`, and its key columns' values as text, by name
+type Key = (String, BTreeMap<String, String>);
+
+/// [cells] A row another cell of the database delivered, as it is put here: a statement and its parameters each
+struct CellRow {
+	key: Key,
+	/// its row locked before the outbox is looked at
+	lock: (String, Vec<Option<String>>),
+	delete: (String, Vec<Option<String>>),
+	/// the row as sent: over the one here (none: it is all key), or added; `None`: it is gone
+	put: Option<(Option<(String, Vec<Option<String>>)>, (String, Vec<Option<String>>))>,
+}
+
+/// [cells] The key of `row` in `data` - its new values, or its old ones; none without every key column there
+fn key_in(row: &DbInputEntity, data: &HashMap<u32, VarType>) -> Option<Key> {
+	let t = row.table.as_ref()?;
+	let k = t.columns.iter().filter(|c| c.pk).map(|c| Some((c.name.clone(), text(data.get(&c.attnum)?).ok()??)))
+		.collect::<Option<BTreeMap<_, _>>>()?;
+	(!k.is_empty()).then(|| (format!("{}.{}", t.schema, t.table), k))
+}
+
+/// [cells] `None`: a row with no key
+fn cell_row(row: &DbInputEntity, types: &HashMap<String, String>) -> Result<Option<CellRow>, String> {
+	let (Some(t), Some(key)) = (row.table.as_ref(), key_in(row, &row.new_data)) else { return Ok(None) };
+	let old: HashMap<u32, VarType> = row.new_data.iter().filter(|(a, _)| t.columns.iter().any(|c| c.pk && c.attnum == **a))
+		.map(|(a, v)| (*a, v.clone())).collect();
+	let as_ = |action: DbAction| statement(&DbInputEntity { action: action as i32, old_data: old.clone(), ..row.clone() }, types)
+		.map(|(sql, params, _)| (sql, params));
+	let delete = as_(DbAction::Delete)?;
+	let put = if row.action == DbAction::Insert as i32 {
+		let only_key = row.new_data.keys().all(|a| old.contains_key(a));
+		Some((if only_key { None } else { Some(as_(DbAction::Update)?) }, as_(DbAction::Insert)?))
+	} else { None };
+	// the delete's own condition, as a lock
+	let lock = (format!("{} FOR UPDATE", delete.0.replacen("DELETE FROM", "SELECT 1 FROM", 1)), delete.1.clone());
+	Ok(Some(CellRow { key, lock, delete, put }))
+}
+
+/// [cells] The rows put; `anew`: every one taken out first, then in - one's unique value may have gone to another
+async fn put_cells(tx: &tokio_postgres::Transaction<'_>, cells: &[&CellRow], anew: bool) -> Result<(), String> {
+	let run = |s: &(String, Vec<Option<String>>)| {
+		let (sql, params) = s.clone();
+		async move {
+			let refs: Vec<&(dyn ToSql + Sync)> = params.iter().map(|p| p as &(dyn ToSql + Sync)).collect();
+			tx.execute(sql.as_str(), &refs).await.map_err(|x| t!("lite-statement", sql = sql, error = x))
+		}
+	};
+	for r in cells.iter().filter(|r| anew || r.put.is_none()) {
+		run(&r.delete).await?;
+	}
+	for (update, insert) in cells.iter().filter_map(|r| r.put.as_ref()) {
+		let there = match update {
+			Some(u) if !anew => run(u).await? > 0,
+			_ => false,
+		};
+		if !there {
+			run(insert).await?;
+		}
+	}
+	Ok(())
+}
+
 /// The position after `p`: a term holds at most MAX_SUBTERM subterms.
 pub fn next_pos(p: Pos) -> Pos {
 	if p.1 >= MAX_SUBTERM { (p.0 + 1, 1) } else { (p.0.max(1), p.1 + 1) }
@@ -266,7 +332,7 @@ impl Pg {
 			cluster_db: cluster_db.unwrap_or_else(|| db.clone()), db, last: Mutex::new((1, 0)), types: Mutex::new(HashMap::new()),
 			missed: AtomicU64::new(0), not_held: AtomicU64::new(0), apply_error: std::sync::Mutex::new(String::new()),
 			unknown: AtomicU64::new(0), not_synced: AtomicU64::new(0), syncs: Mutex::new((None, HashMap::new())),
-			counted: Mutex::new((0, 0)), filling: Default::default() };
+			counted: Mutex::new((0, 0)), filling: Default::default(), whole_waits: Default::default() };
 		let last = pg.position("last").await?.unwrap_or((1, 0));
 		*pg.last.lock().await = last;
 		Ok(pg)
@@ -487,6 +553,25 @@ impl Pg {
 		self.position(CURSOR).await
 	}
 
+	/// [cells] How far this node took the other cells' rows: with no node when none yet. `None` while a write of its own
+	/// waits and the answer is the tables whole - with no place yet, or one too old: they are not taken until it is sent
+	pub async fn cells(&self) -> Result<Option<CellPos>, String> {
+		let r = {
+			let c = self.session(&self.capture).await?;
+			c.query_opt(&format!("SELECT name, term FROM {}.yt_position WHERE name LIKE $1 LIMIT 1", ident(&self.schema)), &[&format!("{}%", CELLS)])
+				.await.map_err(e("yt_position"))?
+		};
+		let place = r.map(|r| CellPos { node: r.get::<_, String>(0)[CELLS.len()..].to_string(), seq: r.get::<_, i64>(1) as u64 });
+		if place.is_some() && !self.whole_waits.load(Ordering::Relaxed) {
+			return Ok(place);
+		}
+		if self.waiting().await? > 0 {
+			return Ok(None);
+		}
+		self.whole_waits.store(false, Ordering::Relaxed);
+		Ok(Some(place.unwrap_or_default()))
+	}
+
 	/// [fill] The tables new in this database, whose rows of before are not here yet
 	async fn new_tables(&self) -> Result<Vec<String>, String> {
 		let c = self.session(&self.capture).await?;
@@ -648,9 +733,11 @@ impl Pg {
 				.await.map_err(e("yt_position"))?;
 		}
 		// [reseed] the tables' whole content: taken wherever the cursor is
-		if Some(upto) <= at && !batch.reseed {
+		if Some(upto) <= at && !batch.reseed && batch.cells_upto.is_none() {
 			return Ok(at);
 		}
+		// [cells] the other cells' rows may come with nothing new of the history: its cursor never goes back
+		let upto = if batch.reseed { upto } else { at.map_or(upto, |a| a.max(upto)) };
 		let mut plans = Vec::new();
 		let (mut not_held, mut not_synced) = (0, 0);
 		let syncs = self.syncs_now().await?;
@@ -665,6 +752,7 @@ impl Pg {
 		if batch.reseed && fill.is_none() {
 			let waiting = self.waiting().await?;
 			if waiting > 0 {
+				self.whole_waits.store(true, Ordering::Relaxed);
 				return Err(t!("lite-reseed-waits", n = waiting));
 			}
 			// the tables the source names only: one it does not send is kept as it is
@@ -709,9 +797,25 @@ impl Pg {
 				}
 			}
 		}
+		let mut cells = Vec::new();
+		for row in &batch.cells {
+			let t = row.table.as_ref().ok_or_else(|| t!("lite-row-no-table"))?;
+			if t.db != self.cluster_db {
+				not_held += 1;
+			} else if !syncs.get(&format!("{}.{}", t.schema, t.table)).is_some_and(|s| s.down) {
+				not_synced += 1;
+			} else {
+				match self.columns(&c, &t.schema, &t.table).await? {
+					Some(types) => cells.extend(cell_row(row, &types)?),
+					None => not_held += 1,
+				}
+			}
+		}
+		// [fill] an answer to that alone moves no cursor
+		let cells_upto = batch.cells_upto.as_ref().filter(|_| fill.is_none());
 		let taken = match &fill { Some(f) => f.clone(), None if batch.reseed => self.new_tables().await?, None => vec![] };
 		let upto = if fill.is_some() { at.unwrap_or(upto) } else { upto };
-		let tx = c.transaction().await.map_err(e("the apply's transaction"))?;
+		let mut tx = c.transaction().await.map_err(e("the apply's transaction"))?;
 		tx.batch_execute("SET LOCAL yt.node = 'local'").await.map_err(e("the apply's transaction"))?;
 		let mut missed = 0;
 		for (sql, params, must_match) in &plans {
@@ -720,6 +824,32 @@ impl Pg {
 			if *must_match && n == 0 {
 				missed += 1;
 			}
+		}
+		if !cells.is_empty() {
+			// a write of the application's to one of these is over before the outbox is read, or waits for this one
+			for r in &cells {
+				let refs: Vec<&(dyn ToSql + Sync)> = r.lock.1.iter().map(|p| p as &(dyn ToSql + Sync)).collect();
+				tx.query(r.lock.0.as_str(), &refs).await.map_err(|x| t!("lite-statement", sql = r.lock.0, error = x))?;
+			}
+			let mut mine: BTreeSet<Key> = BTreeSet::new();
+			for r in tx.query(&format!("SELECT rows FROM {}.yt_outbox WHERE passed_at IS NULL", ident(&self.schema)), &[]).await.map_err(e("yt_outbox"))? {
+				let sent = RelayItem::decode(r.get::<_, Vec<u8>>(0).as_slice()).map_err(e("yt_outbox, a row's bytes"))?.data;
+				mine.extend(sent.iter().flat_map(|w| [key_in(w, &w.old_data), key_in(w, &w.new_data)]).flatten());
+			}
+			let put: Vec<&CellRow> = cells.iter().filter(|r| !mine.contains(&r.key)).collect();
+			let sp = tx.savepoint("yt_cells").await.map_err(e("the apply's transaction"))?;
+			if put_cells(&sp, &put, false).await.is_ok() {
+				sp.commit().await.map_err(e("the apply's transaction"))?;
+			} else {
+				sp.rollback().await.map_err(e("the apply's transaction"))?;
+				put_cells(&tx, &put, true).await?;
+			}
+		}
+		if let Some(p) = cells_upto {
+			let s = ident(&self.schema);
+			tx.execute(&format!("DELETE FROM {s}.yt_position WHERE name LIKE $1"), &[&format!("{}%", CELLS)]).await.map_err(e("yt_position"))?;
+			tx.execute(&format!("INSERT INTO {s}.yt_position (name, term, subterm) VALUES ($1, $2, 0)"), &[&format!("{}{}", CELLS, p.node), &(p.seq as i64)])
+				.await.map_err(e("yt_position"))?;
 		}
 		tx.execute(&format!("INSERT INTO {}.yt_position (name, term, subterm) VALUES ($1, $2, $3) \
 			ON CONFLICT (name) DO UPDATE SET term = EXCLUDED.term, subterm = EXCLUDED.subterm", ident(&self.schema)),
@@ -743,6 +873,9 @@ impl crate::db::Db for Pg {
 	}
 	async fn cursor(&self) -> Result<Option<Pos>, String> {
 		Pg::cursor(self).await
+	}
+	async fn cells(&self) -> Result<Option<CellPos>, String> {
+		Pg::cells(self).await
 	}
 	async fn fill(&self) -> bool {
 		self.asks_fill().await
@@ -891,6 +1024,22 @@ mod tests {
 		let (sql, _, m) = statement(&row(DbAction::Truncate, &[], &[]), &types()).unwrap();
 		assert!(!m);
 		assert_eq!(sql, "TRUNCATE \"public\".\"t\"");
+	}
+
+	/// [cells] a row another cell wrote: over the one here, or added; gone, deleted; its key as the outbox's rows have it
+	#[test]
+	fn another_cells_row_is_put_by_its_key() {
+		let r = cell_row(&row(DbAction::Insert, &[], &[(1, "7"), (2, "x")]), &types()).unwrap().unwrap();
+		let (update, insert) = r.put.unwrap();
+		assert!(insert.0.starts_with("INSERT INTO") && insert.0.ends_with("DO NOTHING"), "{}", insert.0);
+		let update = update.unwrap();
+		assert!(update.0.starts_with("UPDATE"), "{}", update.0);
+		assert_eq!(update.1, vec![Some("x".to_string()), Some("7".to_string())], "the key finds the row, it is not set");
+		assert!(r.lock.0.starts_with("SELECT 1 FROM") && r.lock.0.ends_with("FOR UPDATE"), "{}", r.lock.0);
+		assert_eq!(r.lock.1, vec![Some("7".to_string())]);
+		let waits = row(DbAction::Update, &[(1, "7"), (2, "w")], &[(1, "7"), (2, "x")]);
+		assert_eq!(key_in(&waits, &waits.new_data), Some(r.key));
+		assert!(cell_row(&row(DbAction::Delete, &[], &[(1, "7")]), &types()).unwrap().unwrap().put.is_none());
 	}
 
 	#[test]

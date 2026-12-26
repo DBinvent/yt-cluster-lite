@@ -23,6 +23,9 @@ service Link {
 	rpc fetch (RelayFetch) returns (RelayBatch) {}
 	// up: what the lower az - a lite node - committed, for the cluster above to apply
 	rpc deliver (RelayBatch) returns (RelayAck) {}
+	// [user-secret] the own secrets of the user a cell is bound to: read, set, removed, listed.
+	// Whose they are is the cluster's word - the caller's certificate and its approval - never the call's
+	rpc secret (SecretAsk) returns (SecretAnswer) {}
 }
 
 // A node's place relative to an az
@@ -102,6 +105,37 @@ message UserKey {
 	string db = 4;
 }
 
+enum SecretOp {
+	// the names of the user's secrets
+	SECRET_LIST = 0;
+	SECRET_GET = 1;
+	SECRET_PUT = 2;
+	SECRET_REMOVE = 3;
+}
+
+// [user-secret] A cell's call on its user's own secrets
+message SecretAsk {
+	base.BaseApi base = 1;
+	SecretOp op = 2;
+	// 1 to 64 of `A-Z a-z 0-9 _ . -`; none for a list
+	string name = 3;
+	// put: the value, sealed on the cell under the user's session key (UserKey) for the place
+	// `@secret/<name>` and the user - no plain value is sent
+	bytes sealed = 4;
+}
+
+message SecretAnswer {
+	base.BaseApi base = 1;
+	// get: the value as it was put, sealed; `found` false: there is none
+	bytes sealed = 2;
+	// get, remove: there was one of that name
+	bool found = 3;
+	// list: in order
+	repeated string names = 4;
+	// refused, and why; empty: done
+	string error = 5;
+}
+
 // A position in the SOURCE cluster's history: everything up to and including
 // this subterm of this term has been examined, whether it crossed or not.
 message RelayPos {
@@ -120,6 +154,17 @@ message RelayFetch {
 	RelayPos from = 3;
 	// at most this many rows in the answer (0: the source's default)
 	uint32 max_items = 4;
+	// [cells] a cell's place in what the other cells of its database delivered - with no node when it
+	// has none yet. Absent: a node that takes none of it (before 1.21.19, or no cell)
+	CellPos cells = 5;
+}
+
+// [cells] A place in the list a node keeps of the rows the cells of a database delivered to it: they are
+// in no cluster's history, so no RelayPos names them.
+message CellPos {
+	// the node whose list it is, by its uuid: each node numbers its own
+	string node = 1;
+	uint64 seq = 2;
 }
 
 // One committed subterm of the source cluster, with only its rows that cross.
@@ -154,6 +199,12 @@ message RelayBatch {
 	// [reseed] the tables `items` hold whole, as `<schema>.<table>` of the cell's database - each
 	// named, with rows or none: the receiver empties its copies of these only
 	repeated string seeded = 8;
+	// [cells] rows other cells of the caller's database delivered, each as it stands in the cluster now: an
+	// insert with every column - put in place of the row there, or added - or a delete by the key. Applied
+	// after `items`; a row a write of the receiver's own waits to go up for is left as it is
+	repeated db.DbInputEntity cells = 9;
+	// [cells] how far those go, for the next fetch; absent when the fetch named no place
+	CellPos cells_upto = 10;
 }
 
 // Where the receiver - for a hub, the slowest member it heard from - now is.

@@ -133,6 +133,24 @@ to.
 | `ca_fingerprint` | its CA |
 | `link_tls` | whether the cluster has countersigned the CA, and whether calls are TLS |
 
+### A user's own secrets
+
+A node that is a cell of a YT global database is bound to one user. What that user keeps secret - a token given to the
+application, a key it holds for them - is the same on each of the user's devices, and no other user reads it. The value is
+sealed on the device, under a session key of that user which the sign-in handed (`secret`, `ukey`); the cluster keeps it
+sealed and no file here holds it. Each call asks the cluster, so it needs the link.
+
+| Where | How |
+|---|---|
+| Rust | `Node::secret_get`, `secret_put`, `secret_remove`, `secret_names` |
+| SQLite | `yt_secret(name)`, `yt_secret_put(name, value)`, `yt_secret_remove(name)`, `yt_secrets()` ([yt-sqlite](../yt-sqlite/README.md)) |
+| beside PostgreSQL | `yt-lite <its own arguments> --secret get:<name>` |
+| beside MySQL | `yt-lite-mysql <its own arguments> --secret get:<name>` |
+
+`--secret` is `list`, `get:<name>` (the value to the standard output, nothing added), `put:<name>` (the value from the
+standard input) or `remove:<name>`. It is a process of its own that signs in as the node, asks and ends; the node goes on
+running. There is no SQL function for it in those two: a server may log a statement's text.
+
 ### Messages
 
 yt-lite says everything in one language (the `lang` setting). An error's message starts

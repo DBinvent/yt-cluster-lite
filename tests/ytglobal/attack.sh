@@ -203,13 +203,15 @@ else bad "A20 the developers' store: hostile [$h], refusals [$r], lift [$l]"; fi
 
 # ── A21 the free tier: ytproxy not published ─────────────────────────────────
 ports="$(rh "docker port $NAME" 2>&1 | tr '\n' ' ')" || true
-mkdir -p "$W/cfbin"; printf '#!/bin/sh\necho "cf $*" >&2\n' > "$W/cfbin/cf"; chmod +x "$W/cfbin/cf"
-free="$(PATH="$W/cfbin:$PATH" DRY=1 bash "$REPO_ROOT/docker/yt-mt/cloudflare.sh" 1 example.com 192.0.2.1 2>&1)" || true
-paid="$(PATH="$W/cfbin:$PATH" DRY=1 TIER=paid bash "$REPO_ROOT/docker/yt-mt/cloudflare.sh" 1 example.com 192.0.2.1 2>&1)" || true
+# a stand-in for cf: every list empty, each request it is given said on stderr
+mkdir -p "$W/cfbin"; printf '#!/bin/sh\necho "cf $*" >&2\necho "{\\"result\\":[]}"\n' > "$W/cfbin/cf"; chmod +x "$W/cfbin/cf"
+free="$(PATH="$W/cfbin:$PATH" DRY=1 SETTINGS='' bash "$REPO_ROOT/docker/yt-mt/cloudflare.sh" yt1 example.com 192.0.2.1 2>&1)" && fr=0 || fr=$?
+paid="$(PATH="$W/cfbin:$PATH" DRY=1 SETTINGS='' bash "$REPO_ROOT/docker/yt-mt/cloudflare.sh" ytp1 example.com 192.0.2.1 2>&1)" && pr=0 || pr=$?
 case "$ports" in *6432*|*5432*|*8083*|*7421*) bad "A21 the container publishes more than the door: [$ports]" ;;
-	*) if ! grep -q 'pg-m1' <<< "$free" && grep -q 'tcp://localhost:6432' <<< "$paid" && grep -q '"domain":"pg-m1.example.com"' <<< "$paid"; then
-		ok "A21 the free tier: the door published only ([$ports]); no pg-m1 route, DNS name or Access app for ytproxy - the paid tier's has them"
-	else bad "A21 the Cloudflare setup: free names pg-m1 [$(grep -c 'pg-m1' <<< "$free")], paid routes it [$(grep -c 'tcp://localhost:6432' <<< "$paid")]"; fi ;; esac
+	*) if [ "$fr$pr" = 00 ] && grep -q '"hostname":"yt1.example.com"' <<< "$free" && ! grep -qE 'pg-yt|:6432' <<< "$free" \
+		&& grep -q 'tcp://localhost:6432' <<< "$paid" && grep -q '"domain":"pg-ytp1.example.com"' <<< "$paid"; then
+		ok "A21 the free tier: the door published only ([$ports]); no pg-yt1 route, DNS name or Access app for ytproxy - the paid tier's has them"
+	else bad "A21 the Cloudflare setup: ended $fr and $pr; free names pg-yt1 or 6432 [$(grep -cE 'pg-yt|:6432' <<< "$free")], paid routes it [$(grep -c 'tcp://localhost:6432' <<< "$paid")]: $(tail -n 2 <<< "$free" | cut -c1-200)"; fi ;; esac
 
 # ── A22 guessed secrets at yui ───────────────────────────────────────────────
 codes="$(rh "docker exec -i $NAME bash -s" <<'SH'

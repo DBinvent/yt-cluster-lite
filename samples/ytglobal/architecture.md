@@ -47,9 +47,9 @@ loopback; the Tunnel is outbound only.
 | SQL | through the SQL proxy alone: row security by PostgreSQL (rls), a person entered with the extension's session lock; a frozen tenant's writes refused. The free tier's SQL is the web console's alone: its node gives the proxy no public name |
 | The link | the gateway: a cell's certificate chains to the cluster's CA; its session signed under its developer's certificate for that very database (an hour at most, the user a uuid); a DPoP proof per call by the cell's key, the session bound to that key (`cnf.jkt`); a replaced certificate or a blocked developer ends its users' calls, the open ones too; clients per tenant capped. ytserv takes a cell's name from the gateway's certificate alone |
 | A cell's rows | per table, its A row names the row's owner: `owner_column` (the row's user is the session's `sub`) or `owner_group` (a labac group); neither: shared. A cell's write of another user's row is refused at sync |
-| etcd | a tenant's prefixes only (its range `/a/<t>/`, its queues `/q/<db>/`, its cells' joins); keys, bytes and watchers capped per tenant |
+| etcd | a tenant's prefixes only (its range `/a/<t>/`, its queues `/q/<db>.<name>`, `/my_queues/<name>` in its functions, its cells' joins); keys, bytes and watchers capped per tenant |
 | Python | the developer's functions run in rppd's sandbox (Monty) only: any other runtime is held back for a tenant (RPPD-E209); their SQL runs as the database's owner role, their etcd within the tenant's prefixes; no host file, network or environment; time, memory, rate and calls a day capped |
-| Secrets | no plain secret in a database: env keys and notice routes' keys sealed by ytserv under the node's key, bound to the database and the name; the owner role sees a key's name and time alone |
+| Secrets | no plain secret in a database: env keys and notice routes' keys sealed by ytserv under the database's own key, bound to the database and the name; the owner role sees a key's name and time alone. A user's own secrets are sealed on its device under a key of that user in that database (`yt_secret_put`): the store and etcd's copy hold the sealed value, and another user's device opens none |
 
 ## The flows, as the end-to-end test runs them
 
@@ -104,7 +104,5 @@ loopback; the Tunnel is outbound only.
 
 ## Not built yet
 
-- The user and tenant key hierarchy: a user's master and session keys for its encrypted columns and its own secret
-  entries in etcd, kept by the tenant's master key (designed, a feature of etcd's client and yt-core).
 - The gateway: one upstream etcd watch per tenant fanned out by ranges.
 - The free tier's figures (writes a day, etcd and rppd ceilings) are not settled.

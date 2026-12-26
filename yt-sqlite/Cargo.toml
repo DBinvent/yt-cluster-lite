@@ -1,6 +1,6 @@
 [package]
 name = "yt-sqlite"
-version = "1.21.18"
+version = "1.21.19"
 edition = "2024"
 description = "YT Cluster lite as a SQLite loadable extension: a SQLite database as a lite node of a YT cluster, its tables synced both ways"
 authors = ["Vladimir Krinitsyn <v.krinitsyn@gmail.com>", "DBinvent <support@dbinvent.com>"]
@@ -35,6 +35,8 @@ rusqlite = { version = "~0.40", features = ["loadable_extension", "functions"] }
 tokio = { version = "^1.52", features = ["rt-multi-thread", "time", "sync"] }
 tonic = { version = "^0.14" }
 serde_json = "^1"
+# [user-secret] a value wiped once it is handed over
+zeroize = "^1.9"
 # OpenSSL built in: an extension loaded anywhere cannot count on the host's
 openssl = { version = "^0.10.66", features = ["vendored"] }
 

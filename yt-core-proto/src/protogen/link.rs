@@ -101,6 +101,40 @@ pub struct UserKey {
     #[prost(string, tag = "4")]
     pub db: ::prost::alloc::string::String,
 }
+/// \[user-secret\] A cell's call on its user's own secrets
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SecretAsk {
+    #[prost(message, optional, tag = "1")]
+    pub base: ::core::option::Option<super::base::BaseApi>,
+    #[prost(enumeration = "SecretOp", tag = "2")]
+    pub op: i32,
+    /// 1 to 64 of `A-Z a-z 0-9 _ . -`; none for a list
+    #[prost(string, tag = "3")]
+    pub name: ::prost::alloc::string::String,
+    /// put: the value, sealed on the cell under the user's session key (UserKey) for the place
+    /// `@secret/<name>` and the user - no plain value is sent
+    #[prost(bytes = "vec", tag = "4")]
+    pub sealed: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SecretAnswer {
+    #[prost(message, optional, tag = "1")]
+    pub base: ::core::option::Option<super::base::BaseApi>,
+    /// get: the value as it was put, sealed; `found` false: there is none
+    #[prost(bytes = "vec", tag = "2")]
+    pub sealed: ::prost::alloc::vec::Vec<u8>,
+    /// get, remove: there was one of that name
+    #[prost(bool, tag = "3")]
+    pub found: bool,
+    /// list: in order
+    #[prost(string, repeated, tag = "4")]
+    pub names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// refused, and why; empty: done
+    #[prost(string, tag = "5")]
+    pub error: ::prost::alloc::string::String,
+}
 /// A position in the SOURCE cluster's history: everything up to and including
 /// this subterm of this term has been examined, whether it crossed or not.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -128,6 +162,21 @@ pub struct RelayFetch {
     /// at most this many rows in the answer (0: the source's default)
     #[prost(uint32, tag = "4")]
     pub max_items: u32,
+    /// \[cells\] a cell's place in what the other cells of its database delivered - with no node when it
+    /// has none yet. Absent: a node that takes none of it (before 1.21.19, or no cell)
+    #[prost(message, optional, tag = "5")]
+    pub cells: ::core::option::Option<CellPos>,
+}
+/// \[cells\] A place in the list a node keeps of the rows the cells of a database delivered to it: they are
+/// in no cluster's history, so no RelayPos names them.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CellPos {
+    /// the node whose list it is, by its uuid: each node numbers its own
+    #[prost(string, tag = "1")]
+    pub node: ::prost::alloc::string::String,
+    #[prost(uint64, tag = "2")]
+    pub seq: u64,
 }
 /// One committed subterm of the source cluster, with only its rows that cross.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -175,6 +224,14 @@ pub struct RelayBatch {
     /// named, with rows or none: the receiver empties its copies of these only
     #[prost(string, repeated, tag = "8")]
     pub seeded: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// \[cells\] rows other cells of the caller's database delivered, each as it stands in the cluster now: an
+    /// insert with every column - put in place of the row there, or added - or a delete by the key. Applied
+    /// after `items`; a row a write of the receiver's own waits to go up for is left as it is
+    #[prost(message, repeated, tag = "9")]
+    pub cells: ::prost::alloc::vec::Vec<super::db::DbInputEntity>,
+    /// \[cells\] how far those go, for the next fetch; absent when the fetch named no place
+    #[prost(message, optional, tag = "10")]
+    pub cells_upto: ::core::option::Option<CellPos>,
 }
 /// Where the receiver - for a hub, the slowest member it heard from - now is.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -248,6 +305,40 @@ impl PeerAzLevel {
             "NEIGHBOR" => Some(Self::Neighbor),
             "UPPER" => Some(Self::Upper),
             "LOWER" => Some(Self::Lower),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum SecretOp {
+    /// the names of the user's secrets
+    SecretList = 0,
+    SecretGet = 1,
+    SecretPut = 2,
+    SecretRemove = 3,
+}
+impl SecretOp {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::SecretList => "SECRET_LIST",
+            Self::SecretGet => "SECRET_GET",
+            Self::SecretPut => "SECRET_PUT",
+            Self::SecretRemove => "SECRET_REMOVE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "SECRET_LIST" => Some(Self::SecretList),
+            "SECRET_GET" => Some(Self::SecretGet),
+            "SECRET_PUT" => Some(Self::SecretPut),
+            "SECRET_REMOVE" => Some(Self::SecretRemove),
             _ => None,
         }
     }
@@ -403,6 +494,26 @@ pub mod link_client {
             req.extensions_mut().insert(GrpcMethod::new("link.Link", "deliver"));
             self.inner.unary(req, path, codec).await
         }
+        /// \[user-secret\] the own secrets of the user a cell is bound to: read, set, removed, listed.
+        /// Whose they are is the cluster's word - the caller's certificate and its approval - never the call's
+        pub async fn secret(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SecretAsk>,
+        ) -> std::result::Result<tonic::Response<super::SecretAnswer>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        crate::i18n::not_ready(e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static("/link.Link/secret");
+            let mut req = request.into_request();
+            req.extensions_mut().insert(GrpcMethod::new("link.Link", "secret"));
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -435,6 +546,12 @@ pub mod link_server {
             &self,
             request: tonic::Request<super::RelayBatch>,
         ) -> std::result::Result<tonic::Response<super::RelayAck>, tonic::Status>;
+        /// \[user-secret\] the own secrets of the user a cell is bound to: read, set, removed, listed.
+        /// Whose they are is the cluster's word - the caller's certificate and its approval - never the call's
+        async fn secret(
+            &self,
+            request: tonic::Request<super::SecretAsk>,
+        ) -> std::result::Result<tonic::Response<super::SecretAnswer>, tonic::Status>;
     }
     /// The upper cluster's side of a link. A lower cluster dials a regular node of the
     /// cluster above; the cluster above never dials a lower one, nor a lite node.
@@ -628,6 +745,49 @@ pub mod link_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = deliverSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/link.Link/secret" => {
+                    #[allow(non_camel_case_types)]
+                    struct secretSvc<T: Link>(pub Arc<T>);
+                    impl<T: Link> tonic::server::UnaryService<super::SecretAsk>
+                    for secretSvc<T> {
+                        type Response = super::SecretAnswer;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SecretAsk>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Link>::secret(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = secretSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

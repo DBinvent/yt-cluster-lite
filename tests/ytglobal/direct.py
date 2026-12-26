@@ -96,7 +96,8 @@ def main(op: str, a: list) -> str:
         call("/etcdserverpb.KV/Put", field(1, key(a[0])) + field(2, a[1].encode()))
         return "put"
     if op == "get":
-        return " ".join(k.get(5, b"").decode(errors="replace") for k in kv(call("/etcdserverpb.KV/Range", field(1, key(a[0])))))
+        vals = (k.get(5, b"").decode(errors="replace") for k in kv(call("/etcdserverpb.KV/Range", field(1, key(a[0])))))
+        return " ".join(" ".join(v.replace("\0", " ").splitlines()) for v in vals)  # a sealed value too: one line
     if op in ("range", "prefix"):
         end = key(a[1]) if op == "range" else app.prefix_end(key(a[0]))
         return " ".join(k.get(1, b"").decode(errors="replace") for k in kv(call("/etcdserverpb.KV/Range", field(1, key(a[0])) + field(2, end))))

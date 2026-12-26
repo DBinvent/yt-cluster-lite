@@ -10,6 +10,9 @@
 //! Every receiver skips what is at or below its own cursor, so a batch may be sent
 //! again at no cost but the transfer: a batch applied twice changes nothing.
 //!
+//! [cells] What the other cells of a cell's database delivered is in no cluster's history: it comes in
+//! the same answer, with a place of its own (`CellPos`), and a turn goes on while either moves.
+//!
 //! Shared: the lite node and ytserv compile this same file. It reaches its node
 //! only through the replaceable files beside it - `store` (the node, its rows and
 //! its cursor), `members` (who else applies what this node applies), `calls` (the
@@ -66,8 +69,10 @@ pub async fn down(node: &store::Node, upper: &str) -> Outcome {
 	let mut from = members::start(node, &src).await;
 	let mut moved = false;
 	for _ in 0..MAX_ROUNDS {
+		// [cells] a cell's place in what the other cells of its database delivered: in no history, asked beside it
+		let cells = store::cells(node).await;
 		let req = RelayFetch { base: store::api(node).await, az: me.clone(), from: from.map(wire),
-			max_items: BATCH_ROWS as u32 };
+			max_items: BATCH_ROWS as u32, cells: cells.clone() };
 		let batch = match calls::fetch(node, &target, req).await {
 			Ok(b) => b,
 			Err(e) => {
@@ -76,7 +81,7 @@ pub async fn down(node: &store::Node, upper: &str) -> Outcome {
 			}
 		};
 		let upto = to_pos(&batch.upto);
-		if upto <= from {
+		if upto <= from && (batch.cells_upto.is_none() || batch.cells_upto == cells) {
 			store::note_round(node, upper, Flow::Down, true).await;
 			return if moved { Outcome::Moved } else { Outcome::Idle }; // nothing new over there
 		}
@@ -88,7 +93,7 @@ pub async fn down(node: &store::Node, upper: &str) -> Outcome {
 		store::note_round(node, upper, Flow::Down, batch.items.is_empty() && !batch.more).await;
 		moved = true;
 		// [fill] tables whole, taken for a new one alone: the history goes on from where this node was
-		from = if batch.reseed { at } else { upto };
+		from = if batch.reseed { at } else { upto.max(from) };
 		if !batch.more {
 			break;
 		}

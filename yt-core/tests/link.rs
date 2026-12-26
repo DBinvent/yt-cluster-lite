@@ -31,6 +31,9 @@ fn row(id: i64) -> DbInputEntity {
 
 #[tonic::async_trait]
 impl Link for Above {
+	async fn secret(&self, _r: tonic::Request<yt_core_proto::link::SecretAsk>) -> Result<tonic::Response<yt_core_proto::link::SecretAnswer>, tonic::Status> {
+		Err(tonic::Status::unimplemented(""))
+	}
 	async fn signin(&self, r: tonic::Request<LinkSignIn>) -> Result<tonic::Response<LinkGrant>, tonic::Status> {
 		let r = r.into_inner();
 		// a lite node presents no az: the node above knows it by its uuid (7 here), and

@@ -36,6 +36,9 @@ pub mod dpop;
 
 #[cfg(feature = "tls")]
 pub mod ukey;
+/// [user-secret] the own secrets of a cell's user, on each of its devices
+#[cfg(feature = "tls")]
+pub mod secret;
 // [gateway] ytserv-gw: a YT global cluster's door (gateway.md)
 #[cfg(feature = "gateway")]
 pub mod gateway;
@@ -45,6 +48,10 @@ pub mod lite;
 // the lite node inside an application, on Turso
 #[cfg(feature = "turso")]
 pub mod turso;
+// [cells] the rows of this user's other devices
+#[cfg(all(test, feature = "turso"))]
+#[path = "cells_test.rs"]
+mod cells_test;
 // [attach] a table the application had before, its rows with it
 #[cfg(all(test, feature = "turso"))]
 #[path = "attach_test.rs"]

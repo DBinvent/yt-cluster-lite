@@ -147,6 +147,14 @@
 #     the developers' audit history kept
 # E28 the developer signs out of the dash: no call with that session any more; signed in again, it has no database;
 #     DBinvent's operators untouched
+# E29 (after E26) the developer's keys in etcd at yui (/dev/kv/...): its own range, another developer's key of the same name
+#     apart, a key out of the range refused; a function on its queue /q/<name> called by a message sent at yui, which
+#     another developer's yui cannot send
+# E30 (after E29) a key of its own for each database (ytserv's state/subkey.rs): another's sealed value opens nothing; a
+#     function's /my_queues/<name> is its own database's queue, another developer's queue and keys refused
+# E31 (after D1) a user's own secrets (yt_secret_put, yt_secret in its cells): on each of its devices, no other user's;
+#     sealed in the store's rows and in etcd's copy; gone with the wipe (E27)
+# F1-F14 (before E27) the developer's secrets (SKV), its functions' calls, keys, queues and forms: functions.sh, which 47_functions.sh runs alone
 source "$(dirname "${BASH_SOURCE[0]}")/../topology/env.sh"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd || true)"
 echo "== e2e: the free tier, sign-up to wipe =="
@@ -234,6 +242,56 @@ bo() {
 	out="$(printf '%s\n%s' "$3" "${4:-}" | rh "docker exec -i $NAME bo-call $1 $2" 2>&1)" || true
 	CODE="$(tail -1 <<< "$out")"; BODY="$(sed '$d' <<< "$out" || true)"
 }
+# certify <file> <db> <tenant> <session>: the certificate of the file's key asked for, put into the file -> CODE, BODY
+certify() {
+	bo POST "/v1/ytg/tenants/$3/certificate" "$4" "{\"request\": \"$(dev request "$1" "$2")\"${5:-}}"
+	[ "$CODE" != 200 ] || dev take "$1" <<< "$BODY"
+}
+# enter <ticket> <origin> [<page>]: a ticket posted to yui, as a page of that origin does -> YENTER the status, YS the
+# session, YLOC the page it lands on
+enter() {
+	local out
+	out="$(printf 'ticket=%s%s' "$1" "${3:+&page=$3}" | rh "docker exec -i $NAME curl -ks --max-time 60 -o /dev/null -D - -X POST -H 'origin: $2' \
+		-H 'content-type: application/x-www-form-urlencoded' --data-binary @- https://127.0.0.1:8083/api/dash/enter" | tr -d '\r')" || true
+	YENTER="$(awk 'NR == 1 { print $2 }' <<< "$out")"
+	YLOC="$(sed -n 's/^[Ll]ocation: //p' <<< "$out")"
+	YS="$(sed -n 's/^[Ss]et-[Cc]ookie: signon_session=\([^;]*\);.*/\1/p' <<< "$out")"
+}
+# open_yui <session> <tenant> [<page>]: a developer signed in to the dash opens yui on its database -> YS, YENTER,
+# YTICKET, YURL, YLOC
+open_yui() {
+	bo POST "/v1/ytg/tenants/$2/yui" "$1"
+	YTICKET="$(jv "$BODY" 'd["ticket"]')"; YURL="$(jv "$BODY" 'd["url"]')"
+	enter "$YTICKET" "$DASH_ORIGIN" "${3:-}"
+}
+# ysql <sql>: the developer's statement at yui (POST /api/v1/nc/sql, its session) -> YBODY, YCODE
+ysql() {
+	local out
+	out="$(python3 -c 'import json,sys; print(json.dumps({"cid": sys.argv[1], "sql": sys.argv[2]}))' "$CLUSTER" "$1" \
+		| rh "docker exec -i $NAME curl -ks --max-time 60 -X POST -H 'content-type: application/json' -H 'cookie: signon_session=$DEVS' \
+			--data-binary @- -w '\n%{http_code}' https://127.0.0.1:8083/api/v1/nc/sql" 2>&1)" || true
+	YCODE="$(tail -1 <<< "$out")"; YBODY="$(sed '$d' <<< "$out" || true)"
+}
+# jo key value ...: a JSON object of the pairs; a key ending in [] takes a comma list, one ending in # a number
+jo() { python3 -c 'import json,sys
+a = sys.argv[1:]; d = {}
+for k, v in zip(a[::2], a[1::2]):
+    if k.endswith("[]"): d[k[:-2]] = [x for x in v.split(",") if x]
+    elif k.endswith("#"): d[k[:-1]] = int(v)
+    else: d[k] = v
+print(json.dumps(d))' "$@"; }
+# ycall <session> <path> <json>: a developer's call at yui (POST /api/v1/nc<path>; YM its method, YP its root, when they
+# are others) -> YBODY, YCODE
+ycall() {
+	local out
+	out="$(printf '%s' "$3" | rh "docker exec -i $NAME curl -ks --max-time 60 -X ${YM:-POST} -H 'content-type: application/json' \
+		-H 'cookie: signon_session=$1' --data-binary @- -w '\n%{http_code}' https://127.0.0.1:8083${YP-/api/v1/nc}$2" 2>&1)" || true
+	YCODE="$(tail -1 <<< "$out")"; YBODY="$(sed '$d' <<< "$out" || true)"
+}
+# fnset <session> <target> <keys> <code>: a function kept at yui -> its id in FNID
+fnset() { ycall "$1" /dev/fn/set "$(jo cid "$CLUSTER" target "$2" 'secrets[]' "$3" code "$4")"; FNID="$(jv "$YBODY" 'd["id"]')"; FNCODES="${FNCODES:-}$YCODE "; }
+# a function's output as print left it, its last newline taken off: "<output>|<error>"
+out_of() { q $DB "select rtrim(coalesce(output, ''), E'\\n') || '|' || coalesce(error_msg, '') from public.rppd_function_log where fn_id = $1 order by id desc limit 1" 2>/dev/null || true; }
 # the stub's Cloudflare accounts, which mail, and its bots: accounts <json>
 accounts() { printf '%s' "$1" > "$W/accounts.json"; }
 yx() { rh "docker exec $NAME gosu postgres ytctl $* --yes -U postgres -d postgres -t public.yt_config" 2>&1 || true; }
@@ -420,6 +478,9 @@ if [ "$CODE" = 201 ] && [[ "$DB" =~ ^a_[a-z0-9]{12}$ ]]; then
 		ok "E4 the test developer's tenant $DB: its role owns it, PUBLIC kept out, ytproxy with SET only, its organization set; its free tier not limited"
 	else bad "E4 $DB's isolation [$iso] (owner, no public connect, role attributes, ytproxy SET) org [$org] answer [$BODY]"; fi
 else bad "E4 no tenant: $CODE $BODY $(rh "docker exec $NAME tail -5 $MT/bo.log")"; summary; fi
+
+# YTG_ONLY: one part alone, on this node and this developer's database (47_functions.sh)
+if [ -n "${YTG_ONLY:-}" ]; then source "$HERE/$YTG_ONLY"; summary; exit 0; fi
 
 # ── E5 the back office's role holds nothing more ────────────────────────────
 r1="$(qbo $DB "select count(*) from public.yt_config" || true)"
@@ -613,11 +674,6 @@ if [ "$c_list" = "200 []" ] && [ "$CODE" = 404 ] && [[ "$BODY" == *YG-E* ]] && [
 else bad "E9 another account: its list [$c_list] a certificate [$CODE $BODY]"; fi
 
 # ── E10 the developer's certificate ─────────────────────────────────────────
-# certify <file> <db> <tenant> <session>: the certificate of the file's key asked for, put into the file -> CODE, BODY
-certify() {
-	bo POST "/v1/ytg/tenants/$3/certificate" "$4" "{\"request\": \"$(dev request "$1" "$2")\"${5:-}}"
-	[ "$CODE" != 200 ] || dev take "$1" <<< "$BODY"
-}
 renew() { bo POST /v1/ytg/certificate/renew "" "{\"renewal\": \"$(dev renewal "$1")\"}"; }
 serial() { jv "$(cat "$1")" 'd["serial"]'; }
 certify "$W/dev.json" "$DB" "$TID" "$TEST_TOK"; certed="$CODE"
@@ -1136,37 +1192,12 @@ NODEU="$(q postgres "select value from public.yt_config where module = 'C' and n
 q bo "update ytg_instance set node = '$NODEU' where id = $INST and node = ''" >/dev/null || true
 bo GET "/v1/ytg/instances/$INST/sso" "$OPS_TOK"
 rules_code="$CODE$([[ "$BODY" == *"dba-$DB"* ]] && echo " named" || true)" # the rules an instance with its own sso file is given
-# enter <ticket> <origin> [<page>]: a ticket posted to yui, as a page of that origin does -> YENTER the status, YS the
-# session, YLOC the page it lands on
-enter() {
-	local out
-	out="$(printf 'ticket=%s%s' "$1" "${3:+&page=$3}" | rh "docker exec -i $NAME curl -ks --max-time 60 -o /dev/null -D - -X POST -H 'origin: $2' \
-		-H 'content-type: application/x-www-form-urlencoded' --data-binary @- https://127.0.0.1:8083/api/dash/enter" | tr -d '\r')" || true
-	YENTER="$(awk 'NR == 1 { print $2 }' <<< "$out")"
-	YLOC="$(sed -n 's/^[Ll]ocation: //p' <<< "$out")"
-	YS="$(sed -n 's/^[Ss]et-[Cc]ookie: signon_session=\([^;]*\);.*/\1/p' <<< "$out")"
-}
-# open_yui <session> <tenant> [<page>]: a developer signed in to the dash opens yui on its database -> YS, YENTER,
-# YTICKET, YURL, YLOC
-open_yui() {
-	bo POST "/v1/ytg/tenants/$2/yui" "$1"
-	YTICKET="$(jv "$BODY" 'd["ticket"]')"; YURL="$(jv "$BODY" 'd["url"]')"
-	enter "$YTICKET" "$DASH_ORIGIN" "${3:-}"
-}
 bo POST "/v1/ytg/tenants/$TID/yui" "$CARL"; not_its="$CODE"
 bo POST "/v1/ytg/tenants/$TID/yui" "$TEST_TOK"
 enter "$(jv "$BODY" 'd["ticket"]')" https://evil.example; elsewhere="$YENTER$YS"
 open_yui "$TEST_TOK" "$TID"; DEVS="$YS"; let="$YENTER $YURL"
 enter "$YTICKET" "$DASH_ORIGIN"; twice="$YENTER$YS"
 DEV_ID="$(yui_of "$TEST_ORG" || true)"
-# ysql <sql>: the developer's statement at yui (POST /api/v1/nc/sql, its session) -> YBODY, YCODE
-ysql() {
-	local out
-	out="$(python3 -c 'import json,sys; print(json.dumps({"cid": sys.argv[1], "sql": sys.argv[2]}))' "$CLUSTER" "$1" \
-		| rh "docker exec -i $NAME curl -ks --max-time 60 -X POST -H 'content-type: application/json' -H 'cookie: signon_session=$DEVS' \
-			--data-binary @- -w '\n%{http_code}' https://127.0.0.1:8083/api/v1/nc/sql" 2>&1)" || true
-	YCODE="$(tail -1 <<< "$out")"; YBODY="$(sed '$d' <<< "$out" || true)"
-}
 ysql "select current_user, (select count(*) from public.items) >= 0"
 me="$(jv "$YBODY" 'd["rows"][0][0]')"
 if [ "$rules_code" = "200 named" ] && [ "$let" = "303 https://127.0.0.1:8083/api/dash/enter" ] && [ -n "$DEV_ID" ] && [ "$YCODE" = 200 ] && [ "$me" = "$DB" ] \
@@ -1206,22 +1237,6 @@ if [ "$self_lift" = 403 ] && [ "$lift" = "200 True" ] && [ "$lstate" = lifted ] 
 else bad "E23 the lift: the developer's own [$self_lift] the operator's [$lift] state [$lstate] notices [$lnotes] telegram [$ltg] the statement [$YCODE $YBODY]"; fi
 
 # ── E24 the developers' env keys ───────────────────────────────────────────
-# jo key value ...: a JSON object of the pairs; a key ending in [] takes a comma list, one ending in # a number
-jo() { python3 -c 'import json,sys
-a = sys.argv[1:]; d = {}
-for k, v in zip(a[::2], a[1::2]):
-    if k.endswith("[]"): d[k[:-2]] = [x for x in v.split(",") if x]
-    elif k.endswith("#"): d[k[:-1]] = int(v)
-    else: d[k] = v
-print(json.dumps(d))' "$@"; }
-# ycall <session> <path> <json>: a developer's call at yui (POST /api/v1/nc<path>; YM its method, YP its root, when they
-# are others) -> YBODY, YCODE
-ycall() {
-	local out
-	out="$(printf '%s' "$3" | rh "docker exec -i $NAME curl -ks --max-time 60 -X ${YM:-POST} -H 'content-type: application/json' \
-		-H 'cookie: signon_session=$1' --data-binary @- -w '\n%{http_code}' https://127.0.0.1:8083${YP-/api/v1/nc}$2" 2>&1)" || true
-	YCODE="$(tail -1 <<< "$out")"; YBODY="$(sed '$d' <<< "$out" || true)"
-}
 # the second developer (bob, E7) at yui
 open_yui "$BOB" "$BOB_TID"; BOBS="$YS"
 K1="one-$(pwd_)"; K2="two-$(pwd_)"; K3="bob-$(pwd_)"
@@ -1240,8 +1255,6 @@ if [ "$e1$e2$e3" = 200200200 ] && [ "$listed" = "200 API_KEY" ] && [ "$shown" = 
 else bad "E24 env keys: set [$e1 $e2 $e3] listed [$listed] value shown [$shown] bob's [$blisted] plain [$plain] the owner's read [$owner_read] a bad name [$badname]"; fi
 
 # ── E25 the developer's functions in the sandbox ───────────────────────────
-# fnset <session> <target> <keys> <code>: a function kept at yui -> its id in FNID
-fnset() { ycall "$1" /dev/fn/set "$(jo cid "$CLUSTER" target "$2" 'secrets[]' "$3" code "$4")"; FNID="$(jv "$YBODY" 'd["id"]')"; FNCODES="${FNCODES:-}$YCODE "; }
 fnset "$DEVS" public.items API_KEY 'import os
 k = SECRET.get("API_KEY")
 c = DB.cursor()
@@ -1270,8 +1283,6 @@ fired() {
 }
 # none waited for when a function was not kept: nothing would ever fire
 [ "$FNCODES" = "200 200 200 200 200 200 " ] && wait_for 300 fired || true
-# a function's output as print left it, its last newline taken off: "<output>|<error>"
-out_of() { q $DB "select rtrim(coalesce(output, ''), E'\\n') || '|' || coalesce(error_msg, '') from public.rppd_function_log where fn_id = $1 order by id desc limit 1" 2>/dev/null || true; }
 o_own="$(out_of "$F_OWN")"; o_other="$(out_of "$F_OTHER")"; o_unnamed="$(out_of "$F_UNNAMED")"
 o_authid="$(out_of "$F_AUTHID")"; o_role="$(out_of "$F_ROLE")"; o_file="$(out_of "$F_FILE")"
 py_held="$(q $DB "select coalesce(error, '') from public.rppd_function where id = ${F_PY:-0}" || true)"
@@ -1304,6 +1315,73 @@ bleaked="$(q $BOB_DB "select count(*) from public.rppd_function_log where output
 if [ "$made" = 200 ] && [ "$set_up" = 200 ] && [[ "$o_bob" == "key=$K2 as=$BOB_DB|"* ]] && [ "$bleaked" = 0 ]; then
 	ok "E26 the second developer's function in its own database: its own API_KEY (not the first developer's, of the same name), its SQL as $BOB_DB"
 else bad "E26 bob's function: table [$made] set up [$set_up $BODY] its call [$o_bob] the first developer's key seen [$bleaked]"; fi
+
+# ── E29 the developer's keys in etcd and its queue, at yui ──────────────────
+ycall "$DEVS" /dev/kv/set "$(jo cid "$CLUSTER" key g/e29 value "hello $K1")"; kv_set="$YCODE"
+ycall "$BOBS" /dev/kv/set "$(jo cid "$CLUSTER" key g/e29 value "bob")"; kv_set="$kv_set $YCODE"
+ycall "$DEVS" /dev/kv/get "$(jo cid "$CLUSTER" key g/e29)"; kv_got="$(jv "$YBODY" 'd["text"]')"
+ycall "$BOBS" /dev/kv "$(jo cid "$CLUSTER" key g/)"; kv_bob="$(jv "$YBODY" '[k["text"] for k in d["keys"] if k["key"] == "g/e29"][0]')"
+ycall "$DEVS" /dev/kv/set "$(jo cid "$CLUSTER" key /a/x value 1)"; kv_out="$YCODE"
+ycall "$DEVS" /dev/kv/drop "$(jo cid "$CLUSTER" key g/e29)"
+ycall "$DEVS" /dev/kv/get "$(jo cid "$CLUSTER" key g/e29)"; kv_gone="$YCODE"
+# a function on a queue of its database: a message sent at yui is its call; bob's yui has no such queue
+FNCODES=""; fnset "$DEVS" /q/e29 '' 'print("got=" + str(VALUE))'; F_Q="$FNID"
+taken() { ycall "$DEVS" /dev/queue "$(jo cid "$CLUSTER")"; [ "$(jv "$YBODY" '[q["consumers"] for q in d["queues"] if q["name"] == "e29"][0]')" -ge 1 ] 2>/dev/null; }
+[ -n "$F_Q" ] && wait_for 200 taken || true
+ycall "$BOBS" /dev/queue/put "$(jo cid "$CLUSTER" name e29 message "bob's")"; q_bob="$YCODE"
+ycall "$DEVS" /dev/queue/put "$(jo cid "$CLUSTER" name e29 message "m-$K2")"; q_put="$YCODE"
+heard() { [[ "$(out_of "${F_Q:-0}")" == "got="*"m-$K2"* ]]; }
+wait_for 60 heard || true
+o_q="$(out_of "${F_Q:-0}")"
+ycall "$DEVS" /dev/fn/drop "$(jo cid "$CLUSTER" id# "${F_Q:-0}")"
+if [ "$kv_set" = "200 200" ] && [ "$kv_got" = "hello $K1" ] && [ "$kv_bob" = bob ] && [ "$kv_out" = 400 ] && [ "$kv_gone" = 404 ] \
+	&& [ "$q_put" = 200 ] && [ "$q_bob" = 400 ] && [[ "$o_q" == "got="*"m-$K2"* ]]; then
+	ok "E29 the developer's keys at yui, its own range alone (another developer's key of the same name stays), and its queue: a message sent is its function's call, another developer's yui has no such queue"
+else bad "E29 keys: set [$kv_set] read [$kv_got] bob's [$kv_bob] out of the range [$kv_out] deleted [$kv_gone]; queue: function [$F_Q $FNCODES] sent [$q_put $YBODY] by bob [$q_bob] its call [$o_q]"; fi
+
+# ── E30 a key of its own for each database, and /my_queues ──────────────────
+# each database's master key and mark in the cluster's store; the first developer's sealed key put in the second's row of
+# the same name, as one who writes both tables could: it opens nothing there
+own_keys="$(q postgres "select count(*) from public.yt_config where module = 'X' and name in ('ukey/$DB/tm', 'ukey/$DB/sealed', 'ukey/$BOB_DB/tm', 'ukey/$BOB_DB/sealed')" || true)"
+K4="own-$(pwd_)"; K5="bob-$(pwd_)"
+ycall "$DEVS" /dev/env/set "$(jo cid "$CLUSTER" name E30 value "$K4")"; k30="$YCODE"
+ycall "$BOBS" /dev/env/set "$(jo cid "$CLUSTER" name E30 value "$K5")"; k30="$k30 $YCODE"
+FNCODES=""; fnset "$BOBS" public.notes E30 'print("e30=" + SECRET.get("E30"))'; F_B30="$FNID"
+# bob_out: its function's last call
+bob_out() { q $BOB_DB "select rtrim(coalesce(output, ''), E'\\n') || '|' || coalesce(error_msg, '') from public.rppd_function_log where fn_id = ${F_B30:-0} order by id desc limit 1" 2>/dev/null || true; }
+bob_row() { ysql_as "$BOBS" "insert into public.notes (id, v) values ((extract(epoch from clock_timestamp()) * 1000)::bigint, 'fn')"; sleep 8; }
+b_own() { bob_row; [[ "$(bob_out)" == "e30=$K5|"* ]]; }
+[ -n "$F_B30" ] && wait_for 300 b_own || true
+o_b30="$(bob_out)"
+THEIRS="$(q $DB "select secret from yt_sec.env where name = 'E30'" || true)"
+BOBS_OWN="$(q $BOB_DB "select secret from yt_sec.env where name = 'E30'" || true)"
+[ -n "$THEIRS" ] && q $BOB_DB "update yt_sec.env set secret = '$THEIRS' where name = 'E30'" > /dev/null || true
+b_shut() { bob_row; [[ "$(bob_out)" == "|"?* ]]; }
+[ -n "$THEIRS" ] && wait_for 200 b_shut || true
+o_stolen="$(bob_out)"
+[ -n "$BOBS_OWN" ] && q $BOB_DB "update yt_sec.env set secret = '$BOBS_OWN' where name = 'E30'" > /dev/null || true
+stolen="$(q $BOB_DB "select count(*) from public.rppd_function_log where output like '%$K4%' or error_msg like '%$K4%'" || true)"
+# /my_queues/<name> of a function is the queue of its own database; both have a queue of that name, each with its function
+fnset "$BOBS" /q/e30 '' 'print("bob got=" + str(VALUE))'; F_BQ="$FNID"
+fnset "$DEVS" /q/e30 '' 'print("got=" + str(VALUE))'; F_DQ="$FNID"
+fnset "$DEVS" public.items '' 'ETCD.put("/my_queues/e30/p/" + str(ID), "mine-" + str(ID))'; F_PUT="$FNID"
+fnset "$DEVS" public.items '' "ETCD.put(\"/q/$BOB_DB.e30/p/\" + str(ID), \"theirs\")
+print(\"put\")"; F_THEIRS="$FNID"
+fnset "$DEVS" public.items '' "print(\"read=\" + str(ETCD.get(\"/a/${BOB_DB#a_}/g/e29\")))"; F_READ="$FNID"
+m_heard() {
+	ysql "insert into public.items (id, name, qty) values ((extract(epoch from clock_timestamp()) * 1000)::bigint, 'fn', 1)"
+	sleep 8
+	[[ "$(out_of "${F_DQ:-0}")" == "got="*mine-* ]] && [ -n "$(out_of "${F_THEIRS:-0}")" ] && [ -n "$(out_of "${F_READ:-0}")" ]
+}
+[ "$FNCODES" = "200 200 200 200 200 200 " ] && wait_for 300 m_heard || true
+o_mine="$(out_of "${F_DQ:-0}")"; o_theirs="$(out_of "${F_THEIRS:-0}")"; o_read="$(out_of "${F_READ:-0}")"
+b_heard="$(q $BOB_DB "select count(*) from public.rppd_function_log where fn_id = ${F_BQ:-0}" || true)"
+for f in "$F_DQ" "$F_PUT" "$F_THEIRS" "$F_READ"; do ycall "$DEVS" /dev/fn/drop "$(jo cid "$CLUSTER" id# "${f:-0}")"; done
+for f in "$F_BQ" "$F_B30"; do ycall "$BOBS" /dev/fn/drop "$(jo cid "$CLUSTER" id# "${f:-0}")"; done
+if [ "$own_keys" = 4 ] && [ "$k30" = "200 200" ] && [[ "$o_b30" == "e30=$K5|"* ]] && [[ "$o_stolen" == "|"?* ]] && [ "$stolen" = 0 ] \
+	&& [[ "$o_mine" == "got="*mine-* ]] && [[ "$o_theirs" == "|"*"/q/$BOB_DB.e30/"* ]] && [[ "$o_read" == "|"*"/a/${BOB_DB#a_}/g/e29"* ]] && [ "$b_heard" = 0 ]; then
+	ok "E30 each database has its own key in the cluster's store: one developer's sealed key copied into another's database opens nothing there ($(printf %s "${o_stolen#|}" | tr '\n' ' ' | head -c 90)); a function's /my_queues/ is its own database's queue alone, another developer's queue and keys refused"
+else bad "E30 own keys [$own_keys] set [$k30] bob's own [$o_b30] a copy of the other's [$o_stolen] seen [$stolen]; functions [$FNCODES] /my_queues [$o_mine] another's queue [$o_theirs] another's key [$o_read] bob's queue heard [$b_heard]"; fi
 
 # ── N1 a nick approved by the developer's function ─────────────────────────
 NICK="$LITE_ROOT/samples/sign-in"
@@ -1363,6 +1441,29 @@ if [ "$first" = yesyesyes ] && [[ "$not_yet" != *True* ]] && [[ "$shown" == "app
 	&& [ "$not_his" = 404 ] && [ "$let8" = 200 ] && [ "$let9" = 200 ] && [ "$r8" = yes ] && [ "$r9" = "0 refused" ]; then
 	ok "D1 a user's device past its number waits; its developer sees it at yui and lets it in, another it refuses; another developer cannot"
 else bad "D1 devices: the first three [$first] waiting [$not_yet] shown [$shown] another developer's yes [$not_his] yes [$let8] no [$let9] let in [$r8] refused [$r9]"; fi
+
+# ── E31 a user's own secrets on its devices ─────────────────────────────────
+# fay's three devices, ivy's one: set on fay's first, read on the second; ivy has none of that name, and its own under
+# it; plain nowhere on the server - not in the store's rows, the database or etcd's copy
+S31="s31-$(pwd_)"; I31="i31-$(pwd_)"
+s_put="$(in_cell c7 "select yt_secret_put('token', '$S31')" || true)"
+s_two="$(in_cell c71 "select yt_secret('token')" || true)"
+s_none="$(in_cell c11 "select coalesce(yt_secret('token'), 'none') || ' ' || yt_secrets()" || true)"
+s_ivy="$(in_cell c11 "select yt_secret_put('token', '$I31')" || true) $(in_cell c11 "select yt_secret('token') = '$I31'" || true)"
+s_still="$(in_cell c72 "select (yt_secret('token') = '$S31') || ' ' || yt_secrets()" || true)"
+s_bad="$(in_cell c7 "select yt_secret_put('a/b', 'x')" || true)"
+s_big="$(in_cell c7 "select yt_secret_put('big', hex(zeroblob(2049)))" || true)"
+s_rows="$(q postgres "select count(*) from public.yt_config where module = 'X' and name like 'ukey/$DB/s/%'" || true)"
+s_plain="$(q postgres "select count(*) from public.yt_config where value like '%$S31%' or value like '%$(printf %s "$S31" | base64 -w0 | cut -c1-20)%'" || true)"
+s_copy="$(direct c71 "$FAY" get "/a/$TEN/d/$FAY/secret/token" || true)"
+s_gone="$(in_cell c71 "select yt_secret_remove('token') || ' ' || yt_secret_remove('token')" || true)"
+s_after="$(in_cell c7 "select coalesce(yt_secret('token'), 'none')" || true) $(direct c71 "$FAY" get "/a/$TEN/d/$FAY/secret/token" || true)"
+in_cell c72 "select yt_secret_put('kept', 'until the wipe')" >/dev/null || true
+if [ "$s_put" = token ] && [ "$s_two" = "$S31" ] && [ "$s_none" = "none []" ] && [ "$s_ivy" = "token 1" ] && [ "$s_still" = '1 ["token"]' ] \
+	&& [[ "$s_bad" == *YT-E2046* ]] && [[ "$s_big" == *YT-E096* ]] && [ "$s_rows" = 2 ] && [ "$s_plain" = 0 ] && [[ "$s_copy" == "ok YTE1"* ]] \
+	&& [[ "$s_copy" != *"$S31"* ]] && [ "$s_gone" = "1 0" ] && [ "$s_after" = "none ok" ]; then
+	ok "E31 a user's own secret: set on one of its devices, read on the others, removed from all; another user has its own under that name; sealed in the store and in etcd"
+else bad "E31 a user's own secrets: set [$s_put] on the second [$([ "$s_two" = "$S31" ] && echo yes || echo "no: $s_two")] another user's [$s_none] its own [$s_ivy] still [$s_still] a bad name [$s_bad] too long [$s_big] rows [$s_rows] plain [$s_plain] the copy [$(printf %s "$s_copy" | head -c 60)] removed [$s_gone] after [$s_after]"; fi
 
 # ── B7 a watch open at the ban, D2 the ban lifted at yui ────────────────────
 wait_for 60 let_in || true
@@ -1747,6 +1848,9 @@ if [ "$s_list" = "1 $DB active 524288000 $k_new True" ] && [ "$s_days" = "200 $D
 	ok "S1 the developer's database in the dash: its limit, its newest certificate, yui's door, its days with their writes, the devices' among them; another account gets none of them"
 else bad "S1 the figures: listed [$s_list] days [$s_days $BODY] another account's [$s_other]"; fi
 
+# ── F1-F14 the developer's secrets and its functions' calls ──────────────────
+source "$HERE/functions.sh"
+
 # ── E27 the developer wipes its account ────────────────────────────────────
 bo POST "/v1/ytg/orgs/$TEST_ORG/wipe" "$BOB"
 other_wipe="$CODE"
@@ -1759,15 +1863,16 @@ gone_db() { [ "$(q postgres "select (select count(*) from pg_database where datn
 wait_for 180 gone_db || true
 left_db="$(q postgres "select (select count(*) from pg_database where datname = '$DB') || ':' || (select count(*) from pg_roles where rolname = '$DB')" || true)"
 left_k="$(q postgres "select count(*) from public.yt_config where module = 'K' and split_part(value, ':', 1) = '$DB'" || true)"
+left_x="$(q postgres "select count(*) from public.yt_config where module = 'X' and name like 'ukey/$DB/%'" || true)"
 left_g="$(q yt_global "select (select count(*) from usr where db = '$DB') + (select count(*) from cell where db = '$DB')" || true)"
 left_yui="$(q postgres "select (select count(*) from roles where name in ('dba-$DB', 'tenant-$DB')) + (select count(*) from users where id = '$DEV_ID')" || true)"
 left_bo="$(q bo "select (select count(*) from ytg_tenant where db = '$DB') + (select count(*) from ytg_org where idp_org = '$TEST_ORG')" || true)"
 kept_bans="$(q bo "select count(*) from ytg_dev_ban where who = '$DEV_ID'" || true)"
 etcd_gone="$(rh "docker logs $NAME 2>&1 | grep -a -c 'YT-E2025 .*$DB'" || true)"
-if [ "$other_wipe" = 403 ] && [ "$unconfirmed" = 400 ] && [ "$wiped" = "200 [\"$DB\"]" ] && [ "$left_db" = "0:0" ] && [ "$left_k" = 0 ] \
+if [ "$other_wipe" = 403 ] && [ "$unconfirmed" = 400 ] && [ "$wiped" = "200 [\"$DB\"]" ] && [ "$left_db" = "0:0" ] && [ "$left_k" = 0 ] && [ "$left_x" = 0 ] \
 	&& [ "$left_g" = 0 ] && [ "$left_yui" = 0 ] && [ "$left_bo" = 0 ] && [ "${KEEP_BANS:-0}" -ge 2 ] && [ "$kept_bans" = "$KEEP_BANS" ] && [ "${etcd_gone:-0}" -ge 1 ]; then
-	ok "E27 the developer wiped its account (its address named again; another's or an unconfirmed call refused): $DB, its role, its etcd keys, its cells' K rows, its yt_global rows, yui's sign-in rows and the back office's records gone - its audit history kept ($kept_bans ban rows)"
-else bad "E27 the wipe: another's [$other_wipe] unconfirmed [$unconfirmed] its own [$wiped] database:role [$left_db] K rows [$left_k] yt_global [$left_g] yui [$left_yui] records [$left_bo] audit [$KEEP_BANS -> $kept_bans] etcd [$etcd_gone]"; fi
+	ok "E27 the developer wiped its account (its address named again; another's or an unconfirmed call refused): $DB, its role, its etcd keys, its cells' K rows, its keys and its users' secrets, its yt_global rows, yui's sign-in rows and the back office's records gone - its audit history kept ($kept_bans ban rows)"
+else bad "E27 the wipe: another's [$other_wipe] unconfirmed [$unconfirmed] its own [$wiped] database:role [$left_db] K rows [$left_k] keys and secrets [$left_x] yt_global [$left_g] yui [$left_yui] records [$left_bo] audit [$KEEP_BANS -> $kept_bans] etcd [$etcd_gone]"; fi
 
 # ── E28 the developer signs out of the dash ─────────────────────────────────
 bo POST /account/logout "$TEST_TOK"; signed_out="${CODE:0:1}"

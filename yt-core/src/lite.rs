@@ -21,6 +21,9 @@
 //!   just applied - are deleted before the commit: nothing that came down goes back up.
 //!   The transaction takes the write lock at its start (BEGIN IMMEDIATE), so no other
 //!   writer's rows are in that range.
+//! - **The other cells' rows** ([cells]: this user's other devices) come beside the history, each as it stands in
+//!   the cluster: put after it in the same transaction, with a cursor of their own. A row that a write of
+//!   this node's own waits to go up for is left as it is - the cluster sends it again when that write is taken.
 //! - **What it holds.** A row of a table not here, or of another database of the cluster,
 //!   is not this node's: skipped and counted, never an error. A batch that cannot be
 //!   applied is refused whole, and tried again.
@@ -34,13 +37,13 @@
 //!   upsert (`ON CONFLICT DO UPDATE`) instead.
 //! - **Its connection** is the node's own, beside the application's: each engine opens it
 //!   (crate::turso `Turso::open`, yt-sqlite on the extension's database file).
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tokio::sync::Mutex;
 use yt_core_proto::base::{var_type::Value as V, ColumnRef, TableRef, VarType};
 use yt_core_proto::db::{DbAction, DbInputEntity};
-use yt_core_proto::link::{RelayBatch, RelayItem};
+use yt_core_proto::link::{CellPos, RelayBatch, RelayItem};
 use yt_core_proto::MAX_SUBTERM;
 
 use crate::core::pos::{to_pos, Pos};
@@ -130,6 +133,8 @@ impl Dialect {
 const CURSOR: &str = "cursor";
 /// [fill] ... and, before a table's name: it is new on this node, the cluster's rows of before are not here yet
 const NEW: &str = "new ";
+/// [cells] ... and, before a node's uuid: how far this one took the other cells' rows of that node's list
+const CELLS: &str = "cells ";
 /// [fill] the tables whole are not asked for again sooner
 pub(crate) const FILL_EVERY: std::time::Duration = std::time::Duration::from_secs(600);
 
@@ -266,6 +271,8 @@ pub struct Lite<C: Conn> {
 	counted: AtomicU64,
 	/// [fill] the tables whole asked for a new one: not answered yet, and when
 	filling: std::sync::Mutex<(bool, Option<std::time::Instant>)>,
+	/// [cells] the tables whole came while a write of this node's own waited, and were not taken
+	whole_waits: std::sync::atomic::AtomicBool,
 	/// the last batch from above that was not applied, and why
 	pub apply_error: std::sync::Mutex<String>,
 }
@@ -327,6 +334,58 @@ fn not_captured(d: Dialect, cols: &[Col], local: &str) -> String {
 		pk.iter().map(|c| format!(" AND {} IS NOT NULL", of_json(c))).collect::<String>())
 }
 
+/// [cells] A row's key: its key columns' values as text, by name
+type Key = BTreeMap<String, String>;
+
+/// [cells] A row another cell of the database delivered, as it is put here
+struct CellRow {
+	local: String,
+	key: Key,
+	/// [mysql] its row locked before the outbox is looked at
+	lock: (String, Vec<Val>),
+	delete: (String, Vec<Val>),
+	/// the row as sent: over the one here (none: it is all key), or added; `None`: it is gone
+	put: Option<(Option<(String, Vec<Val>)>, (String, Vec<Val>))>,
+}
+
+/// [cells] `None`: a table with no key here
+fn cell_row(d: Dialect, row: &DbInputEntity, local: &str, cols: &[Col]) -> Result<Option<CellRow>, String> {
+	let t = row.table.as_ref().ok_or_else(|| t!("lite-row-no-table"))?;
+	let pk: Vec<&Col> = cols.iter().filter(|c| c.pk).collect();
+	if pk.is_empty() {
+		return Ok(None);
+	}
+	let (mut key, mut old, mut at, mut wh) = (Key::new(), HashMap::new(), Vec::new(), Vec::new());
+	for c in &pk {
+		let (a, v) = t.columns.iter().find(|r| r.name == c.name).and_then(|r| row.new_data.get(&r.attnum).map(|v| (r.attnum, v)))
+			.ok_or_else(|| t!("lite-no-key-value", table = local, column = c.name))?;
+		let here = down_value(v, c, d)?;
+		key.insert(c.name.clone(), text(&here).unwrap_or_default());
+		old.insert(a, v.clone());
+		at.push(here);
+		wh.push(format!("{} = ?", d.ident(&c.name)));
+	}
+	let as_ = |action: DbAction| statement_in(d, &DbInputEntity { action: action as i32, old_data: old.clone(), ..row.clone() }, local, cols)
+		.map(|(sql, params, _)| (sql, params));
+	let put = if row.action == DbAction::Insert as i32 {
+		let only_key = row.new_data.keys().all(|a| old.contains_key(a));
+		Some((if only_key { None } else { Some(as_(DbAction::Update)?) }, as_(DbAction::Insert)?))
+	} else { None };
+	Ok(Some(CellRow { local: local.to_string(), key, delete: as_(DbAction::Delete)?, put,
+		lock: (format!("SELECT 1 FROM {} WHERE {} FOR UPDATE", d.ident(local), wh.join(" AND ")), at) }))
+}
+
+/// [cells] The keys a captured row's image names, by these columns; none when one is not in it
+fn image_key<'a>(json: &str, names: impl Iterator<Item = &'a String>) -> Option<Key> {
+	let m: serde_json::Map<String, serde_json::Value> = serde_json::from_str(json).ok()?;
+	names.map(|n| match m.get(n)? {
+		serde_json::Value::String(s) => Some((n.clone(), s.clone())),
+		serde_json::Value::Bool(b) => Some((n.clone(), (*b as u8).to_string())),
+		serde_json::Value::Null => None,
+		v => Some((n.clone(), v.to_string())),
+	}).collect()
+}
+
 impl<C: Conn> Lite<C> {
 	/// [migrate] this node's connection, for a migration's deploy (crate::migrate)
 	pub async fn conn(&self) -> tokio::sync::MutexGuard<'_, C> {
@@ -383,7 +442,7 @@ impl<C: Conn> Lite<C> {
 		};
 		conn.batch(ddl).await.map_err(e("yt_outbox, yt_position, yt_config, yt_columns"))?;
 		Ok(Lite { conn: Mutex::new(conn), cluster_db: cluster_db.to_string(), tables: Mutex::new(HashMap::new()),
-			missed: AtomicU64::new(0), not_held: AtomicU64::new(0), not_sent: AtomicU64::new(0), not_synced: AtomicU64::new(0), counted: AtomicU64::new(0), filling: Default::default(), apply_error: std::sync::Mutex::new(String::new()) })
+			missed: AtomicU64::new(0), not_held: AtomicU64::new(0), not_sent: AtomicU64::new(0), not_synced: AtomicU64::new(0), counted: AtomicU64::new(0), filling: Default::default(), whole_waits: Default::default(), apply_error: std::sync::Mutex::new(String::new()) })
 	}
 
 	/// A local table's columns; None for a table not here.
@@ -626,9 +685,11 @@ impl<C: Conn> Lite<C> {
 			c.exec(&format!("DELETE FROM yt_position WHERE name LIKE '{}%'", NEW), vec![]).await.map_err(e("yt_position"))?;
 		}
 		// [reseed] the tables' whole content: taken wherever the cursor is
-		if Some(upto) <= at && !batch.reseed {
+		if Some(upto) <= at && !batch.reseed && batch.cells_upto.is_none() {
 			return Ok(at);
 		}
+		// [cells] the other cells' rows may come with nothing new of the history: its cursor never goes back
+		let upto = if batch.reseed { upto } else { at.map_or(upto, |a| a.max(upto)) };
 		let mut plans = Vec::new();
 		let (mut not_held, mut not_synced) = (0, 0);
 		let syncs = self.syncs(&c).await?;
@@ -644,6 +705,7 @@ impl<C: Conn> Lite<C> {
 			let w = c.rows("SELECT count(*) FROM yt_outbox WHERE passed_at IS NULL", vec![]).await.map_err(e("yt_outbox"))?;
 			let waiting = w.first().map(|r| int(&r[0])).unwrap_or(0);
 			if waiting > 0 {
+				self.whole_waits.store(true, Ordering::Relaxed);
 				return Err(t!("lite-reseed-waits", n = waiting));
 			}
 			// the tables the source names only: one it does not send is kept as it is
@@ -684,6 +746,23 @@ impl<C: Conn> Lite<C> {
 				}
 			}
 		}
+		let mut cells = Vec::new();
+		for row in &batch.cells {
+			let t = row.table.as_ref().ok_or_else(|| t!("lite-row-no-table"))?;
+			let local = local_name(&t.schema, &t.table);
+			if t.db != self.cluster_db {
+				not_held += 1;
+			} else if !syncs.get(&format!("{}.{}", t.schema, t.table)).is_some_and(|s| s.down) {
+				not_synced += 1;
+			} else {
+				match self.columns(&c, &local).await? {
+					Some(cols) => cells.extend(cell_row(c.dialect(), row, &local, &cols)?),
+					None => not_held += 1,
+				}
+			}
+		}
+		// [fill] an answer to that alone moves no cursor
+		let cells_upto = batch.cells_upto.as_ref().filter(|_| fill.is_none());
 		if batch.reseed {
 			for t in match &fill { Some(f) => f.clone(), None => self.new_tables(&c).await? } {
 				plans.push(("DELETE FROM yt_position WHERE name = ?".to_string(), vec![Val::Text(format!("{}{}", NEW, t))], false));
@@ -698,7 +777,7 @@ impl<C: Conn> Lite<C> {
 			let _ = c.exec("ROLLBACK", vec![]).await;
 			c.batch("SET @yt_apply = 1").await.map_err(e("the apply's transaction"))?;
 		}
-		let r = self.apply_in(&c, mysql, plans, upto).await;
+		let r = self.apply_in(&c, mysql, plans, &cells, upto, cells_upto).await;
 		if mysql {
 			if let Err(x) = c.batch("SET @yt_apply = NULL").await {
 				return Err(e("the apply's transaction")(x));
@@ -715,9 +794,45 @@ impl<C: Conn> Lite<C> {
 		}
 	}
 
-	/// the apply's transaction: its statements, the outbox kept clean (SQLite), the cursor, COMMIT;
-	/// rolled back on any failure
-	async fn apply_in(&self, c: &C, mysql: bool, plans: Vec<(String, Vec<Val>, bool)>, upto: Pos) -> Result<u64, String> {
+	/// [cells] The rows' keys that a write of this node's own waits to go up for: in the outbox up to row `top`
+	async fn waiting_keys(&self, c: &C, cells: &[CellRow], top: i64) -> Result<BTreeSet<(String, Key)>, String> {
+		let mut keys = BTreeSet::new();
+		let tables: BTreeMap<&str, &Key> = cells.iter().map(|r| (r.local.as_str(), &r.key)).collect();
+		for (local, key) in tables {
+			for r in c.rows("SELECT old, new FROM yt_outbox WHERE passed_at IS NULL AND tbl = ? AND id <= ?",
+				vec![Val::Text(local.to_string()), Val::Integer(top)]).await.map_err(e("yt_outbox"))? {
+				keys.extend(r.iter().filter_map(text).filter_map(|j| image_key(&j, key.keys())).map(|k| (local.to_string(), k)));
+			}
+		}
+		Ok(keys)
+	}
+
+	/// [cells] The rows put; `anew`: every one taken out first, then in - one's unique value may have gone to another
+	async fn put_cells(c: &C, cells: &[&CellRow], anew: bool) -> Result<(), String> {
+		let run = |s: &(String, Vec<Val>)| {
+			let (sql, params) = s.clone();
+			async move { c.exec(&sql, params).await.map_err(|x| t!("lite-statement", sql = sql, error = x)) }
+		};
+		for r in cells.iter().filter(|r| anew || r.put.is_none()) {
+			run(&r.delete).await?;
+		}
+		for (update, insert) in cells.iter().filter_map(|r| r.put.as_ref()) {
+			let there = match update {
+				Some(u) if !anew => run(u).await? > 0,
+				_ => false,
+			};
+			if !there {
+				run(insert).await?;
+			}
+		}
+		Ok(())
+	}
+
+	/// the apply's transaction: its statements, the other cells' rows, the outbox kept clean (SQLite), the cursors,
+	/// COMMIT; rolled back on any failure
+	async fn apply_in(&self, c: &C, mysql: bool, plans: Vec<(String, Vec<Val>, bool)>, cells: &[CellRow], upto: Pos,
+		cells_upto: Option<&CellPos>) -> Result<u64, String>
+	{
 		c.exec(if mysql { "START TRANSACTION" } else { "BEGIN IMMEDIATE" }, vec![]).await.map_err(e("the apply's transaction"))?;
 		let r: Result<u64, String> = async {
 			let top = if mysql { vec![] } else { c.rows("SELECT coalesce(max(id), 0) FROM yt_outbox", vec![]).await.map_err(e("yt_outbox"))? };
@@ -729,11 +844,34 @@ impl<C: Conn> Lite<C> {
 					missed += 1;
 				}
 			}
+			if !cells.is_empty() {
+				if mysql {
+					// no write lock of the database there: a write of the application's to one of these is over before the
+					// outbox is read, or waits for this one
+					for r in cells {
+						c.rows(&r.lock.0, r.lock.1.clone()).await.map_err(|x| t!("lite-statement", sql = r.lock.0, error = x))?;
+					}
+				}
+				let mine = self.waiting_keys(c, cells, if mysql { i64::MAX } else { top }).await?;
+				let put: Vec<&CellRow> = cells.iter().filter(|r| !mine.contains(&(r.local.clone(), r.key.clone()))).collect();
+				// back to here before the second way - and never outside the transaction, when the error ended it
+				let kept = c.exec("SAVEPOINT yt_cells", vec![]).await.is_ok();
+				if let Err(x) = Self::put_cells(c, &put, false).await {
+					if !kept || c.exec("ROLLBACK TO SAVEPOINT yt_cells", vec![]).await.is_err() {
+						return Err(x);
+					}
+					Self::put_cells(c, &put, true).await?;
+				}
+			}
 			// the triggers' copies of what was just applied: it does not go back up (MySQL's made none)
 			if !mysql {
 				c.exec("DELETE FROM yt_outbox WHERE id > ?", vec![Val::Integer(top)]).await.map_err(e("yt_outbox"))?;
 			}
 			Self::set_position(&*c, CURSOR, upto).await?;
+			if let Some(p) = cells_upto {
+				c.exec(&format!("DELETE FROM yt_position WHERE name LIKE '{}%'", CELLS), vec![]).await.map_err(e("yt_position"))?;
+				Self::set_position(&*c, &format!("{}{}", CELLS, p.node), (p.seq, 0)).await?;
+			}
 			Ok(missed)
 		}.await;
 		match r {
@@ -977,6 +1115,23 @@ impl<C: Conn> crate::db::Db for Lite<C> {
 	async fn cursor(&self) -> Result<Option<Pos>, String> {
 		let c = self.conn.lock().await;
 		self.position(&c, CURSOR).await
+	}
+
+	async fn cells(&self) -> Result<Option<CellPos>, String> {
+		let c = self.conn.lock().await;
+		let r = c.rows(&format!("SELECT name, term FROM yt_position WHERE name LIKE '{}%'", CELLS), vec![]).await.map_err(e("yt_position"))?;
+		let place = r.first().map(|r| CellPos { node: text(&r[0]).unwrap_or_default()[CELLS.len()..].to_string(), seq: int(&r[1]) as u64 });
+		// with no place yet, or one too old, the answer is the tables whole, which are not taken while a write of this
+		// node's own waits: not asked for until then, the history comes meanwhile
+		if place.is_some() && !self.whole_waits.load(Ordering::Relaxed) {
+			return Ok(place);
+		}
+		let w = c.rows("SELECT count(*) FROM yt_outbox WHERE passed_at IS NULL", vec![]).await.map_err(e("yt_outbox"))?;
+		if w.first().map(|r| int(&r[0])).unwrap_or(0) > 0 {
+			return Ok(None);
+		}
+		self.whole_waits.store(false, Ordering::Relaxed);
+		Ok(Some(place.unwrap_or_default()))
 	}
 
 	async fn fill(&self) -> bool {

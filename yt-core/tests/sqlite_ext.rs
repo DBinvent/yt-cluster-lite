@@ -11,19 +11,30 @@ use std::time::Duration;
 use yt_core_proto::base::{ColumnRef, TableRef, VarType, var_type::Value};
 use yt_core_proto::db::{DbAction, DbInputEntity};
 use yt_core_proto::link::link_server::{Link, LinkServer};
-use yt_core_proto::link::{LinkGrant, LinkSignIn, RelayAck, RelayBatch, RelayFetch, RelayItem, RelayPos};
+use yt_core_proto::link::{LinkGrant, LinkSignIn, RelayAck, RelayBatch, RelayFetch, RelayItem, RelayPos, SecretAnswer, SecretAsk, SecretOp, UserKey};
 
 #[derive(Default, Clone)]
 struct Above {
 	down: Arc<Mutex<Vec<RelayItem>>>,
 	took: Arc<Mutex<BTreeMap<(u64, u32), RelayItem>>>,
 	at: Arc<Mutex<Option<(u64, u32)>>>,
+	secrets: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,
 }
 
 #[tonic::async_trait]
 impl Link for Above {
 	async fn signin(&self, _r: tonic::Request<LinkSignIn>) -> Result<tonic::Response<LinkGrant>, tonic::Status> {
-		Ok(tonic::Response::new(LinkGrant { granted: true, az: "top".into(), challenge: b"c".to_vec(), ..Default::default() }))
+		let user_keys = vec![UserKey { version: 1, key: vec![9; 32], user: "ana".into(), db: "appdb".into() }];
+		Ok(tonic::Response::new(LinkGrant { granted: true, az: "top".into(), challenge: b"c".to_vec(), user_keys, ..Default::default() }))
+	}
+	async fn secret(&self, r: tonic::Request<SecretAsk>) -> Result<tonic::Response<SecretAnswer>, tonic::Status> {
+		let (a, mut kept) = (r.into_inner(), self.secrets.lock().unwrap());
+		Ok(tonic::Response::new(match a.op() {
+			SecretOp::SecretList => SecretAnswer { names: kept.keys().cloned().collect(), ..Default::default() },
+			SecretOp::SecretGet => SecretAnswer { found: kept.contains_key(&a.name), sealed: kept.get(&a.name).cloned().unwrap_or_default(), ..Default::default() },
+			SecretOp::SecretPut => SecretAnswer { found: kept.insert(a.name, a.sealed).is_some(), ..Default::default() },
+			SecretOp::SecretRemove => SecretAnswer { found: kept.remove(&a.name).is_some(), ..Default::default() },
+		}))
 	}
 	async fn fetch(&self, r: tonic::Request<RelayFetch>) -> Result<tonic::Response<RelayBatch>, tonic::Status> {
 		let from = r.into_inner().from.map(|p| (p.term, p.subterm));
@@ -129,8 +140,26 @@ async fn a_sqlite_database_links_and_its_table_syncs_both_ways() {
 	}
 	assert!(up, "a row went up after the relink");
 
+	// [user-secret] the user's own secrets: sealed on the way, no trace of one in the file
+	let one = |sql: &str| c.query_row(sql, [], |r| r.get::<_, rusqlite::types::Value>(0));
+	let text = |s: &str| rusqlite::types::Value::Text(s.into());
+	assert_eq!(one("SELECT yt_secret('token')").unwrap(), rusqlite::types::Value::Null);
+	assert_eq!(one("SELECT yt_secret_put('token', 'pl4in-v4lue')").unwrap(), text("token"));
+	assert_eq!(one("SELECT yt_secret_put('raw', x'00ff')").unwrap(), text("raw"));
+	assert_eq!(one("SELECT yt_secret('token')").unwrap(), text("pl4in-v4lue"));
+	assert_eq!(one("SELECT yt_secret('raw')").unwrap(), rusqlite::types::Value::Blob(vec![0, 255]));
+	assert_eq!(one("SELECT yt_secrets()").unwrap(), text("[\"raw\",\"token\"]"));
+	assert!(!above.secrets.lock().unwrap()["token"].windows(11).any(|w| w == b"pl4in-v4lue"));
+	assert!(one("SELECT yt_secret_put('token', NULL)").is_err(), "NULL is no value");
+	assert_eq!(one("SELECT yt_secret_remove('token')").unwrap(), rusqlite::types::Value::Integer(1));
+	assert_eq!(one("SELECT yt_secret_remove('token')").unwrap(), rusqlite::types::Value::Integer(0));
+	for f in std::fs::read_dir(&dir).unwrap().filter_map(|f| f.ok()).filter(|f| f.path().is_file()) {
+		assert!(!std::fs::read(f.path()).unwrap().windows(11).any(|w| w == b"pl4in-v4lue"), "{:?}", f.path());
+	}
+
 	let stopped: bool = c.query_row("SELECT yt_unlink()", [], |r| r.get(0)).unwrap();
 	assert!(stopped);
+	assert!(one("SELECT yt_secret('raw')").is_err(), "not linked: asked of nobody");
 	assert_eq!(info(&c)["linked"], false);
 	let twice: bool = c.query_row("SELECT yt_unlink()", [], |r| r.get(0)).unwrap();
 	assert!(!twice, "not linked any more");

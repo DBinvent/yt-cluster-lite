@@ -81,6 +81,26 @@ async fn sessions(node: &Arc<Node>, file: &HashMap<String, String>, cluster_db: 
 	Ok(())
 }
 
+/// [user-secret] The value of `--secret`, when it is on the command line: the environment's SECRET is no ask
+fn asked_secret(mut args: impl Iterator<Item = String>, value: Option<&str>) -> Option<&str> {
+	args.any(|a| a == "--secret" || a.starts_with("--secret=")).then_some(value.unwrap_or_default())
+}
+
+/// [user-secret] One ask of the node of these settings (yt_core::secret), not served here
+async fn secret_once(ask: &str, uuid: u128, args: &Settings, pg: Arc<Pg>, file: &HashMap<String, String>) -> Result<(), String> {
+	let ask = yt_core::secret::Ask::parse(ask)?;
+	let uuid_s = yt_core_proto::uuid::Uuid::from_u128(uuid).to_string();
+	let dir = key_dir(args.key_dir.as_deref(), std::env::var("HOME").ok().as_deref(), &uuid_s)?;
+	let tls = Arc::new(yt_core::tls::Tls::open(&dir, &uuid_s, args.upper_root.as_deref()).map_err(|e| t!("lite-ca", error = e))?);
+	let node = Node::with_pg(uuid, args.upper.clone(), pg).with_tls(tls);
+	let session = match secret(file, "access_token")? {
+		Some(t) => Some(t),
+		None => secret(file, "token")?,
+	};
+	node.use_access_token(session.as_deref());
+	yt_core::secret::once(&node, &ask, &mut std::io::stdin(), &mut std::io::stdout()).await
+}
+
 fn settings(file: &HashMap<String, String>, rows: &HashMap<String, String>) -> Result<Settings, String> {
 	let get = |k: &str| file.get(k).or_else(|| rows.get(k)).map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
 	let need = |k: &str| get(k).ok_or_else(|| t!("lite-no-setting", name = k));
@@ -339,7 +359,10 @@ async fn main() -> ExitCode {
 	yt_core::i18n::set(lang);
 	// [migrate] the `migrate` setting (--file, or the config table's module L): sge's schemas and
 	// scripts there deployed first, and each table they name with a key set up to sync (yt_core::migrate, owner 2026-11-19)
-	if let Some(dir) = m.cfg.get("migrate").cloned().or_else(|| rows.as_ref().ok().and_then(|r| r.get("migrate").cloned())) {
+	// Not by `--secret`, which only asks: the node beside it deploys at its own start
+	let asked = asked_secret(std::env::args(), m.secret.as_deref());
+	let migrate = m.cfg.get("migrate").cloned().or_else(|| rows.as_ref().ok().and_then(|r| r.get("migrate").cloned()));
+	if let Some(dir) = migrate.filter(|_| asked.is_none()) {
 		match yt_core::migrate::migrate_pg_at(&m.db_url, &pg.schema, &pg.config_table, std::path::Path::new(&dir)).await {
 			Ok(r) => {
 				for (f, what) in &r.ran { info!(log, "migrate {}: {}", f, what); }
@@ -373,6 +396,16 @@ async fn main() -> ExitCode {
 			return ExitCode::from(10);
 		}
 	};
+	// [user-secret] `--secret`: one ask and the end, beside the node that serves this database
+	if let Some(ask) = asked {
+		return match secret_once(ask, uuid, &args, pg, &m.cfg).await {
+			Ok(()) => ExitCode::SUCCESS,
+			Err(e) => {
+				eprintln!("yt-lite: {}", e);
+				ExitCode::from(1)
+			}
+		};
+	}
 	let pid_file = match claim(&socket) {
 		Ok(p) => p,
 		Err(e) => {

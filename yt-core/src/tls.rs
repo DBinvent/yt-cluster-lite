@@ -216,7 +216,8 @@ fn sign(key: &PKey<Private>, msg: &[u8]) -> Result<Vec<u8>, String> {
 /// A file of the key directory, written whole or not at all: a temporary file beside it,
 /// then renamed over it. `secret`: readable by its owner only.
 fn put(dir: &Path, name: &str, data: &[u8], secret: bool) -> Result<(), String> {
-	let tmp = dir.join(format!(".{}.tmp", name));
+	// the process's own: a `--secret` run beside the node keeps what its sign-in handed in the same directory
+	let tmp = dir.join(format!(".{}.{}.tmp", name, std::process::id()));
 	let _ = std::fs::remove_file(&tmp);
 	let mut o = std::fs::OpenOptions::new();
 	o.write(true).create_new(true);

@@ -9,6 +9,8 @@
 use tonic::transport::Channel;
 use yt_core_proto::link::link_client::LinkClient;
 use yt_core_proto::link::{LinkGrant, LinkSignIn, RelayAck, RelayBatch, RelayFetch};
+#[cfg(feature = "tls")]
+use yt_core_proto::link::{SecretAnswer, SecretAsk};
 
 use super::relay::CALL_TIMEOUT;
 use super::store::Node;
@@ -150,6 +152,17 @@ pub async fn fetch(node: &Node, t: &Target, req: RelayFetch) -> Result<RelayBatc
 pub async fn deliver(node: &Node, t: &Target, batch: RelayBatch) -> Result<RelayAck, String> {
 	match client(node, t).await?.deliver(dressed(node, batch, "/link.Link/deliver")).await {
 		Ok(r) => Ok(r.into_inner()),
+		Err(e) => Err(failed(node, t, e).await),
+	}
+}
+
+/// [user-secret] A call on the user's own secrets (crate::secret); a refusal is in the answer
+#[cfg(feature = "tls")]
+pub async fn secret(node: &Node, t: &Target, ask: SecretAsk) -> Result<SecretAnswer, String> {
+	match client(node, t).await?.secret(dressed(node, ask, "/link.Link/secret")).await {
+		Ok(r) => Ok(r.into_inner()),
+		// a cluster from before this call: the link itself goes on
+		Err(e) if e.code() == tonic::Code::Unimplemented => Err(t!("lite-secret-old", host = t)),
 		Err(e) => Err(failed(node, t, e).await),
 	}
 }

@@ -20,12 +20,14 @@ or on the user's other devices come down.
 1. **The tables, on the server.** [The dash](https://dash.dbinvent.com/databases), "Open the schema editor": make them
    there with "New table", or with "From a database you have" paste the `CREATE TABLE` statements of a SQLite, MySQL or
    PostgreSQL database, or a schema file. "Check" says what would run, "Apply" runs it.
-2. **Whose rows, for each table**: "Whose rows" beside it:
-   - *each user's own*: an owner column (`user_id uuid NOT NULL`) holds the user's uuid; a device gets and writes its
-     user's rows and no others;
-   - *shared*: every user reads and writes every row;
-   - *read only on devices*: the server writes, the devices read;
-   - *on the server only*: it never leaves the server. A table that is only the device's is made on the device alone.
+2. **How each table syncs**: "Sync" beside it:
+   - *both ways, each user's own rows*: an owner column (`user_id uuid NOT NULL`) holds the user's uuid; what a user writes
+     on a device goes to the server and to that user's other devices, and to no other user;
+   - *both ways, every row to every user*: any user changes any of them;
+   - *from the server to the devices only*: the server writes, the devices read;
+   - *no sync, on the server only*: a new table is so until you say otherwise.
+
+   A table that stays on the device alone is not made there: create it in the app's own database, with no `yt_setup`.
 3. **The schema file for the app**: "Schema file for your app" there gives `S1__schema.yaml`, the tables that come to devices. Put it in
    the app, in a directory of its own, and never edit a version that is out: a change is applied on the server first,
    then the new file goes into the app.
@@ -55,6 +57,23 @@ sign-in for the next one and hand it over: `SELECT yt_access_token('<session>')`
 
 A table that is read only on devices comes down as the others do; the app does not write it - the server takes no row of it
 from a device.
+
+## A secret of the user
+
+A token the user gave the app, a key it keeps for them: not a row of a table, for you and your server's SQL read those.
+A user's secret is sealed on the device, and only that user's devices open it:
+
+```sql
+SELECT yt_secret_put('mail-token', '<value>');   -- on one device
+SELECT yt_secret('mail-token');                  -- on each device of that user; NULL: there is none
+SELECT yt_secrets();                             -- the names, a JSON array
+SELECT yt_secret_remove('mail-token');
+```
+
+It needs the link: nothing of it is kept in the file. The call waits for the cluster, 15 seconds at most: outside a
+transaction, off the UI thread. 32 a user, 4096 bytes each. Beside MySQL and PostgreSQL run the
+node's own command once more with `--secret get:mail-token` (`put:` takes the value from the standard input): the value
+goes to the standard output, not through SQL, which a server may log.
 
 ## An app that has a database already
 

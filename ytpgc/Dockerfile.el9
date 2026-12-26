@@ -26,8 +26,9 @@ ARG PG_MAJOR=16
 #
 # A major PGDG has not released yet is in its testing repo (pgdg<N>-updates-testing,
 # off by default): turned on only when the released repos have no postgresqlN-devel.
-# A major past its end of life leaves PGDG's repo package (14 since 42.0-72, 2026-12-16)
-# while its packages stay at download.postgresql.org: its repo is then written here.
+# A major past its end of life leaves PGDG's repo package (14 since 42.0-72, 2026-12-16), then
+# download.postgresql.org too (14 on 2026-12-24) for PGDG's archive, which may have it by minor
+# release of EL9 only: its repo is then written here, on the first of these that has postgresqlN-devel.
 # [pg-refresh] the day the packages were installed (build-all-ytpgc.sh passes today's, UTC): a new
 # day installs them again, so a cached layer never keeps an old minor or a pre-release - its
 # 19rc2 stood in a layer from 2026-11-14 after 19.0 came out (owner, 2026-11-19: "use 19")
@@ -37,11 +38,19 @@ RUN echo "packages of ${PG_PACKAGES_ON}" && dnf -y install dnf-plugins-core epel
  && dnf -y install https://download.postgresql.org/pub/repos/yum/reporpms/EL-9-x86_64/pgdg-redhat-repo-latest.noarch.rpm \
  && (dnf -qy module disable postgresql || true) \
  && if ! grep -q "^\[pgdg${PG_MAJOR}\]" /etc/yum.repos.d/*.repo; then \
-        echo "PGDG's repo package names no repo for PostgreSQL ${PG_MAJOR} (past its end of life): added from PGDG's own path" \
-        && printf '[pgdg%s]\nname=PostgreSQL %s for RHEL 9 - x86_64\nbaseurl=https://download.postgresql.org/pub/repos/yum/%s/redhat/rhel-9-x86_64\nenabled=1\ngpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/PGDG-RPM-GPG-KEY-RHEL\nrepo_gpgcheck=1\n' \
-             "${PG_MAJOR}" "${PG_MAJOR}" "${PG_MAJOR}" > "/etc/yum.repos.d/pgdg${PG_MAJOR}-eol.repo"; \
-    fi \
- && if ! dnf -q repoquery "postgresql${PG_MAJOR}-devel" 2>/dev/null | grep -q .; then \
+        echo "PGDG's repo package names no repo for PostgreSQL ${PG_MAJOR} (past its end of life): added from PGDG's own path or its archive"; \
+        repo="/etc/yum.repos.d/pgdg${PG_MAJOR}-eol.repo"; found=; \
+        archive="https://yum-archive.postgresql.org/${PG_MAJOR}/redhat"; \
+        for base in "https://download.postgresql.org/pub/repos/yum/${PG_MAJOR}/redhat/rhel-9-x86_64" \
+                    "$archive/rhel-9-x86_64" "$archive/rhel-$(. /etc/os-release; echo "$VERSION_ID")-x86_64" \
+                    "$archive/rhel-9.9-x86_64" "$archive/rhel-9.8-x86_64" "$archive/rhel-9.7-x86_64"; do \
+            printf '[pgdg%s]\nname=PostgreSQL %s for RHEL 9 - x86_64\nbaseurl=%s\nenabled=1\ngpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/PGDG-RPM-GPG-KEY-RHEL\nrepo_gpgcheck=1\n' \
+                 "${PG_MAJOR}" "${PG_MAJOR}" "$base" > "$repo"; \
+            if dnf -qy --repo="pgdg${PG_MAJOR}" repoquery "postgresql${PG_MAJOR}-devel" | grep -q .; then found="$base"; break; fi; \
+        done; \
+        if [ -z "$found" ]; then echo "PostgreSQL ${PG_MAJOR}: no postgresql${PG_MAJOR}-devel at PGDG's own path nor in its archive" >&2; exit 1; fi; \
+        echo "PostgreSQL ${PG_MAJOR} from $found"; \
+    elif ! dnf -qy repoquery "postgresql${PG_MAJOR}-devel" | grep -q .; then \
         echo "PostgreSQL ${PG_MAJOR} is not released in PGDG's repos yet: built from its testing one, pgdg${PG_MAJOR}-updates-testing" \
         && dnf config-manager --set-enabled "pgdg${PG_MAJOR}-updates-testing"; \
     fi \

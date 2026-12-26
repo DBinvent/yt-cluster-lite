@@ -29,6 +29,9 @@ struct Above {
 
 #[tonic::async_trait]
 impl Link for Above {
+	async fn secret(&self, _r: tonic::Request<yt_core_proto::link::SecretAsk>) -> Result<tonic::Response<yt_core_proto::link::SecretAnswer>, tonic::Status> {
+		Err(tonic::Status::unimplemented(""))
+	}
 	async fn signin(&self, _r: tonic::Request<LinkSignIn>) -> Result<tonic::Response<LinkGrant>, tonic::Status> {
 		Ok(tonic::Response::new(LinkGrant { granted: true, az: "top".into(), challenge: b"c".to_vec(), ..Default::default() }))
 	}
