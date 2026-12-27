@@ -2,7 +2,9 @@
 # Run the phases of plan.md against the clusters up.sh made, under the load.
 #
 #   ./test.sh            # every phase, in order: P1 ... P7
-#   ./test.sh P4 P5      # some phases (each one assumes the ones before it ran)
+#   ./test.sh P4 P5a     # some phases; P4 and P5 are P4a P4b and P5a P5b. Each assumes the ones before
+#                        # it ran - from P4a on, a layout with P2's nodes in it from the start will do:
+#                        # RMC_GROWN=1 ./up.sh
 #
 # Writes results/run-<time>.log and exits 0 only when no check failed and no GAP
 # was reported. A GAP line is a limitation the design documents as not built yet:
@@ -57,25 +59,38 @@ P3() {
     phase_end
 }
 
-P4() {
-    phase P4 "refresh: restart a follower, restart the leader, lose the leader for a minute"
+P4a() {
+    phase P4a "refresh: restart a follower, restart the leader"
     local c f
     for c in "${CLUSTERS[@]}"; do
         f=$(members "$c" | tr ' ' '\n' | grep -vx "$(leader_of "$c")" | head -1)
         refresh_node "$c" "$f"
     done
     for c in "${CLUSTERS[@]}"; do refresh_leader "$c"; done
+    gates
+    phase_end
+}
+
+P4b() {
+    phase P4b "refresh: lose the leader for a minute"
+    local c
     for c in "${CLUSTERS[@]}"; do fail_leader "$c"; done
     gates
     phase_end
 }
 
-P5() {
-    phase P5 "turnover: add new nodes and retire the original ones, under load"
+P5a() {
+    phase P5a "turnover: every original node of east replaced, under load"
     add_node east a6;  retire_node east a1 a6
     add_node east a7;  retire_node east a2 a7
     add_node east a8;  retire_node east a3 a8
     retire_node east a4 a5
+    gates
+    phase_end
+}
+
+P5b() {
+    phase P5b "turnover: a node of upper and one of west replaced, under load"
     add_node upper u5; retire_node upper u1 u5
     add_node west b6;  retire_node west b1 b6
     gates
@@ -103,9 +118,14 @@ P7() {
     phase_end
 }
 
-phases=("$@"); [ ${#phases[@]} -gt 0 ] || phases=(P1 P2 P3 P4 P5 P6 P7)
+# every phase, in order (read by ../suites.sh too)
+PHASES="P1 P2 P3 P4a P4b P5a P5b P6 P7"
+phases=()
+for p in ${*:-$PHASES}; do
+    case "$p" in P4|P5) phases+=("${p}a" "${p}b");; *) phases+=("$p");; esac
+done
 for p in "${phases[@]}"; do
-    case "$p" in P1|P2|P3|P4|P5|P6|P7) "$p";; *) die "unknown phase $p (P1..P7)";; esac
+    case " $PHASES " in *" $p "*) "$p";; *) die "unknown phase $p ($PHASES)";; esac
 done
 
 say ""

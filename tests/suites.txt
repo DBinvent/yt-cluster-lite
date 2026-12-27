@@ -1,0 +1,90 @@
+# The suites that run on a yt-cluster package alone, a cluster of its own each - on GitHub a job each, all at
+# once (.github/workflows/suites.yml), in the nightly the same names (nightly/nightly.sh). None takes more than
+# 15 minutes, its cluster's bring-up included (3 to 4 of them): a new script goes where there is room - each
+# script's line in a suite's log says its seconds, and before each one of topology/ the cluster is set back, 40
+# more (run_a.sh). This list is the one place that says what a suite runs;
+# suites.sh reads it, and `suites.sh check` says a script in no suite, or in two.
+#
+# suite, fixture, family (a name for several of them: --suites topology), what it runs in that order.
+# Fixtures: topology - seven nodes on ytserv; functions - seven on ytserv-all, the build with Python functions
+# (both topology/, +yxetcd: with the etcd scripts' client); hier - hier/; rmc - three linked clusters under a
+# write load (rmc/, topo/): scripts of topo/ and phases of rmc/test.sh, `grown` - with P2's fourth and fifth
+# nodes there from the start.
+
+# where rows live and who may write them: zones, tiers, shards, their DNS names; the extension's set-up and update
+zones               topology         topology     12_ext_update.sh 15_setup.sh 20_flat.sh 30_az.sh 40_tier.sh 50_shard.sh 60_write_az.sh 60b_shard_dns.sh
+# tables moved, staged into the cluster and sliced; clients moved off a busy node
+rebalance           topology         topology     70_reshape.sh 26_stage.sh 95_partition.sh 97_mpp.sh 87b_self_balance.sh
+# a node's copy that differs: found, repaired, or blocked and said
+repair              topology         topology     80_recon.sh 85_alert.sh 88_quiescent.sh 89b_recovery.sh
+# nodes and tables blocked, gone, cut off by a split network, never leaders
+node-loss           topology         topology     86_schema_block.sh 87_node_block.sh 89_recover.sh 23_split.sh 24_db_local.sh
+# the etcd API, cluster-wide locks and sequences
+coordination        topology+yxetcd  topology     93_etcd.sh 93b_etcd_upsert.sh 29l_cluster_lock.sh
+# who may join, change settings, open a session, read an encrypted column
+security            topology         topology     98_skv_join.sh 34b_doors.sh 34c_session_lock.sh 34d_colenc.sh 85b_module_rows.sh
+# many writers at once: agreement, parallel apply, leased shards
+writes-concurrent   topology         topology     29_concurrent.sh 29c_parallel_apply.sh 29d_shard_lease.sh
+# unique keys under concurrent writers: one column, several, inexact, whole tables
+writes-unique       topology         topology     29e_unique_boundary.sh 29f_table_collision.sh 29g_composite_unique.sh 29k_composite_pk.sh
+# foreign keys, tables with no key, identity and serial columns
+writes-keys         topology         topology     29h_foreign_key_boundary.sh 29i_keyless_rows.sh 33_identity.sh
+# commits, and changes that merge instead of conflicting: jsonb, counters, text, BSON, deltas
+writes-merge        topology         topology     31_commit.sh 96_jsonb_merge.sh 96b_merge_more.sh 29j_bson.sh 37_delta_retry.sh
+# the peers' stream, and the two flags that are off by default, against the default
+writes-stream       topology         topology     99_peer_stream.sh 29b_flags_ab.sh
+# schema changes by the sge worker: rolled node by node while nodes drop
+schema-rolls        topology         topology     38_sge_worker.sh
+# ... their scripts from a zip, a folder, git; rolls that go wrong; a trial before the roll
+schema-sources      topology         topology     38c_sge_sources.sh 38b_rollout.sh
+# ... every node's plan, snapshot and dump compared before anything is applied
+schema-checks       topology         topology     38d_sge_checks.sh
+# ... asked for by a CI: its commits, its role, what it is refused
+schema-ci           topology         topology     38e_sge_ci.sh
+# blobs into an S3 store: move, quick, copy, and the store away
+s3-modes            topology         topology     39_s3_blob.sh
+# ... restores, keys, rollbacks, old rows, refusals
+s3-edges            topology         topology     39b_s3_edges.sh
+
+# Python functions on commit and by git, tried before they are written; what they trace
+functions-calls     functions        topology-py  05_gitsrv.sh 92_rppd.sh 92e_rppd_test.sh 91_otel.sh
+# a pipeline that goes quiet is noticed
+functions-cadence   functions+yxetcd topology-py  92c_rppd_cadence.sh
+# ... though the leader that watched it is gone
+functions-failover  functions+yxetcd topology-py  92f_rppd_cadence_failover.sh
+# the circuit breaker and the traffic shaper
+functions-limits    functions+yxetcd topology-py  92b_rppd_breaker.sh 92d_rppd_shaper.sh
+# functions beside ClickHouse, DataFusion and a database of its own
+functions-data      functions        topology-py  94_clickhouse.sh 98_mpp_df.sh 25_cross_db.sh
+
+# clusters above, below and beside each other
+hier                hier             hier         run_all.sh
+
+# topology jobs under a write load: decided by the leader, across linked clusters
+topo-jobs           rmc              topo         t0_jobs.sh t3_group.sh
+# ... zones made, split off as clusters, combined back
+topo-splits         rmc              topo         t1_az.sh t4_split.sh
+# ... tables moved between zones, and what a job is refused
+topo-moves          rmc              topo         t2_move.sh t6_negative.sh
+# ... a move whose target stays down
+topo-lost-target    rmc              topo         t6b_lost_target.sh
+# ... moves and group jobs that lose a node or a leader
+topo-faults-moves   rmc              topo-faults  t5_faults.sh
+# ... splits and a combine that do
+topo-faults-splits  rmc              topo-faults  t5b_fault_splits.sh
+# members paused, dead, added two at a time
+topo-membership     rmc              topo-membership t7_membership.sh
+
+# three linked clusters under a write load: a node added to each, then leading
+rmc-grow            rmc              rmc          P1 P2 P3
+# ... followers and leaders restarted
+rmc-restarts        rmc              rmc          grown P4a
+# ... each leader gone for a minute
+rmc-lost-leader     rmc              rmc          grown P4b
+# ... every node of one cluster replaced
+rmc-turnover        rmc              rmc          grown P5a P6
+# ... a node of the others replaced; writes that start on followers
+rmc-replace         rmc              rmc          grown P5b P7
+
+# by hand only
+-                   topology         -            23c_split_two.sh 23d_split_three.sh 30b_shard_only.sh 32_schema_change.sh 34_skv_store.sh 35_skv_mtls.sh 36_skv_rppd.sh 36b_skv_bridge.sh

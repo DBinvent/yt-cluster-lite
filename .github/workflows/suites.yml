@@ -1,7 +1,6 @@
 # The YT nightly's suites that run on a yt-cluster package alone - its node images built from it,
-# Docker, the public repositories - here, a job each, side by side: fixture A's regular group in
-# four parts and its server-function group (tests/topology/), the hierarchical fixture
-# (hier/) and the rmc layouts (rmc/, topo/). The nightly starts it with the package it built - an
+# Docker, the public repositories - here, a job each, side by side, none over 15 minutes:
+# tests/suites.txt names them and says what each runs. The nightly starts it with the package it built - an
 # unreleased candidate, in the image dbinvent/yt:nightly on Docker Hub (named by its digest, the
 # deb kept in it), with the deb's sha256 - and waits for it (tests/nightly/nightly.sh,
 # GHA_SUITES); after its release and daily, the package published to apt.dbinvent.com (no inputs); by
@@ -30,7 +29,7 @@ on:
         required: false
         default: main
       suites:
-        description: "the suites to run, space separated (default: all)"
+        description: "the suites of tests/suites.txt to run, space separated; a family (topology, topo, rmc): all of its (default: all)"
         required: false
         default: ""
 
@@ -43,34 +42,19 @@ jobs:
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tests_ref || '' }}
       - id: m
         env:
           ASKED: ${{ inputs.suites }}
-        # each suite's timeout: its longest pass + 10 min - on GitHub or in the nightly, the week to
-        # 2026-12-04 (the two alike); a hung suite ends there, not at an hour; etcd: its scripts need yxetcd
         run: |
-          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
-          import json, os
-          all_ = [
-            {"suite": "topology-1", "kind": "topology", "part": "1", "timeout": 41},
-            {"suite": "topology-2", "kind": "topology", "part": "2", "timeout": 59},
-            {"suite": "topology-3", "kind": "topology", "part": "3", "timeout": 47, "etcd": True},
-            {"suite": "topology-4", "kind": "topology", "part": "4", "timeout": 55},
-            {"suite": "topology-py", "kind": "topology-py", "part": "", "timeout": 52, "etcd": True},
-            {"suite": "hier", "kind": "hier", "part": "", "timeout": 21},
-            {"suite": "topo", "kind": "rmc", "part": "", "timeout": 59},
-            {"suite": "topo-faults", "kind": "rmc", "part": "", "timeout": 27},
-            {"suite": "topo-membership", "kind": "rmc", "part": "", "timeout": 20},
-            {"suite": "rmc", "kind": "rmc", "part": "", "timeout": 47},
-          ]
-          asked = os.environ.get("ASKED", "").split()
-          pick = [s for s in all_ if not asked or s["suite"] in asked]
-          if not pick:
-              raise SystemExit("no suite of these: " + " ".join(asked))
-          print("matrix=" + json.dumps({"include": pick}))
-          EOF
+          tests/suites.sh check
+          # shellcheck disable=SC2086
+          m="$(tests/suites.sh matrix $ASKED)"
+          echo "matrix=$m" >> "$GITHUB_OUTPUT"
       # [one-download] the published package (PostgreSQL 18), once for all the suites: the apt host serves it
-      # in some 8 minutes, which each of the ten jobs took out of its own time
+      # in some 8 minutes, which each of the jobs took out of its own time
       - name: the published package
         if: ${{ !inputs.image && !inputs.deb_url }}
         run: |
@@ -93,7 +77,8 @@ jobs:
     needs: plan
     name: ${{ matrix.suite }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.timeout }}
+    # 15 minutes is a suite's longest (tests/suites.txt); a hung one ends here, not at an hour
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -155,71 +140,71 @@ jobs:
           echo "YT_PGXT=$RUNNER_TEMP/yt-cluster" >> "$GITHUB_ENV"
           echo "YT_LITE=$GITHUB_WORKSPACE/yt-cluster-lite" >> "$GITHUB_ENV"
 
-      # the etcd scripts' client (topology 92b-92d, 93, 93b stage it on the nodes): yxetcd, an
-      # example of the etcds crate, built from its newest release - the nightly builds it from etcd
-      - name: yxetcd, from the etcds crate
+      # the etcd scripts' client (topology's 92b-92f, 93, 93b stage it on the nodes): yxetcd, an
+      # example of the etcds crate, built from its newest release and kept in the cache for the jobs
+      # after - the nightly builds it from etcd
+      - name: the etcds crate's newest release
+        id: etcds
         if: matrix.etcd
+        run: |
+          v="$(cargo search etcds --limit 1 | sed -n 's/^etcds = "\([^"]*\)".*/\1/p')"
+          [ -n "$v" ] || { echo "etcds: no version found"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "YXETCD_SRC=$RUNNER_TEMP/yxetcd/yxetcd" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        id: yxetcd
+        if: matrix.etcd
+        with:
+          path: ${{ runner.temp }}/yxetcd
+          key: yxetcd-${{ runner.os }}-${{ steps.etcds.outputs.version }}
+      - name: yxetcd, from the etcds crate
+        if: matrix.etcd && steps.yxetcd.outputs.cache-hit != 'true'
+        env:
+          V: ${{ steps.etcds.outputs.version }}
         # protoc for etcd-client's protos, the OpenSSL headers as the other workflows' builds
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q protobuf-compiler libssl-dev
-          v="$(cargo search etcds --limit 1 | sed -n 's/^etcds = "\([^"]*\)".*/\1/p')"
-          [ -n "$v" ] || { echo "etcds: no version found"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/etcds"
-          curl -fsSL --retry 3 "https://static.crates.io/crates/etcds/etcds-$v.crate" | tar -xz -C "$RUNNER_TEMP/etcds"
-          (cd "$RUNNER_TEMP/etcds/etcds-$v" && cargo build -q --release --example yxetcd)
-          echo "== yxetcd of etcds $v"
-          echo "YXETCD_SRC=$RUNNER_TEMP/etcds/etcds-$v/target/release/examples/yxetcd" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/etcds" "$RUNNER_TEMP/yxetcd"
+          curl -fsSL --retry 3 "https://static.crates.io/crates/etcds/etcds-$V.crate" | tar -xz -C "$RUNNER_TEMP/etcds"
+          (cd "$RUNNER_TEMP/etcds/etcds-$V" && cargo build -q --release --example yxetcd)
+          cp "$RUNNER_TEMP/etcds/etcds-$V/target/release/examples/yxetcd" "$YXETCD_SRC"
+          echo "== yxetcd of etcds $V"
 
       - name: ${{ matrix.suite }}
         working-directory: yt-cluster-lite/tests
         env:
           SUITE: ${{ matrix.suite }}
-          KIND: ${{ matrix.kind }}
-          PART: ${{ matrix.part }}
+          FIXTURE: ${{ matrix.fixture }}
+          RUNS: ${{ matrix.runs }}
           # [license] the test license (billing D38): an enterprise one of 90 days, the organization's
           # secret; none: the suite runs limited
           YT_TEST_LICENSE: ${{ secrets.YT_TEST_LICENSE }}
-        # each as the nightly runs it (nightly.sh s_topology, s_topology_py, s_hier, s_topo*, s_rmc)
+        # each as the nightly runs it (nightly.sh s_topology, s_hier, s_rmc)
         run: |
           mkdir -p "$RUNNER_TEMP/logs"
           export YX_FAIL_LOGS="$RUNNER_TEMP/logs/nodes"
-          case "$KIND" in
-            topology|topology-py)
+          rc=0
+          case "$FIXTURE" in
+            topology|functions)
               cd topology
-              export YX_NODES="n1 n2 n3 n4 n5 n6 n7" YX_LOG="$RUNNER_TEMP/logs/run-all.log"
-              if [ "$KIND" = topology ]; then export YX_GROUP=regular YX_PART="$PART"
-              else export YX_GROUP=py YX_IMAGE=yxtopo-py-node; fi
-              rc=0
+              export YX_NODES="n1 n2 n3 n4 n5 n6 n7" YX_LOG="$RUNNER_TEMP/logs/run-all.log" YX_SUITE="$SUITE"
+              [ "$FIXTURE" = topology ] || export YX_IMAGE=yxtopo-py-node
               ./run_all.sh || rc=1
-              ./90_down.sh || true
-              exit $rc ;;
+              ./90_down.sh || true ;;
             hier)
               cd hier
               # its own image (hier/env.sh), the one ytctl runs in above - not yxtopo-node
               export YX_IMAGE=yxhier-node
-              rc=0
               ./00_build.sh && ./run_all.sh || rc=1
-              [ -x ./90_down.sh ] && ./90_down.sh || true
-              exit $rc ;;
+              ./90_down.sh || true ;;
             rmc)
               cd rmc
-              export RMC_ORIGIN=all RMC_JOIN=clone RMC_LOG_LEVEL=info
-              ./build.sh
-              ./up_logged.sh "$RUNNER_TEMP/logs/rmc-up.log"
-              case "$SUITE" in
-                rmc) ./test.sh ;;
-                topo)
-                  cd ../topo
-                  rc=0
-                  for t in t0_jobs t1_az t2_move t3_group t6_negative t4_split; do
-                    [ -x "./$t.sh" ] || continue
-                    echo "== $t"; "./$t.sh" || rc=1
-                  done
-                  exit $rc ;;
-                topo-faults) cd ../topo && ./t5_faults.sh ;;
-                topo-membership) cd ../topo && ./t7_membership.sh ;;
-              esac ;;
+              export RMC_ORIGIN=all RMC_JOIN=clone RMC_LOG_LEVEL=info RMC_UP_LOG="$RUNNER_TEMP/logs/rmc-up.log"
+              # shellcheck disable=SC2086
+              ./build.sh && ./suite.sh $RUNS || rc=1 ;;
+            *) echo "no fixture $FIXTURE"; rc=1 ;;
           esac
+          exit $rc
 
       - name: the logs of a failed suite
         if: failure()

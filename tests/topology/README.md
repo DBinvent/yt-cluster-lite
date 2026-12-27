@@ -73,8 +73,14 @@ look like they are exercising a fix that was never deployed. Check with:
 | `86_schema_block.sh`, `87_node_block.sh`, `89_recover.sh` | blocking at table and node scope, a node gone and back |
 | `87b_self_balance.sh` | the cluster's DNS leaves a busy node out of a part of its answers, by the room of the others (`self_balance`); ytproxy refuses for a fault, not for load |
 | `89b_recovery.sh` | recovery T2/T3: a node's copy repaired from the majority under a lock the leader sees (rows it lacks, the newest above its maximum, one only it has, an ignored column kept); a row no majority decides blocked cluster-wide and recorded, released once the copies agree |
-| `38_sge_worker.sh` | a schema migration rolled by the sge worker from a row in `sge_history`: the origin first, the leader last; a failure halts it; the origin killed and the leader takes over; a node away and returned to; all at once, by cluster and by table; and nodes killed, paused, cut off and two down together during a roll with writes going on, every node ending on one schema with every acknowledged write; scripts from a zip or a folder on the origin alone, carried to the others with their md5 and size on each row, and from git on one commit |
-| `39_s3_blob.sh` | blobs into an S3 store, on RustFS: `move` inside the transaction, `quick` and `copy` after it, the store down, wrong keys, a rollback, ytserv killed with a file waiting, the origin away, rows there before a mode was set, a 10 MB row between nodes |
+| `38_sge_worker.sh` | a schema migration rolled by the sge worker from a row in `sge_history`: the origin first, the leader last; a failure halts it; the origin killed and the leader takes over; a node away and returned to; all at once, by cluster and by table; and nodes killed, paused, cut off and two down together during a roll with writes going on, every node ending on one schema with every acknowledged write |
+| `38c_sge_sources.sh` | a roll's scripts from a zip or a folder on the origin alone, carried to the others with their md5 and size on each row, and from git on one commit; rolls cut off, abandoned, halted or never told finished |
+| `38d_sge_checks.sh` | before a roll: every node's plan, snapshot and dump of the schema compared, the node that differs named; a node down is no answer, never the same |
+| `38e_sge_ci.sh` | a CI's plan and roll of a commit it names while the branch moves on; its role, which adds rows through two functions and nothing else; what it is refused |
+| `sge_lib.sh` | what the four share (sourced) |
+| `39_s3_blob.sh` | blobs into an S3 store, on RustFS: `move` inside the transaction, `quick` and `copy` after it, the store down, wrong keys, a rollback, ytserv killed with a file waiting, the origin away |
+| `39b_s3_edges.sh` | the same store: a moved row restored, a key used again after a rollback, rows there before a mode was set, columns NOT NULL, settings and directories refused, a 10 MB row between nodes |
+| `s3_lib.sh` | what the two share (sourced) |
 | `32_schema_change.sh` | a schema change rolled across the running cluster (followers first, the leader last, sge_worker.md) under writes: the same schema on every node before and after (columns, defaults, positions, constraints, indexes), writes across the mixed window, the schema gate reporting it and clearing, the new column replicating, then an index, a NOT NULL default column and the contract step; S9 the gate judging a widened column by SchemaGuard's rules, defaults and `sg_migration=with_size_cut` |
 | `23_split.sh` | a real network split (routes cut inside the containers): 4/3 - the minority never leads or commits, heals; 3/3 - neither side commits, one leader after |
 | `92_rppd.sh`, `93_etcd.sh`, `94_clickhouse.sh` | Python server functions on commit, the etcd API v3 surface, the ClickHouse sink |
@@ -82,7 +88,8 @@ look like they are exercising a fix that was never deployed. Check with:
 | `91_otel.sh` | OpenTelemetry: a collector on the fixture network gets `yt.tx` root spans (service.name ytserv), one transaction's spans from two nodes in one trace, and the metrics yt.term, yt.leader, yt.peer.rtt, yt.queue.depth, yt.tx.duration and rppd.contexts |
 | `92b_rppd_breaker.sh` | rppd circuit breaker: a restart adds its columns (SchemaGuard); a pp whose downstream is down opens a breaker on every node that ran it ('open' to notify_q, state row open), holds what arrives, and after the back-off a probe closes it and every message - before and while open - is processed; a poison message is tried max_attempts times, then lands in dlq |
 | `92d_rppd_shaper.sh` | rppd traffic shaper, per function per node: max_parallel = 2 never runs more than 2 at once; rate_per_sec = 2 spaces the starts; a capped function does not delay another; max_backlog sends one 'over' and one 'under' |
-| `92c_rppd_cadence.sh` | rppd cadence: a pp queue fed on time stays ok; silence -> watch messages (retried), one deadline message, ok on recovery; watch 0 -> deadline at once; bad rows refused; the watch survives the leader stopping |
+| `92c_rppd_cadence.sh` | rppd cadence: a pp queue fed on time stays ok; silence -> watch messages (retried), one deadline message, ok on recovery; watch 0 -> deadline at once; bad rows refused |
+| `92f_rppd_cadence_failover.sh` | rppd cadence: a watch goes on, the same one, though the leader that began it is stopped (`cadence_lib.sh`: what the two share, sourced) |
 | `97_mpp.sh`, `98_mpp_df.sh`, `98_skv_join.sh` | the MPP partition layout and DataFusion, the SKV join challenge |
 | `34_skv_store.sh` | the secret store (yt-pgxt ytserv/skv-secrets.md): genesis on the leader, put/get/rm through ytctl, no plaintext in any row, the etcd `/secret/` mirror refused to remote callers, every node enrolling and approved, rotation with readers that never fail (the old key retired only once every node confirmed the new one), retirement with the honest converse, recovery with an offline recovery key. Not in the nightly yet (needs the skv build) |
 | `35_skv_mtls.sh` | `peer_tls`: the cluster CA and a certificate per node, TLS required once every member has one (plaintext peer RPCs refused, `register`/`skv_enroll`/`ping` still answered), a peer's certificate on the wire, a **cold start with TLS required**, a rotation under load falling back between two certificate versions, `peer_tls` off again. Not in the nightly yet |
@@ -97,23 +104,23 @@ look like they are exercising a fix that was never deployed. Check with:
 | `37_delta_retry.sh` | a write conflicting with a concurrent one is retryable only as a delta: a plain update of a row another node holds in flight is refused 55409, do not retry; with `set yt_cluster.delta = on` the same refusal is 40001, retry; every node keeps one value, never a refused one - written 2026-10-22, first run the next nightly |
 | `29l_cluster_lock.sh` | cluster-wide advisory locks and sequences from SQL: a lock one node holds refuses another node's try and ends its wait at statement_timeout, an unlock frees it, a transaction's lock goes at its commit and a session's at its exit; a table's defaults on the cluster's sequences take ids on every node at once with none twice; `yt.node = 'local'` gives the local sequence; every ytserv restarted with PostgreSQL up, the sequence goes on above its mark and a held lock stays held - written 2026-11-21, first run the next nightly |
 
-`run_a.sh` runs all of them on fixture A (seven nodes, n7 the spare), in that
-order and carrying on past a failure; `run_all.sh` builds the image first and
-ends with the line the nightly reads. `PLAN.md` is the plan they came from.
+`run_a.sh` runs them on fixture A (seven nodes, n7 the spare), in the order of
+[`../suites.txt`](../suites.txt) and carrying on past a failure; `run_all.sh` builds
+the image first and ends with the line the nightly reads. `PLAN.md` is the plan they came from.
 
-The server-function scripts - `05_gitsrv`, `92_rppd`, `92b`, `92c`, `92d`,
-`91_otel`, `94_clickhouse`, `98_mpp_df`, `25_cross_db` - call Python functions,
-which only `ytserv-all`, the build with rppd, has; the rest run on the regular
-`ytserv`. `YX_GROUP` picks the half and with it the build the nodes run
-(`YX_SERVER_BIN`, passed to `node-entrypoint.sh` as `YT_SERVER_BIN`):
+The server-function scripts - the suites of `suites.txt` whose fixture is `functions` -
+call Python functions, which only `ytserv-all`, the build with rppd, has; the rest run
+on the regular `ytserv`. `YX_SUITE` names one suite, and with it the build the nodes
+run (`YX_SERVER_BIN`, passed to `node-entrypoint.sh` as `YT_SERVER_BIN`); `YX_GROUP`
+a half of them all:
 
+    YX_SUITE=zones ./run_all.sh      # one suite, as the nightly and GitHub run it
     ./run_all.sh                     # all: every script, nodes on ytserv-all
     YX_GROUP=py ./run_all.sh         # the server-function scripts, on ytserv-all
     YX_GROUP=regular ./run_all.sh    # the rest, on the regular ytserv
 
-The nightly runs the two halves as two suites, `topology-py` and `topology`,
-each a fixture of its own (topology-py under the image name `yxtopo-py-node`),
-so they can run on two docker hosts at once.
+The nightly gives each suite a fixture of its own (the server-function ones under the
+image name `yxtopo-py-node`), so they can run on two docker hosts at once.
 
 ## Things that will bite you again
 

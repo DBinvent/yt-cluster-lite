@@ -61,6 +61,8 @@ declare -A CUUID=(
     [west]=cccccccc-cccc-5ccc-8ccc-cccccccccccc
 )
 declare -A START=([upper]="u1 u2 u3" [east]="a1 a2 a3 a4" [west]="b1 b2 b3 b4")
+# RMC_GROWN=1: with the nodes P2 adds there from the start - the layout the phases after it work on
+[ "${RMC_GROWN:-}" != 1 ] || START=([upper]="u1 u2 u3 u4" [east]="a1 a2 a3 a4 a5" [west]="b1 b2 b3 b4 b5")
 # each cluster's writer has its own id range in rmc_ledger: a row of one range
 # found in another cluster has crossed a boundary
 ID_SPAN=1000000000000

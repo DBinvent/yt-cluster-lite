@@ -92,10 +92,10 @@ rmc/ and llm/ keep their own `.env`.
 2. bumps the deb's patch version when it is already published, and sets ytserv's
    version to it: one number for the package and the daemon;
 3. builds the extension for every PostgreSQL major and the PostgreSQL 18 package,
-   and runs unit (the workspace's unit tests, ytctl's TUI among them), topology (on the regular ytserv), topology-py (fixture A's
-   server-function scripts, on ytserv-all, the build with Python functions), hier,
-   lxc, migrate (a running database into a cluster), llm, mpp, topo (t0-t4, t6), topo
-   faults (t5), topo membership (t7) and rmc;
+   and runs the suites: unit (the workspace's unit tests, ytctl's TUI among them), lxc,
+   migrate (a running database into a cluster), llm, mpp, ytglobal, four of jepsen's cases,
+   pgbench-m2m, and the 35 of [suites.txt](suites.txt), which need the package alone (see
+   Suites);
 4. when every suite passed - a test of a known gap fails until the gap is fixed,
    so it blocks too - builds the release (every glibc target, EL9, musl) and
    publishes it: the deb to the apt repository, the rpm to its `yum/el9`, the
@@ -106,6 +106,25 @@ rmc/ and llm/ keep their own `.env`.
    [`dbinvent/sge`](https://hub.docker.com/r/dbinvent/sge);
 5. appends the run to `nightly/results.yaml`, oldest first, for a page to read in
    reverse.
+
+### Suites
+
+[suites.txt](suites.txt) names the suites that run on a yt-cluster package alone and says what each
+runs: `zones`, `node-loss`, `writes-unique`, `schema-ci`, `s3-modes`, `functions-limits`,
+`topo-splits`, `rmc-turnover` and so on. Each has a cluster of its own and takes at most 15 minutes,
+bring-up included, so on GitHub they run side by side
+([suites.yml](../.github/workflows/suites.yml)) and one that failed is soon run again alone. A
+family's name stands for all of its suites: `topology`, `topology-py` (the server-function scripts,
+on ytserv-all), `topo`, `topo-faults`, `rmc`.
+
+    ./suites.sh names topology                          # the suites of a family
+    ./suites.sh check                                   # every script is in one suite
+    nightly/nightly.sh --suites "zones rmc-grow" --no-publish
+    cd topology && YX_SUITE=zones ./run_all.sh          # one of fixture A's, by hand
+    cd rmc && ./build.sh && ./suite.sh grown P4a        # one on the rmc layout, on its docker host
+
+A new script goes into a suite with room for it: `suites.sh check` runs first in the nightly and on
+GitHub, and stops both at a script that is in none.
 
 `nightly.sh --dry-run` says what a run would do; `--no-publish` tests only. There
 is no run without a code change, whatever was asked, but for coverage that is due.

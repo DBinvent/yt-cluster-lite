@@ -17,8 +17,10 @@ It reuses the rmc harness (`../rmc/lib.sh`, `steps.sh`, the writers and
 | `t2_move.sh` | a table's move between two zones of one cluster, and its stale copies: a move without purge deletes nothing and its old holders stop receiving the table's writes; a cleanup during the move is refused; a cleanup reports the stale rows, and with `purge` deletes them only where another node holds the same row, keeping the one no other node holds; a move back with purge, under updates to the table, ends with the new holders complete and the old ones empty |
 | `t3_group.sh` | jobs that span linked clusters: the top cluster's leader approves its own group job, a lower cluster's is approved by its upper (which keeps a record) and refused while the upper takes part in a group job on the same table; a cluster taking part in another cluster's job refuses its own jobs on the table until released; a job takes every participant's lock or none; two jobs racing for the same clusters - one wins, the other is refused naming the holder and gets it on retry |
 | `t4_split.sh` | split and combine of members (destructive - run it last): a zone of west is refused while a table both sides hold cannot cross, then split off as a cluster below west - approved by top, the zone's table going with it, a shared table crossing the relay both ways, the new cluster electing its own leader and its group jobs approved by west, never top; then combined back - its nodes members of west again, in their zone, with the rows written while apart; then split off again beside west (NEIGHBOR, under TLS) and combined back, refused above west (west has an upper), and a zone of top - two nodes added - split off above top (UPPER: top pins the new cluster's root from its leader's word) |
-| `t5_faults.sh` | the jobs under faults (destructive - run it last, on its own): a move loses a target to a restart mid-fill, a move back loses its leader for a minute; a group job loses its own cluster's leader, then a participant's; a split loses a node of its zone during the cut, the cluster it made loses its leader during the combine back, a second split loses the leader of the cluster it splits during its cut - each job resumes and ends as it would have; then every job row on every cluster is finished with a reason, and no lock is left |
-| `t6_negative.sh` | refusals and border cases of the job layer (not destructive - after t3, before t4): unknown kinds, unsynced tables, unknown zones and uuids, a forged state on a follower, cancel in each state, empty / no-op / one-node moves, cleanup with the only other holder down, a split of a one-node zone or under a move, a move whose target stays down - several fail today, each a gap in `topo-jobs.md` |
+| `t5_faults.sh` | the jobs under faults (destructive - on a fresh layout, on its own): a move loses a target to a restart mid-fill, a move back loses its leader for a minute; a group job loses its own cluster's leader, then a participant's - each job resumes and ends as it would have; then every job row on every cluster is finished with a reason, and no lock is left |
+| `t5b_fault_splits.sh` | the same for splits (destructive - on a fresh layout, on its own): a split loses a node of its zone during the cut, the cluster it made loses its leader during the combine back, a second split loses the leader of the cluster it splits during its cut |
+| `t6_negative.sh` | refusals and border cases of the job layer (not destructive - after t3, before t4): unknown kinds, unsynced tables, unknown zones and uuids, a forged state on a follower, cancel in each state, empty / no-op / one-node moves, cleanup with the only other holder down, a split of a one-node zone or under a move - several fail today, each a gap in `topo-jobs.md` |
+| `t6b_lost_target.sh` | a move whose target stays down for good ends failed at its deadline, and every member holds that end (not destructive) |
 | `t7_membership.sh` | membership under change (destructive - on a fresh layout, on its own): pausing the leader is refused, a paused follower follows again, a dead node removed without a pause, two nodes added at once, a node joined empty - two fail today (F9, the empty join) |
 
 ## Run it
@@ -32,10 +34,15 @@ On the docker host, with the rmc test set up (see its README):
 ./t2_move.sh       # results/t2-<time>.log
 ./t3_group.sh      # results/t3-<time>.log
 ./t4_split.sh      # results/t4-<time>.log - last: it leaves west and top changed
-../rmc/up.sh && ./t5_faults.sh   # results/t5-<time>.log - on a fresh layout, like t4
-./t6_negative.sh                 # after t3, before t4 (the nightly runs it there)
+../rmc/up.sh && ./t5_faults.sh          # results/t5-<time>.log - on a fresh layout, like t4
+../rmc/up.sh && ./t5b_fault_splits.sh   # the same
+./t6_negative.sh                 # before t4
+./t6b_lost_target.sh             # before t4
 ../rmc/up.sh && ./t7_membership.sh   # on a fresh layout, like t5
 ```
+
+The nightly runs them as the suites of the families `topo` and `topo-faults` in
+[`../suites.txt`](../suites.txt), each on a fresh layout: `../rmc/suite.sh t2_move.sh t6_negative.sh`.
 
 ## Asking for a job
 

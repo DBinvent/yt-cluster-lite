@@ -54,8 +54,8 @@
 #    ytglobal: YT global's free tier end to end (ytglobal/50_e2e.sh), its node on this run's deb,
 #    its closed parts from their checkouts beside this one - without them skipped, said.
 #    LANE_HOST set: three lanes at once, one suites.tsv - unit here, the only
-#    suite this host runs; LANE_SUITES (topology, topology-py) on LANE_HOST; the rest, in turn,
-#    on YX_HOST and RMC_SSH, lxc and migrate on LXC_SSH. LANE_HOST's images are built
+#    suite this host runs; LANE_SUITES (the seven-node fixture's: topology, topology-py) on
+#    LANE_HOST; the rest, in turn, on YX_HOST and RMC_SSH, lxc and migrate on LXC_SSH. LANE_HOST's images are built
 #    where the rest's are and carried over; it builds nothing.
 # 4a. --rerun-failed (owner, 2026-11-26): after a failed run, fixed - run again only the
 #    suites it failed, and publish as a whole run would. The suites it passed are carried
@@ -173,35 +173,38 @@ CF_PURGE_TOKEN="${CF_PURGE_TOKEN:-}"; export -n CF_PURGE_TOKEN
 RMC_SSH="${RMC_SSH:-}"
 RMC_DIR="${RMC_DIR:-rmc-run}"
 # [lanes] LANE_HOST: a second docker host, an ssh target. The suites of LANE_SUITES
-# (default topology and topology-py, fixture A's two halves - together as long as
+# (default topology and topology-py, fixture A's two families - together as long as
 # the rest) run there in a lane of their own, beside the rest on YX_HOST and
 # RMC_SSH, and unit runs in a third, here: the one suite this host runs. LANE_HOST's
 # images are built where the rest's are and carried over (docker save | docker
 # load, topology/env.sh ship_image): nothing is built on it. Only suites whose
-# images can be carried: topology, topology-py and the rmc layouts (topo,
-# topo-faults, topo-membership, rmc). Empty: every suite in turn.
+# images can be carried: fixture A's and the rmc layouts' (../suites.txt). Empty: every suite in turn.
 # topology-py alone on the other docker host (LANE_SUITES=topology) adds its
 # length to the rest's lane: move rmc layouts here to even them up.
 LANE_HOST="${LANE_HOST:-}"
 LANE_SUITES="${LANE_SUITES:-topology topology-py}"
-# [split] fixture A's regular group in four parts, each a suite of its own (topology/run_a.sh
-# YX_PART), and jepsen's cases in two (jepsen/nightly_cases.sh JEPSEN_CASES): a failed part reruns
-# alone, and the parts can go to lanes of their own (yt-cluster TODO 1). The names they had -
-# topology, jepsen - still stand for all their parts: in --suites, NIGHTLY_SUITES, LANE_SUITES,
-# and an earlier run's rows for --rerun-failed
-TOPOLOGY_PARTS="topology-1 topology-2 topology-3 topology-4"
+# [split] ../suites.txt: the suites that run on a yt-cluster package alone, none over 15 minutes, a cluster of
+# its own each - on GitHub or here, the same names; a failed one reruns alone. A family's name - topology,
+# topology-py, topo, topo-faults, rmc - stands for all its suites: in --suites, NIGHTLY_SUITES, LANE_SUITES,
+# GHA_SUITES, and in an earlier run's rows for --rerun-failed (the suites of these names until 2026-12-27);
+# topology-1 .. topology-4 for topology. jepsen: its cases in two (jepsen/nightly_cases.sh JEPSEN_CASES)
+. "$TESTS/suites.sh"
+suites_check || { echo "nightly.sh: $TESTS/suites.txt is not whole: nothing run" >&2; exit 2; }
 JEPSEN_PARTS="jepsen-1 jepsen-2"
-expand_suites() { # <list>: topology and jepsen as their parts
-	local s out=""
+expand_suites() { # <list>: a family's name and jepsen as their suites, none twice
+	local s x out=""
 	for s in $1; do
-		case "$s" in
-			topology) out="${out:+$out }$TOPOLOGY_PARTS" ;;
-			jepsen) out="${out:+$out }$JEPSEN_PARTS" ;;
-			*) out="${out:+$out }$s" ;;
-		esac
+		case "$s" in jepsen) s="$JEPSEN_PARTS" ;; *) s="$(suites_named "$s")" ;; esac
+		for x in $s; do case " $out " in *" $x "*) ;; *) out="${out:+$out }$x" ;; esac; done
 	done
 	echo "$out"
 }
+# the names a suite's row had before the split, for the runs and measurements of then
+was_of() { # <suite>
+	case "$1" in jepsen-[1-9]) echo jepsen; return ;; esac
+	case "${SUITE_FAMILY[$1]:-}" in topology) echo "topology topology-1 topology-2 topology-3 topology-4" ;; *) echo "${SUITE_FAMILY[$1]:-}" ;; esac
+}
+OLD_NAMES="topology topology-1 topology-2 topology-3 topology-4 topology-py topo topo-faults rmc jepsen"
 LANE_SUITES="$(expand_suites "$LANE_SUITES")"
 # [gha] GHA_SUITES: the suites yt-cluster-lite's GitHub Actions runs (.github/workflows/suites.yml),
 # a job each, all at once, beside the lanes here: this run's deb, an unreleased candidate, in the
@@ -210,7 +213,7 @@ LANE_SUITES="$(expand_suites "$LANE_SUITES")"
 # a suite's is. They need a yt-cluster package, Docker and the public repositories alone. Empty
 # (or --no-gha): every suite here, as before; a coverage run keeps them here (its counts come from
 # the nodes), and so does a GitHub lane that does not get going ([gha-here])
-GHA_SUITES="${GHA_SUITES-topology-1 topology-2 topology-3 topology-4 topology-py hier topo topo-faults topo-membership rmc}"
+GHA_SUITES="$(expand_suites "${GHA_SUITES-${SUITE_NAMES[*]}}")"
 GHA_REPO="${GHA_REPO:-DBinvent/yt-cluster-lite}"
 GHA_WAIT_MIN="${GHA_WAIT_MIN:-180}"
 in_gha() { case " $GHA_SUITES " in *" $1 "*) [ -n "$1" ] ;; *) false ;; esac; }
@@ -219,19 +222,20 @@ if [ -n "$LANE_HOST" ] && { [ -z "$RMC_SSH" ] || [ "${YX_HOST:-local}" = local ]
 	LANE_HOST=""
 fi
 for _s in $LANE_SUITES; do
-	case "$_s" in topology-[1-9]|topology-py|topo|topo-faults|topo-membership|rmc) ;;
+	case "${SUITE_FIXTURE[$_s]:-}" in topology|functions|rmc) ;;
 		*) echo "LANE_SUITES: $_s cannot run on LANE_HOST - it stays with the rest" >&2 ;; esac
 done; unset _s
 in_lane() {
 	[ -n "$LANE_HOST" ] || return 1
-	case "$1" in topology-[1-9]|topology-py|topo|topo-faults|topo-membership|rmc) ;; *) return 1 ;; esac
+	case "${SUITE_FIXTURE[$1]:-}" in topology|functions|rmc) ;; *) return 1 ;; esac
 	case " $LANE_SUITES " in *" $1 "*) true ;; *) false ;; esac
+}
+has_rmc() { # <list>: a suite on the rmc layouts in it
+	local s; for s in $1; do [ "${SUITE_FIXTURE[$s]:-}" = rmc ] && return 0; done; return 1
 }
 # [lanes] LXC_SSH: the host the lxc suite's LXD container runs on - an ssh target,
 # its scripts and the build's files copied there (s_lxc); empty: here
 LXC_SSH="${LXC_SSH:-}"
-# topology-py: fixture A's server-function scripts, on ytserv-all (the build with
-# Python functions); topology: the rest of it, on the regular ytserv
 # [deps] the projects s_deps unit-tests when their code changed; the watch list names them too:
 # the owner's own projects (an origin at github.com/DBinvent or /vkrinitsyn) whose crates YT takes
 # from crates.io - found in yt-cluster's Cargo.lock, so a new one is never left out - with rppd and
@@ -265,10 +269,10 @@ for d in sorted(os.listdir(root)):
 PY
 }
 DEPS_REPOS="${DEPS_REPOS:-$( { echo $DEPS_FIXED; own_deps; } | tr ' ' '\n' | grep -v '^$' | sort -u | tr '\n' ' ')}"
-ALL_SUITES="unit deps $TOPOLOGY_PARTS topology-py hier lxc migrate llm mpp topo topo-faults topo-membership rmc ytglobal $JEPSEN_PARTS pgbench-m2m"
+ALL_SUITES="unit deps $(suites_named topology topology-py hier) lxc migrate llm mpp $(suites_named topo topo-faults topo-membership rmc) ytglobal $JEPSEN_PARTS pgbench-m2m"
 # [short] the short set (owner, 2026-11-09): every suite but topo* and jepsen - `--suites short`;
 # it publishes when every suite of it passed, as a whole run does
-SHORT_SUITES="unit deps hier lxc migrate llm mpp rmc ytglobal"
+SHORT_SUITES="unit deps hier lxc migrate llm mpp $(suites_named rmc) ytglobal"
 # [tui] ytctl's TUI is tested apart from the nightly (owner, 2026-11-09): yt-pgxt's
 # ytctl/tests/tui_test.sh, a suite per feature. Here ytctl's unit tests (unit) and its simple
 # use (lxc: install with --batch, purge, reinstall) only
@@ -323,11 +327,10 @@ if [ "$RERUN" = 1 ]; then
 		echo "--rerun-failed: $RERUN_FROM's build failed - nothing to carry, run the whole nightly" >&2; exit 2
 	fi
 	_failed=""
-	# a row of a run before the split (topology, jepsen) fails all its parts
+	# a row of a run before the split (topology-2, topo, jepsen) fails all the suites of its family
 	for _s in $ALL_SUITES; do
-		_was="$_s"; case "$_s" in topology-[1-9]) _was=topology ;; jepsen-[1-9]) _was=jepsen ;; esac
-		awk -F'\t' -v n="$_s" -v was="$_was" '($1==n || $1==was) && $5=="fail" {f=1} END {exit !f}' "$FROM_ROWS" && _failed="${_failed:+$_failed }$_s"
-	done; unset _was
+		awk -F'\t' -v n=" $_s $(was_of "$_s") " 'index(n, " " $1 " ") && $5=="fail" {f=1} END {exit !f}' "$FROM_ROWS" && _failed="${_failed:+$_failed }$_s"
+	done
 	# [rerun-steps] no suite failed, a step after them did: nothing built or tested again, the
 	# steps from the failed one on (2026-12-10: a wrong path in the codes step cost a whole
 	# release build and a unit run, its own release's files cleared by that build's cargo clean)
@@ -453,13 +456,14 @@ TRIGGER=changes
 # file is not tried again on its own for these same sources
 COV_TRIED="$(cat "$STATE/coverage.tried.fp" 2>/dev/null)"
 cov_whole() { # coverage.yaml (or the file given) is there and measured every suite
-	local have s
+	local have s x ok
 	have=" $(grep -m1 '^suites:' "${1:-$COVERAGE_FILE}" 2>/dev/null | cut -d: -f2- | tr -d '[]",') "
-	# one measured before fixture A was split in two lists topology for both halves, and one
-	# before its regular group was split in parts lists topology for them all
-	case "$have" in *" topology-py "*) ;; *" topology "*) have="$have topology-py " ;; esac
-	case "$have" in *" topology "*) have="$have $TOPOLOGY_PARTS " ;; esac
-	for s in $ALL_SUITES; do case " $COV_EXEMPT $have" in *" $s "*) ;; *) return 1 ;; esac; done
+	# one measured before the split lists the names of then
+	for s in $ALL_SUITES; do
+		case " $COV_EXEMPT $have" in *" $s "*) continue ;; esac
+		ok=0; for x in $(was_of "$s"); do case "$have" in *" $x "*) ok=1 ;; esac; done
+		[ "$ok" = 1 ] || return 1
+	done
 }
 # the newest run was all ok, and tested other sources than the last measurement: new code
 # passed since then (owner, 2026-11-05). By the sources, not the build: one build number
@@ -624,9 +628,8 @@ ROWS="$LOGS/suites.tsv"   # name passed failed seconds result log [carried from]
 # [rerun] 4a: the suites the earlier run passed, as it counted them - a row carried
 # there already keeps the run it came from
 if [ -n "$RERUN_FROM" ]; then
-	# a passed row of a run before the split (topology, jepsen) is carried as it is: none of its
-	# parts is rerun, they failed with it
-	awk -F'\t' -v OFS='\t' -v all=" $ALL_SUITES topology jepsen " -v rerun=" $NIGHTLY_SUITES " -v from="$RERUN_FROM" '
+	# a passed row of a run before the split is carried as it is, by its name of then
+	awk -F'\t' -v OFS='\t' -v all=" $ALL_SUITES $OLD_NAMES " -v rerun=" $NIGHTLY_SUITES " -v from="$RERUN_FROM" '
 		index(all, " " $1 " ") && !index(rerun, " " $1 " ") && $5 != "fail" {
 			src = ($7 != "") ? $7 : from
 			print $1, $2, $3, $4, $5, (index($6, "../") == 1 ? $6 : "../" from "/" $6), src
@@ -829,24 +832,15 @@ on_docker_host() {
 	if [ "${YX_HOST:-local}" = local ]; then bash -c "$1"; else
 		ssh -o BatchMode=yes -o ConnectTimeout=8 "$YX_HOST" "$1"; fi
 }
-# fixture A in two halves (topology/run_a.sh YX_GROUP), each a fixture of its own:
-# topology the regular ytserv's, topology-py the server-function scripts' on
-# ytserv-all - under an image name of its own, so the two can build on one host at once
-s_topology() { # <part>: topology-<part>, a fixture of its own (topology/run_a.sh YX_PART)
+# a suite on fixture A, a fixture of its own (topology/run_a.sh YX_SUITE): the regular ytserv's, or the
+# server-function scripts' on ytserv-all - those under an image name of their own, so that the two can
+# build on one host at once
+s_topology() { # <suite>
 	cd "$TESTS/topology"
-	export YT_CLUSTER_DEB="$SUITE_DEB" YX_NODES="n1 n2 n3 n4 n5 n6 n7" YX_GROUP=regular YX_PART="$1"
+	export YT_CLUSTER_DEB="$SUITE_DEB" YX_NODES="n1 n2 n3 n4 n5 n6 n7" YX_SUITE="$1"
+	[ "${SUITE_FIXTURE[$1]}" != functions ] || export YX_IMAGE="${YX_PY_IMAGE:-yxtopo-py-node}"
 	# a failed script's ytserv logs, one file per node (topology/env.sh save_node_logs)
-	export YX_FAIL_LOGS="$LOGS/topology-$1-nodes"
-	local rc=0
-	./run_all.sh || rc=1
-	./90_down.sh || true
-	on_docker_host "docker rm -f gitsrv chsrv >/dev/null 2>&1; true" || true
-	return $rc
-}
-s_topology_py() {
-	cd "$TESTS/topology"
-	export YT_CLUSTER_DEB="$SUITE_DEB" YX_NODES="n1 n2 n3 n4 n5 n6 n7" YX_GROUP=py \
-		YX_IMAGE="${YX_PY_IMAGE:-yxtopo-py-node}" YX_FAIL_LOGS="$LOGS/topology-py-nodes"
+	export YX_FAIL_LOGS="$LOGS/$1-nodes"
 	local rc=0
 	./run_all.sh || rc=1
 	./90_down.sh || true
@@ -996,14 +990,10 @@ ship_host_image() {
 	[ "$(ssh -o BatchMode=yes "$3" "$at")" = "$id" ] || { echo "  FAIL  $1 not carried from $2 to $3"; return 1; }
 	echo "  OK    $1 carried from $2 to $3"
 }
-# a fresh layout: up.sh's own checks counted in the suite's log, and on a stop its
-# last lines and a FAIL (rmc/up_logged.sh). A step of up.sh that fails reports and
-# goes on - only a layout that cannot come up at all stops the suite
-RMC_UP="./up_logged.sh /tmp/nightly-rmc-up.log"
-s_topo()            { rmc_prepare && on_rmc "$RMC_UP && cd ../topo && rc=0 && for t in t0_jobs t1_az t2_move t3_group t6_negative t4_split; do [ -x ./\$t.sh ] || continue; echo \"== \$t\"; ./\$t.sh || rc=1; done; exit \$rc" || rmc_logs topo; }
-s_topo_faults()     { rmc_prepare && on_rmc "$RMC_UP && cd ../topo && ./t5_faults.sh" || rmc_logs topo-faults; }
-s_topo_membership() { rmc_prepare && on_rmc "$RMC_UP && cd ../topo && ./t7_membership.sh" || rmc_logs topo-membership; }
-s_rmc()             { rmc_prepare && on_rmc "$RMC_UP && ./test.sh" || rmc_logs rmc; }
+# a suite on the rmc layouts: a fresh one - up.sh's own checks counted in the suite's log, and on a stop its
+# last lines and a FAIL (rmc/up_logged.sh; a step of up.sh that fails reports and goes on: only a layout that
+# cannot come up at all stops the suite) - then what ../suites.txt says it runs (rmc/suite.sh)
+s_rmc() { rmc_prepare && on_rmc "./suite.sh ${SUITE_RUNS[$1]}" || rmc_logs "$1"; } # <suite>
 # [jepsen] four of jepsen/'s cases on YX_HOST (jepsen/nightly_cases.sh): this run holds
 # the lock (JEPSEN_LOCKED); each run's output, and a failed run's store, in the run's
 # logs (jepsen/)
@@ -1074,19 +1064,19 @@ rmc_down() { on_rmc "./down.sh >/dev/null 2>&1; true" || true; }
 cov_vol() { echo "yt-cluster-cov-$1"; }
 cov_on() { # <suite> <command line>: run it where that suite's containers run
 	local to
-	case "$1" in
-		topology-[1-9]|topology-py|hier) in_lane "$1" || { on_docker_host "$2"; return; }; to="$LANE_HOST" ;;
+	case "${SUITE_FIXTURE[$1]:-$1}" in
+		topology|functions|hier) in_lane "$1" || { on_docker_host "$2"; return; }; to="$LANE_HOST" ;;
 		llm|mpp) to="$LLM_SSH" ;;
-		topo|topo-faults|topo-membership|rmc) to="$RMC_SSH"; in_lane "$1" && to="$LANE_HOST" ;;
+		rmc) to="$RMC_SSH"; in_lane "$1" && to="$LANE_HOST" ;;
 		*) return 0 ;;
 	esac
 	if [ -n "$to" ]; then ssh -o BatchMode=yes -o ConnectTimeout=8 "$to" "unset DOCKER_HOST; $2"
 	else (unset DOCKER_HOST; bash -c "$2"); fi
 }
 cov_image() { # an image with tar, there: the suite's own node image
-	case "$1" in
-		topology-[1-9]) echo "${YX_IMAGE:-yxtopo-node}" ;;
-		topology-py) echo "${YX_PY_IMAGE:-yxtopo-py-node}" ;;
+	case "${SUITE_FIXTURE[$1]:-$1}" in
+		topology) echo "${YX_IMAGE:-yxtopo-node}" ;;
+		functions) echo "${YX_PY_IMAGE:-yxtopo-py-node}" ;;
 		hier) echo "${YX_HIER_IMAGE:-yxhier-node}" ;;
 		llm) echo ytllm-node ;;
 		mpp) echo ytmpp-node ;;
@@ -1125,20 +1115,16 @@ cov_report() {
 run_suite() { # <suite>: where it writes its counts, then the suite - SUITE_MAX_MIN at most [suite-max]
 	local LIMIT_MIN="$SUITE_MAX_MIN"
 	cov_suite "$1"
-	case "$1" in
+	case "${SUITE_FIXTURE[$1]:-$1}" in
 		unit) if [ "$COVERAGE" = 1 ]; then suite unit s_unit_cov; else suite unit s_unit; fi ;;
 		deps) suite deps s_deps ;;
-		topology-[1-9]) suite "$1" s_topology "${1#topology-}" ;;
-		topology-py) suite topology-py s_topology_py ;;
+		topology|functions) suite "$1" s_topology "$1" ;;
 		hier) suite hier s_hier ;;
 		lxc) suite lxc s_lxc ;;
 		migrate) suite migrate s_migrate ;;
 		llm) suite llm s_llm ;;
 		mpp) suite mpp s_mpp ;;
-		topo) suite topo s_topo ;;
-		topo-faults) suite topo-faults s_topo_faults ;;
-		topo-membership) suite topo-membership s_topo_membership ;;
-		rmc) suite rmc s_rmc ;;
+		rmc) suite "$1" s_rmc "$1" ;;
 		jepsen-[1-9]) suite "$1" s_jepsen "${1#jepsen-}" ;;
 		ytglobal) suite ytglobal s_ytglobal ;;
 		pgbench-m2m) suite pgbench-m2m s_pgbench_m2m ;;
@@ -1187,7 +1173,7 @@ gha_start() { # <suites...>: 0 when GitHub has the deb (GHA_RUN, GHA_T0 set), el
 	say "   on GitHub: https://github.com/$GHA_REPO/actions/runs/$GHA_RUN - $suites (deb ${sha:0:12}, tests $tref)"
 	# [gha-here] its jobs' package steps: one passed - GitHub has the deb; failed in `need` - it has not
 	while :; do
-		read -r ok bad <<< "$(gh api "repos/$GHA_REPO/actions/runs/$GHA_RUN/jobs?per_page=50" --jq "[.jobs[].steps[]? | select(.name == \"$GHA_PKG_STEP\") | .conclusion | select(. != null)] | \"\\(map(select(. == \"success\")) | length) \\(map(select(. != \"success\")) | length)\"" 2>/dev/null)"
+		read -r ok bad <<< "$(gh api "repos/$GHA_REPO/actions/runs/$GHA_RUN/jobs?per_page=100" --jq "[.jobs[].steps[]? | select(.name == \"$GHA_PKG_STEP\") | .conclusion | select(. != null)] | \"\\(map(select(. == \"success\")) | length) \\(map(select(. != \"success\")) | length)\"" 2>/dev/null)"
 		[ "${ok:-0}" -gt 0 ] && return 0
 		[ "${bad:-0}" -ge "$need" ] && { say "   GitHub lane: the deb not fetched there - its step failed in $bad job(s): $image"; return 1; }
 		st="$(gh api "repos/$GHA_REPO/actions/runs/$GHA_RUN" --jq .status 2>/dev/null)"
@@ -1212,7 +1198,7 @@ gha_wait() { # <suites...>: after gha_start
 		[ $(( $(secs) - t0 )) -ge $((GHA_WAIT_MIN * 60)) ] && { gha_fail "not done in $GHA_WAIT_MIN min (run $run)"; return 1; }
 		sleep 60
 	done
-	jobs="$(gh api "repos/$GHA_REPO/actions/runs/$run/jobs?per_page=50" --jq '.jobs[] | [.id, .name, (.conclusion // "none"), .started_at, .completed_at] | @tsv' 2>/dev/null)"
+	jobs="$(gh api "repos/$GHA_REPO/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | [.id, .name, (.conclusion // "none"), .started_at, .completed_at] | @tsv' 2>/dev/null)"
 	while IFS=$'\t' read -r jid name concl a b; do
 		in_gha "$name" || continue
 		log="$LOGS/$name.log"
@@ -1237,7 +1223,7 @@ host_lane() {
 	local s rc=0
 	for s in $LANE_B; do run_suite "$s" || rc=1; done
 	cov_suite none
-	case " $LANE_B " in *" topo "*|*" topo-faults "*|*" topo-membership "*|*" rmc "*) rmc_down ;; esac
+	has_rmc "$LANE_B" && rmc_down
 	return $rc
 }
 # [release-early] ran_here, release_step and release here, above the lanes: the lanes start the
@@ -1392,10 +1378,10 @@ elif suite build build; then
 	fi
 	if [ -n "$LANE_B$LANE_U$LANE_D" ]; then
 		# rmc-node for both docker lanes, before either starts: the rest's rmc finds it built
-		case " $LANE_B " in *" topo "*|*" topo-faults "*|*" topo-membership "*|*" rmc "*)
+		if has_rmc "$LANE_B"; then
 			rmc_prepare > "$LOGS/rmc-build.log" 2>&1; RMC_READY=$?
-			[ "$RMC_READY" = 0 ] || say "   rmc-node not built on $RMC_SSH - $LOGS/rmc-build.log" ;;
-		esac
+			[ "$RMC_READY" = 0 ] || say "   rmc-node not built on $RMC_SSH - $LOGS/rmc-build.log"
+		fi
 		HERE_LANE="$(echo $LANE_U $LANE_D)"
 		say "   lanes: ${HERE_LANE:+$HERE_LANE here; }${LANE_B:+$LANE_B on $LANE_HOST; }the rest in turn: ${LANE_REST:-nothing}"
 		[ -n "$LANE_B" ] && { host_lane & B_PID=$!; }
@@ -1410,7 +1396,7 @@ elif suite build build; then
 	fi
 	for s in $LANE_REST; do run_suite "$s" || RESULT=fail; done
 	cov_suite none
-	case " $LANE_REST " in *" topo"*|*" rmc "*) rmc_down ;; esac
+	has_rmc "$LANE_REST" && rmc_down
 	for p in $B_PID $U_PID $G_PID $X_PID; do wait "$p" || RESULT=fail; done
 	# [m2m-alone] (2026-12-18) pgbench-m2m alone on both docker hosts, the release-early build too:
 	# beside its docker builds on the build host every cell ran 10-35% fewer transactions and one
@@ -1779,7 +1765,7 @@ fi
 END="$(now)"
 # [flags-ab] topology 29b_flags_ab's one-line measurement of the flags that are off by
 # default (peer_stream, one_pc): informational, it never fails the run
-AB_LINE="$(grep -h '^  AB: ' "$LOGS"/topology-[1-9].log "$LOGS/topology.log" 2>/dev/null | tail -1 | sed 's/^  AB: //' || true)"
+AB_LINE="$(grep -h '^  AB: ' "$LOGS"/*.log 2>/dev/null | tail -1 | sed 's/^  AB: //' || true)"
 export START END TRIGGER CHANGED DEB_V YTS_V BUMPED RESULT BUILD NOTE PUBLISHED_DEB PUBLISHED_RPM PUBLISHED_TGZ PUBLISHED_IMAGE RUN_ID ROWS RESULTS COVERAGE_PCT AB_LINE YUI_PCT SCAN_JSON
 export DURATION=$(( $(secs) - T0 ))
 export REVS="$(for r in $WATCH; do echo "$r=${REV[$r]}"; done)"

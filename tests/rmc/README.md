@@ -53,9 +53,11 @@ cp env.example .env     # the package; the docker daemon
 ```
 
 `test.sh` writes `results/run-<time>.log` and exits 0 when no check failed and
-no `GAP` was reported. `./test.sh P4` runs one phase; the phases build on each
-other, so a later phase expects the earlier ones to have run on the same
-clusters. A `GAP` line is a limitation the design documents as not built yet: it
+no `GAP` was reported. `./test.sh P4` runs one phase (`P4a` and `P4b`, `P5a` and `P5b` its
+halves); the phases build on each other: a later one expects the nodes P2 adds, by P2 on the
+same clusters or there from the start (`RMC_GROWN=1 ./up.sh`). The nightly runs them as five
+suites, each on new clusters (`./suite.sh grown P4a`; [`../suites.txt`](../suites.txt)).
+The phases of one suite still run in turn on the same clusters. A `GAP` line is a limitation the design documents as not built yet: it
 fails the run like a failed check (since 2026-10-07 - a gap blocks the nightly
 publish until it is built). Since the relay (ytserv 0.20.22) no check reports one.
 
@@ -70,3 +72,4 @@ publish until it is built). Since the relay (ytserv 0.20.22) no check reports on
 | `load/writer.sh` | one cluster's writer |
 | `node/` | the node image: Dockerfile and entrypoint |
 | `build.sh`, `up.sh`, `test.sh`, `down.sh` | as above |
+| `suite.sh` | one suite of `../suites.txt`: new clusters, then what it runs |

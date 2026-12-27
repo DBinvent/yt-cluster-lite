@@ -108,8 +108,8 @@ invariants.
 | **P1 baseline** | one minute of load | all invariants |
 | **P2 grow, all levels** | add `u4` to upper, `a5` to east, `b5` to west, one at a time | the new node becomes a follower, catches up the ledger, takes writes; the linked clusters learn it at runtime (no restart anywhere) |
 | **P3 shift leader** | in each cluster, move leadership to its new node with `yt_info('e:<node>')` | the new node leads; the term of that cluster goes up; the other clusters do not notice (I6); the dial gates follow the new leader |
-| **P4 refresh** | restart one follower per cluster; then restart each cluster's leader | a follower rejoins and catches up; a cluster whose leader restarts elects another and keeps committing |
-| **P5 turnover** | east: add `a6`, retire `a1`; add `a7`, retire `a2`; add `a8`, retire `a3`; retire `a4`. upper: add `u5`, retire `u1`. west: add `b6`, retire `b1` | the east cluster ends with none of its original nodes and every acknowledged transaction |
+| **P4 refresh** | restart one follower per cluster; then restart each cluster's leader (P4a); stop each leader for a minute (P4b) | a follower rejoins and catches up; a cluster whose leader restarts elects another and keeps committing |
+| **P5 turnover** | east: add `a6`, retire `a1`; add `a7`, retire `a2`; add `a8`, retire `a3`; retire `a4` (P5a). upper: add `u5`, retire `u1`. west: add `b6`, retire `b1` (P5b) | the east cluster ends with none of its original nodes and every acknowledged transaction |
 | **P6 after turnover** | move east's leadership once more; restart one of its new followers | the cluster still elects and rejoins with retired nodes in its history |
 | **P7 follower writes** | six writes that start on followers, in each cluster; then the invariants again | each commits and reaches every member, and the leader still commits afterwards |
 
