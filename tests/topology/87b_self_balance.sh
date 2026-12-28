@@ -184,7 +184,9 @@ every "B1 $PX is in every answer" 5
 fill "$PX"
 check "B2 $PX is busy: its health is crit" "yes" "$(until_is yes 60 crit "$PX")"
 check "B2 and it is no fault" "none" "$(fault)"
-check "B2 a part of its calls is to go" "True" "$(until_is True 30 bal "$PX" "0 < r['p'] < 1 and r['load'] >= 92")"
+# so many connections at once are load of the docker host too, and a node's CPU is the host's load of the last minute: on
+# a host of 4 cores every node read 100 for longer than 30 s, and nobody had room
+check "B2 a part of its calls is to go" "True" "$(until_is True 180 bal "$PX" "0 < r['p'] < 1 and r['load'] >= 92")"
 echo "  $PX: $(info "$PX" E balance)"
 want="$(for n in "${MAIN[@]}"; do [ "$n" = "$PX" ] || echo "$(node_uuid "$n" | cut -c1-8).pgcluster.lan"; done | sort | xargs)"
 check "B2 the row names the other nodes that serve, by their DNS names" "$want" "$(bal "$PX" "' '.join(sorted(t['node'] for t in r['to']))")"

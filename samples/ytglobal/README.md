@@ -28,10 +28,10 @@ step, with the smallest one to start from: [samples/app](../app/agent.md).
    service.
 6. **The paid tier needs no extra business YT Cluster license**: its YT Cluster license is part of it.
 
-Who gets the free tier: a free account that looks like a business's (a company's email, a business's website) is free
-for a month; a person's for as long as the free tier lasts. A domain on a Business or Enterprise plan of Cloudflare's,
-as its public DNS shows it, is not free: a person at DBinvent looks at it. No account of yours elsewhere, and no key to
-one, is asked for. The account has a confirmed email address, and names the website of the project the database is for by
+Who gets the free tier: a person with a project of their own, for as long as the free tier lasts. A company's email
+address gets none; an account whose website looks like a business's is free for a month. A domain on a Business or
+Enterprise plan of Cloudflare's, as its public DNS shows it, is not free: a person at DBinvent looks at it. No account of
+yours elsewhere, and no key to one, is asked for. The account has a confirmed email address, and names the website of the project the database is for by
 its host name alone (`myapp.dev`, 20 characters at most): a public page that says what is being built, an early one is
 fine. An AI model reads the page and lets a game or a project of your own in at once;
 anything else a person at DBinvent looks at, and the answer comes by mail.

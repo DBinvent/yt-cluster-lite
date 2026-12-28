@@ -5121,7 +5121,7 @@ dependencies = [
 
 [[package]]
 name = "yt-core"
-version = "1.21.20"
+version = "1.21.21"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -5155,7 +5155,7 @@ dependencies = [
 
 [[package]]
 name = "yt-core-proto"
-version = "1.21.20"
+version = "1.21.21"
 dependencies = [
  "diff_doc",
  "prost",
@@ -5169,7 +5169,7 @@ dependencies = [
 
 [[package]]
 name = "yt-turso-load"
-version = "1.21.20"
+version = "1.21.21"
 dependencies = [
  "md5",
  "tokio",

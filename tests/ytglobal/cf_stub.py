@@ -14,6 +14,9 @@ Claude, the key CLAUDE_KEY of the environment as x-api-key, else 401:
   POST /v1/messages                        a website read and judged, by the name of its host: `parked.` no, `unsure.`
                                            not read, any other yes; `studio.` a business's,
                                            any other an individual's
+The local model, a llama.cpp server; its answer is kept by who asks, so a domain is asked about once:
+  POST /v1/chat/completions                who has an address at a domain, by its first letters: `mailbox.` its customers, `slow.` no
+                                           answer (503), any other a company's staff
 DNS over HTTPS, as dns.google answers it:
   GET  /resolve?name=<host>&type=<type>    every host is a zone at Cloudflare, `corp.` with nameservers of its own
 Telegram:
@@ -109,6 +112,13 @@ class Stub(BaseHTTPRequestHandler):
             if not keyed:
                 return self.answer(401, {"type": "error", "error": {"type": "authentication_error", "message": "invalid x-api-key"}})
             return self.answer(200, self.judged(json.dumps((body or {}).get("messages", []))))
+        if p == "/v1/chat/completions":
+            self.note(p, body, True)
+            domain = str((body or {}).get("messages", [{}])[-1].get("content", ""))
+            if domain.startswith("slow."):
+                return self.answer(503, {"error": {"message": "Loading model"}})
+            says = {"why": "A stand-in's word.", "who": "customers" if domain.startswith("mailbox.") else "staff"}
+            return self.answer(200, {"choices": [{"message": {"role": "assistant", "content": json.dumps(says)}, "finish_reason": "stop"}]})
         if p.startswith("/bot") and p.endswith("/sendMessage"):
             token = p[len("/bot"):-len("/sendMessage")]
             keyed = token in accounts().get(BOTS, [])

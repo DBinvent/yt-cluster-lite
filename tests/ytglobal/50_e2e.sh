@@ -42,7 +42,11 @@
 #     it is approved; the database is made by itself once one does, and its developer is told by mail, once
 # W5  an account with a paid YT Cluster license, under whichever address, has no free tier: its waiting website is not
 #     let through, the operator told why, and it names no other (YG-E026)
-# E6  a company's developer: its tenant's free tier ends 30 days on - why: a company's email domain
+# E6  a company's developer (the local model, a stand-in, says whose an email domain is, asked with the domain alone and
+#     once): its website is refused at once, Claude not asked, and another one too; it asks for a review, and DBinvent is
+#     told; let in by an operator, its tenant's free tier ends 30 days on - why: a company's email domain
+# E6b a small provider's mailbox is a person's: free eligible, its website read by Claude; no answer of the local
+#     model's: the website waits, DBinvent told, Claude not asked
 # E7  a person's project (a verified personal address, a website of an individual's): free eligible, the whole 180 days
 # E8  one that looks ready to pay by its website: a month; one on a Business or Enterprise plan of Cloudflare's, as public
 #     DNS shows it: never free by itself, an operator's to let in; no account and no token of the developer's is asked for
@@ -432,6 +436,7 @@ YTG_TEST_EMAIL='$TEST_MAIL'
 YTG_DNS_API='http://$ADDR:$STUB_PORT/resolve'
 ANTHROPIC_API_KEY='$CLAUDE_KEY'
 YTG_CLAUDE_API='http://$ADDR:$STUB_PORT'
+YTG_LOCAL_LLM='http://$ADDR:$STUB_PORT'
 YTG_SEC_PULL_SEC=5
 OPER_SECRET='$OPER_SECRET'
 LICENSE_KEY_FILE='$MT/license-test.pem'
@@ -615,12 +620,47 @@ else bad "W5 a paid license: named [$p_site] let through [$p_yes] stands [$p_sti
 
 # ── E6 a company's developer ────────────────────────────────────────────────
 ANN="$(signup ann@acme.example "$(pwd_)" || true)"
-bo POST /v1/ytg/tenants "$ANN" '{"website": "ann.acme.dev"}'
+# asked <what>: how often Claude was asked about a website, or the local model about a domain (all it was sent)
+asked() { python3 - "$W/calls.jsonl" "$1" <<'PY' || true
+import json, sys
+c = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+print(sum(1 for x in c if x["path"] in ("/v1/messages", "/v1/chat/completions") and x["body"]["messages"][-1]["content"] in (sys.argv[2], f"Is https://{sys.argv[2]} a gaming project, or an individual's project that requires a free tier? Answer yes or no.")))
+PY
+}
+a_no=""
+for h in ann.acme.dev other.acme.dev; do
+	bo POST /v1/ytg/tenants "$ANN" "{\"website\": \"$h\"}"; a_no+="$CODE $(jv "$BODY" 'd["website"]["state"] + " " + str(d["website"]["company"])') $(asked "$h"), "
+done
+bo GET /v1/ytg/website "$ANN"; a_why="$(jv "$BODY" 'd["why"]')"; bo GET /v1/ytg/tenants "$ANN"; a_no+="$CODE $BODY $(asked acme.example)"
+bo POST /v1/ytg/website/review "$ANN" '{}'; a_ask="$CODE $(jv "$BODY" 'd["url"] + " " + d["state"]')"
+bo POST /v1/ytg/website/review "$YAN" '{}'; a_ask+=" $CODE $(jv "$BODY" 'd["state"]')"
+a_told() { [ "$(tg_seen other.acme.dev "asks for a review")" -ge 1 ]; }
+wait_for 90 a_told && a_ask+=" told" || true
+bo GET /v1/ytg/admin/websites "$OPS_TOK"; a_row="$(jv "$BODY" 'next(w["state"] + " " + w["by"] + " " + str(w["id"]) for w in d["websites"] if w["url"] == "https://other.acme.dev/")')"
+bo POST "/v1/ytg/admin/websites/${a_row##* }" "$OPS_TOK" '{"approve": true}'; a_in="$CODE"
 ANN_DB="$(jv "$BODY" 'd["db"]' || true)"
-days="$(q bo "select extract(day from free_until - created)::int from ytg_tenant where db = '$(jv "$BODY" 'd["db"]')'" 2>/dev/null || true)"
-if [ "$CODE" = 201 ] && [ "$(jv "$BODY" 'd["level"]')" = paying ] && [ "$days" = 30 ] && [[ "$(jv "$BODY" 'd["why"]')" == *"a company's email domain"* ]]; then
-	ok "E6 a company's developer: its free tier ends 30 days on - $(jv "$BODY" 'd["why"]')"
-else bad "E6 a company's developer: $CODE days [$days] $BODY"; fi
+bo GET /v1/ytg/admin/websites "$OPS_TOK"; a_level="$(jv "$BODY" 'next(w["level"] + " " + w["level_why"] for w in d["websites"] if w["url"] == "https://other.acme.dev/")')"
+days="$(q bo "select extract(day from free_until - created)::int from ytg_tenant where db = '$ANN_DB'" 2>/dev/null || true)"
+if [ "$a_no" = "202 no True 0, 202 no True 0, 200 [] 1" ] && [[ "$a_why" == *"your email address looks like a company's" ]] && [ "$a_ask" = "200 https://other.acme.dev/ waits 200 yes told" ] && [[ "$a_row" == "waits  "* ]] \
+	&& [ "$a_in" = 200 ] && [[ "$ANN_DB" == a_* ]] && [ "$days" = 30 ] && [ "$a_level" = "paying a company's email domain" ]; then
+	ok "E6 a company's developer: refused at once, whatever website it names, Claude not asked, the local model once, with the domain alone; it asks for a review, DBinvent is told; let in by an operator, its free tier ends 30 days on"
+else bad "E6 a company's developer: refused [$a_no] told [$a_why] a review [$a_ask] the operators' [$a_row] let in [$a_in $ANN_DB] days [$days] level [$a_level]"; fi
+
+# ── E6b whose an email domain is, as the local model says ───────────────────
+MAX="$(bsess max@mailbox.example || true)"
+bo POST /v1/ytg/tenants "$MAX" '{"website": "unsure.max.dev"}'; m_is="$CODE $(jv "$BODY" 'd["website"]["state"]') $(asked unsure.max.dev) $(asked mailbox.example)"
+SUE="$(bsess sue@slow.example || true)"
+bo POST /v1/ytg/tenants "$SUE" '{"website": "sueapp.dev"}'; s_is="$CODE $(jv "$BODY" 'd["website"]["state"]') $(asked sueapp.dev)"
+s_told() { [ "$(tg_seen sueapp.dev sue@slow.example)" -ge 1 ]; }
+wait_for 90 s_told && s_tg=yes || s_tg=no
+bo GET /v1/ytg/admin/websites "$OPS_TOK"; m_ends="$(jv "$BODY" '" ".join(w["level"] for w in d["websites"] if w["url"] == "https://unsure.max.dev/")')"
+# nobody's to look at for the rest of the test
+for i in $(jv "$BODY" '" ".join(str(w["id"]) for w in d["websites"] if w["state"] == "waits" and w["email"] in ("max@mailbox.example", "sue@slow.example"))'); do
+	bo POST "/v1/ytg/admin/websites/$i" "$OPS_TOK" '{"approve": false, "why": "done"}'; m_ends+=" $CODE"
+done
+if [ "$m_is" = "202 waits 1 1" ] && [ "$s_is" = "202 waits 0" ] && [ "$s_tg" = yes ] && [ "$m_ends" = "free 200 200" ]; then
+	ok "E6b a small provider's mailbox is a person's: free eligible, its website read by Claude; the local model not answering: the website waits, DBinvent told, Claude not asked"
+else bad "E6b whose the email is: a small provider's [$m_is] no answer [$s_is] told [$s_tg] its level, both refused [$m_ends]"; fi
 
 # ── E7 a person's project: the whole free tier ──────────────────────────────
 # level <a tenant's database>: the days of its free tier, and whether a month was set
