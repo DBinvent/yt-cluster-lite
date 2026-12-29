@@ -232,12 +232,13 @@ e="$(cfg_put_s3 "endpoint=http://$S3:9000; bucket=$BUCKET; secret=s3_keys; ticke
 
 echo "-- S11 a large row between nodes"
 TEN="decode(repeat('5a', 10 * 1024 * 1024), 'hex')"
-table_new s3_big "id int primary key, photo bytea" ""
+# 10 MB in one statement: its tables' time limit is not the 1 s of a small row - a slow runner took longer
+table_new s3_big "id int primary key, photo bytea" "$(blob_cfg 'timeout_sec=30')"
 e="$(cw "$O" "insert into s3_big values (1, $TEN)")"
 check "S11 a 10 MB row on sync commits" "" "$e"
 reach "select octet_length(photo) from s3_big where id = 1" "$((10 * 1024 * 1024))" 120 && ok "S11a on every node" || bad "S11a not on every node: [$(differing "select octet_length(photo) from s3_big where id = 1")]"
 check "S11b byte for byte" "" "$(differing "select md5(photo) from s3_big where id = 1")"
-table_new s3_bigc "id int primary key, photo bytea" "$(blob_cfg 'blob=photo:copy')"
+table_new s3_bigc "id int primary key, photo bytea" "$(blob_cfg 'blob=photo:copy; timeout_sec=30')"
 left="$(trigger_on s3_bigc yt_s3_copy_photo)" && ok "S11c copy: the trigger" || bad "S11c not on:$left"
 e="$(cw "$O" "insert into s3_bigc values (1, $TEN)")"
 check "S11d a 10 MB row on copy commits" "" "$e"

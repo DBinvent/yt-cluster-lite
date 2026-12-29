@@ -138,6 +138,20 @@ cluster_rm() {
     docker network rm "$NET" >/dev/null 2>&1
     true
 }
+# A failed script's node logs, one file per node, in YX_FAIL_LOGS - what GitHub keeps of a failed suite
+# (suites.yml), as ../topology/env.sh does: the containers go with the job, and with them the only record of
+# what ytserv did. A node's whole log, not the script's part alone: the scripts of a suite work on one layout,
+# and what a node did before this one can be the cause.
+save_node_logs() { # save_node_logs <script>
+    [ -n "${YX_FAIL_LOGS:-}" ] || return 0
+    mkdir -p "$YX_FAIL_LOGS" 2>/dev/null || return 0
+    local c n=0
+    for c in $(docker ps -a --filter "name=^rmc-" --format '{{.Names}}'); do
+        [ "$c" != "$(cname "$LOAD")" ] || continue   # the load client: it only sleeps
+        docker logs "$c" 2>&1 | tail -c 20000000 > "$YX_FAIL_LOGS/$1.${c#rmc-}.log" && n=$((n + 1))
+    done
+    say "   logs of $n nodes kept: $1.<node>.log"
+}
 
 # psql on a node as postgres, SQL on stdin. Bounded: a statement that blocks fails
 # instead of hanging the run (an orphaned prepared transaction holds its locks).

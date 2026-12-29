@@ -89,8 +89,13 @@ wait_for 120 back "$l" && ok "$l back" || bad "$l back within 120s"
 # ── a move job runs the reshape to its flip ──────────────────────────────────
 say "-- $(now) a move job on rmc_side (already where its rule puts it: the frames match, it flips)"
 v=$(job_new "$f" move "$DB.public.rmc_side" "")
-wait_for 120 job_is "$f" "$v" done && ok "the move job $v done: $(job_get "$f" "$v" reason)" || bad "move job $v done within 120s: [$(job_get "$f" "$v" "state||' '||reason")]"
 moving() { info "$1" E reshape.0 | grep -q .; }
+if wait_for 120 job_is "$f" "$v" done; then ok "the move job $v done: $(job_get "$f" "$v" reason)"
+else
+    bad "move job $v done within 120s: [$(job_get "$f" "$v" "state||' '||reason")]"
+    # what each member says the move waits for (the leader's verdict among them)
+    for n in $(members $C); do say "  ....  $n reshape.0: $(info "$n" E reshape.0 | head -c 600)"; done
+fi
 # every member reads the job done on its next tick (2s), and stops moving
 none_moving() { local n; for n in $(members $C); do moving "$n" && return 1; done; return 0; }
 wait_for 10 none_moving

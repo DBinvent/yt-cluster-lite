@@ -1041,6 +1041,8 @@ s_ytglobal() {
 	# the build that serves on that host, when one does, taken over with its data by this one
 	local up="$YT_PGXT/docker/yt-mt/upgrade-check.sh"
 	[ ! -x "$up" ] || "$up" || rc=1
+	# passed: the node of this image is marked as tested; not marked is no failure of the suite
+	[ "$rc" != 0 ] || "$YTG_MAKE" tested || true
 	on_docker_host "docker rm -f ytg-e2e ytg-fn >/dev/null 2>&1; docker volume rm ytg-e2e ytg-fn >/dev/null 2>&1; true" || true
 	return $rc
 }
@@ -1207,6 +1209,9 @@ gha_wait() { # <suites...>: after gha_start
 		rc=0; [ "$concl" = success ] || rc=1
 		read -r p f <<< "$(count "$log" "$rc")"
 		res=pass; [ "$f" -gt 0 ] && res=fail
+		# a failed one's node logs, which its job kept (suites.yml), in the suite's folder as those of a suite here
+		[ "$rc" = 0 ] || timeout 600 gh run download "$run" -R "$GHA_REPO" -n "logs-$name" -D "$LOGS/$name-nodes" \
+			</dev/null >> "$LOGS/gha.log" 2>&1 || say "   $name: its node logs not fetched ($LOGS/gha.log)"
 		a="$(date -d "$a" +%s 2>/dev/null || echo 0)"; b="$(date -d "$b" +%s 2>/dev/null || echo 0)"
 		printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$p" "$f" "$((b - a))" "$res" "$name.log" >> "$ROWS"
 		say "   $name: $p passed, $f failed, $(( (b - a) / 60 )) min ($res, on GitHub)"

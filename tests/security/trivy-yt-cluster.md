@@ -3,7 +3,7 @@
 [![trivy](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml/badge.svg)](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml) - the daily Trivy workflow on the image as Docker Hub
 serves it: it fails on a HIGH or CRITICAL finding with a fix.
 
-The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261228-094151, 2026-12-28 10:56 UTC:
+The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261229-081130, 2026-12-29 10:14 UTC:
 Trivy 0.69.3 on YT Cluster's crates - the lock file of the source the run tested - and on the
 image `dbinvent/yt:latest` as Docker Hub serves it: every known vulnerability counted by severity, the CRITICAL
 and HIGH ones listed.
@@ -47,7 +47,7 @@ Report Summary
 ┌──────────────────────────────────┬────────┬─────────────────┐
 │              Target              │  Type  │ Vulnerabilities │
 ├──────────────────────────────────┼────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │ debian │      1020       │
+│ dbinvent/yt:latest (debian 13.8) │ debian │      1028       │
 └──────────────────────────────────┴────────┴─────────────────┘
 Legend:
 - '-': Not scanned

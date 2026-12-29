@@ -72,4 +72,4 @@ publish until it is built). Since the relay (ytserv 0.20.22) no check reports on
 | `load/writer.sh` | one cluster's writer |
 | `node/` | the node image: Dockerfile and entrypoint |
 | `build.sh`, `up.sh`, `test.sh`, `down.sh` | as above |
-| `suite.sh` | one suite of `../suites.txt`: new clusters, then what it runs |
+| `suite.sh` | one suite of `../suites.txt`: new clusters, then what it runs. With `YX_FAIL_LOGS=<folder>` every node's log of a script that failed is kept there (`<script>.<node>.log`); GitHub keeps them with the failed job, as `logs-<suite>` |
