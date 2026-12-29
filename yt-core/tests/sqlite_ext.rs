@@ -13,8 +13,14 @@ use yt_core_proto::db::{DbAction, DbInputEntity};
 use yt_core_proto::link::link_server::{Link, LinkServer};
 use yt_core_proto::link::{LinkGrant, LinkSignIn, RelayAck, RelayBatch, RelayFetch, RelayItem, RelayPos, SecretAnswer, SecretAsk, SecretOp, UserKey};
 
+#[path = "../src/above_test.rs"]
+mod above_test;
+
+/// The node above; [mtls] `ca` its cluster's CA, `plain` its door for calls without TLS: a sign-in, no other
 #[derive(Default, Clone)]
 struct Above {
+	ca: Option<Arc<above_test::Ca>>,
+	plain: bool,
 	down: Arc<Mutex<Vec<RelayItem>>>,
 	took: Arc<Mutex<BTreeMap<(u64, u32), RelayItem>>>,
 	at: Arc<Mutex<Option<(u64, u32)>>>,
@@ -23,9 +29,11 @@ struct Above {
 
 #[tonic::async_trait]
 impl Link for Above {
-	async fn signin(&self, _r: tonic::Request<LinkSignIn>) -> Result<tonic::Response<LinkGrant>, tonic::Status> {
+	async fn signin(&self, r: tonic::Request<LinkSignIn>) -> Result<tonic::Response<LinkGrant>, tonic::Status> {
+		let ca = self.ca.as_ref().unwrap();
+		let (ca_signed, ca_roots) = (ca.countersign(&r.into_inner().ca_cert), vec![ca.root.to_der().unwrap()]);
 		let user_keys = vec![UserKey { version: 1, key: vec![9; 32], user: "ana".into(), db: "appdb".into() }];
-		Ok(tonic::Response::new(LinkGrant { granted: true, az: "top".into(), challenge: b"c".to_vec(), user_keys, ..Default::default() }))
+		Ok(tonic::Response::new(LinkGrant { granted: true, az: "top".into(), challenge: b"c".to_vec(), user_keys, ca_signed, ca_roots, ..Default::default() }))
 	}
 	async fn secret(&self, r: tonic::Request<SecretAsk>) -> Result<tonic::Response<SecretAnswer>, tonic::Status> {
 		let (a, mut kept) = (r.into_inner(), self.secrets.lock().unwrap());
@@ -37,12 +45,14 @@ impl Link for Above {
 		}))
 	}
 	async fn fetch(&self, r: tonic::Request<RelayFetch>) -> Result<tonic::Response<RelayBatch>, tonic::Status> {
+		assert!(!self.plain, "a fetch in plaintext");
 		let from = r.into_inner().from.map(|p| (p.term, p.subterm));
 		let items: Vec<RelayItem> = self.down.lock().unwrap().iter().filter(|i| Some((i.term, i.subterm)) > from).cloned().collect();
 		let upto = items.last().map(|i| (i.term, i.subterm)).or(from).unwrap_or((0, 0));
 		Ok(tonic::Response::new(RelayBatch { items, upto: Some(RelayPos { term: upto.0, subterm: upto.1 }), ..Default::default() }))
 	}
 	async fn deliver(&self, r: tonic::Request<RelayBatch>) -> Result<tonic::Response<RelayAck>, tonic::Status> {
+		assert!(!self.plain, "rows in plaintext");
 		let b = r.into_inner();
 		if let Some(u) = b.upto {
 			for i in b.items { self.took.lock().unwrap().insert((i.term, i.subterm), i); }
@@ -73,11 +83,16 @@ async fn a_sqlite_database_links_and_its_table_syncs_both_ways() {
 		eprintln!("YT_SQLITE_EXT (yt-sqlite's built libyt.so) is not set: skipped");
 		return;
 	};
-	let above = Above::default();
+	let ca = Arc::new(above_test::Ca::new());
+	let root = ca.pin();
+	let above = Above { ca: Some(ca.clone()), ..Default::default() };
 	let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
 	let host = format!("http://{}", l.local_addr().unwrap());
-	tokio::spawn(tonic::transport::Server::builder().add_service(LinkServer::new(above.clone()))
-		.serve_with_incoming(tokio_stream::wrappers::TcpListenerStream::new(l)));
+	let (over_tls, in_plain) = ca.serve(l);
+	for (plain, incoming) in [(false, over_tls), (true, in_plain)] {
+		tokio::spawn(tonic::transport::Server::builder().add_service(LinkServer::new(Above { plain, ..above.clone() }))
+			.serve_with_incoming(incoming));
+	}
 	let dir = std::env::temp_dir().join(format!("yt-sqlite-{}-{}", std::process::id(),
 		std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
 	std::fs::create_dir_all(&dir).unwrap();
@@ -92,7 +107,7 @@ async fn a_sqlite_database_links_and_its_table_syncs_both_ways() {
 	assert_eq!(set, "t");
 	assert_eq!(info(&c)["linked"], false, "not linked before yt_link");
 	c.execute("INSERT INTO yt_config (name, module, value) VALUES ('key_dir', 'L', ?1)", [dir.join("key").to_str().unwrap()]).unwrap();
-	let fp: String = c.query_row("SELECT yt_link(?1, NULL)", [&host], |r| r.get(0)).unwrap();
+	let fp: String = c.query_row("SELECT yt_link(?1, ?2)", [&host, &root], |r| r.get(0)).unwrap();
 	assert!(fp.starts_with("SHA256:"), "{fp}");
 	// a second yt_link is the same link
 	let again: String = c.query_row("SELECT yt_link()", [], |r| r.get(0)).unwrap();
@@ -123,6 +138,7 @@ async fn a_sqlite_database_links_and_its_table_syncs_both_ways() {
 	}
 	assert_eq!(i["linked"], true, "{i}");
 	assert_eq!(i["granted"], true, "{i}");
+	assert_eq!(i["tls"], true, "{i}");
 	assert_eq!(i["cluster_db"], "appdb", "{i}");
 	assert_eq!(i["fingerprint"], fp.as_str(), "{i}");
 	assert_eq!(i["not_held"], 0, "{i}");
@@ -198,6 +214,11 @@ fn its_mistakes_are_refused_with_their_codes() {
 	assert!(e.contains("YT-E083"), "{e}");
 	let e = err(&c, "SELECT yt_link('http://127.0.0.1:1', 'SHA256:zzz')");
 	assert!(e.contains("YT-E086"), "{e}");
+	// [mtls] no root, no link - with a user's token least of all
+	for sql in ["SELECT yt_link('http://127.0.0.1:1', NULL)", "SELECT yt_link('http://127.0.0.1:1', NULL, 'eyJ.a.b')"] {
+		let e = err(&c, sql);
+		assert!(e.contains("YT-E042"), "{e}");
+	}
 	c.execute_batch("BEGIN").unwrap();
 	let e = err(&c, "SELECT yt_link('http://127.0.0.1:1', NULL)");
 	assert!(e.contains("YT-E084"), "{e}");

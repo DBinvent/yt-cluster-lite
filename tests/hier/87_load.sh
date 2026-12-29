@@ -28,7 +28,7 @@
 #
 # What is compared, as the design is today (owner, 2026-11-13): a lite node's rows reach
 # every cluster node, never another lite node - the cluster applies them as a read-only
-# copy, outside the log lite nodes are fed from (TODO.md item 13, one hop). So:
+# copy, outside the log lite nodes are fed from (one hop). So:
 #   - the 3 cluster nodes: every table the same
 #   - each leaf: `common` and the cluster nodes' schemas the same as the cluster's; its own
 #     schema the same as the cluster's copy of it; another leaf's schema as it was before

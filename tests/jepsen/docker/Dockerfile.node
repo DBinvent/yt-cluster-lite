@@ -3,7 +3,10 @@
 # a node: sshd for the control node, sudo, iptables and tc (iproute2) for partitions
 # and packet faults, procps for kills and pauses. A deb in deb/ (run.sh --deb, by
 # default the newest one the yt-pgxt checkout built) replaces the image's package:
-# the build under test.
+# the build under test - its extension copied into PostgreSQL too, as the image's own build
+# does: the package leaves it in /usr/local/include/yt-cluster for ytctl, and the nodes ran
+# the base image's 0.5 library under the new ytserv ("could not find function
+# yt_session_enter" every 30 s, 2026-12-10 to 12-28).
 ARG BASE=dbinvent/yt:1.20
 FROM ${BASE}
 # [apt-retry] the archive drops connections and answers 522 now and then (nightly 2026-11-19,
@@ -24,7 +27,14 @@ COPY deb/ /tmp/deb/
 RUN if ls /tmp/deb/*.deb >/dev/null 2>&1; then \
       apt-get-update \
       && apt-get-install -y --no-install-recommends --allow-downgrades /tmp/deb/*.deb \
-      && rm -rf /var/lib/apt/lists/*; \
+      && rm -rf /var/lib/apt/lists/* \
+      && E=/usr/local/include/yt-cluster && so="" && glibc="$(ldd --version | head -1 | grep -oE '[0-9]+$')" \
+      && for f in $(ls "$E"/yt_cluster*-pg"$PG_MAJOR"-glibc2_*.so | sort -V); do \
+           m="${f##*-glibc2_}"; [ "${m%.so}" -gt "$glibc" ] || so="$f"; \
+         done \
+      && test -n "$so" \
+      && cp "$so" "$(pg_config --pkglibdir)/yt_cluster.so" \
+      && cp "$E/yt_cluster.control" "$E"/yt_cluster--*.sql "$(pg_config --sharedir)/extension/"; \
     fi \
  && rm -rf /tmp/deb
 COPY node-entrypoint.sh /usr/local/bin/jepsen-node.sh

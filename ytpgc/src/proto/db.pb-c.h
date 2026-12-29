@@ -23,6 +23,7 @@ typedef struct Db__CompleteReply Db__CompleteReply;
 typedef struct Db__DbInputEntity Db__DbInputEntity;
 typedef struct Db__DbInputEntity__OldDataEntry Db__DbInputEntity__OldDataEntry;
 typedef struct Db__DbInputEntity__NewDataEntry Db__DbInputEntity__NewDataEntry;
+typedef struct Db__KeyHash Db__KeyHash;
 typedef struct Db__InfoRequest Db__InfoRequest;
 typedef struct Db__InfoResponse Db__InfoResponse;
 typedef struct Db__LlmRequest Db__LlmRequest;
@@ -202,10 +203,43 @@ struct  Db__DbInputEntity
    * rows. Empty: none named, or not known
    */
   char *row_owner;
+  /*
+   * [expr-key] The unique keys whose value no column of the row says - on an expression, a
+   * document, a generated column, or with a predicate - as the trigger computed them. A key
+   * not here was not computed: an earlier extension's row, or a type with no hash
+   */
+  size_t n_key_hashes;
+  Db__KeyHash **key_hashes;
 };
 #define DB__DB_INPUT_ENTITY__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&db__db_input_entity__descriptor) \
-    , 0, NULL, 0,NULL, 0,NULL, DB__DB_ACTION__UPDATE, NULL, DB__PG_ISO__ReadCommitted, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+    , 0, NULL, 0,NULL, 0,NULL, DB__DB_ACTION__UPDATE, NULL, DB__PG_ISO__ReadCommitted, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, 0,NULL }
+
+
+/*
+ * [expr-key] What a row gives a unique index, by the index's own expression and predicate:
+ * equal values have equal hashes on every node. 0: nothing - the row is not in the index (its
+ * predicate, a NULL that may repeat), or there is no such row
+ */
+struct  Db__KeyHash
+{
+  ProtobufCMessage base;
+  /*
+   * the index's name
+   */
+  char *name;
+  /*
+   * the row before the change
+   */
+  uint64_t old_hash;
+  /*
+   * the row after it
+   */
+  uint64_t new_hash;
+};
+#define DB__KEY_HASH__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&db__key_hash__descriptor) \
+    , (char *)protobuf_c_empty_string, 0, 0 }
 
 
 struct  Db__InfoRequest
@@ -430,6 +464,25 @@ Db__DbInputEntity *
 void   db__db_input_entity__free_unpacked
                      (Db__DbInputEntity *message,
                       ProtobufCAllocator *allocator);
+/* Db__KeyHash methods */
+void   db__key_hash__init
+                     (Db__KeyHash         *message);
+size_t db__key_hash__get_packed_size
+                     (const Db__KeyHash   *message);
+size_t db__key_hash__pack
+                     (const Db__KeyHash   *message,
+                      uint8_t             *out);
+size_t db__key_hash__pack_to_buffer
+                     (const Db__KeyHash   *message,
+                      ProtobufCBuffer     *buffer);
+Db__KeyHash *
+       db__key_hash__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   db__key_hash__free_unpacked
+                     (Db__KeyHash *message,
+                      ProtobufCAllocator *allocator);
 /* Db__InfoRequest methods */
 void   db__info_request__init
                      (Db__InfoRequest         *message);
@@ -567,6 +620,9 @@ typedef void (*Db__DbInputEntity__NewDataEntry_Closure)
 typedef void (*Db__DbInputEntity_Closure)
                  (const Db__DbInputEntity *message,
                   void *closure_data);
+typedef void (*Db__KeyHash_Closure)
+                 (const Db__KeyHash *message,
+                  void *closure_data);
 typedef void (*Db__InfoRequest_Closure)
                  (const Db__InfoRequest *message,
                   void *closure_data);
@@ -657,6 +713,7 @@ extern const ProtobufCMessageDescriptor db__complete_reply__descriptor;
 extern const ProtobufCMessageDescriptor db__db_input_entity__descriptor;
 extern const ProtobufCMessageDescriptor db__db_input_entity__old_data_entry__descriptor;
 extern const ProtobufCMessageDescriptor db__db_input_entity__new_data_entry__descriptor;
+extern const ProtobufCMessageDescriptor db__key_hash__descriptor;
 extern const ProtobufCMessageDescriptor db__info_request__descriptor;
 extern const ProtobufCMessageDescriptor db__info_response__descriptor;
 extern const ProtobufCMessageDescriptor db__llm_request__descriptor;

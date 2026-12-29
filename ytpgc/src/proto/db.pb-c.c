@@ -244,6 +244,51 @@ void   db__db_input_entity__free_unpacked
   assert(message->base.descriptor == &db__db_input_entity__descriptor);
   protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
 }
+void   db__key_hash__init
+                     (Db__KeyHash         *message)
+{
+  static const Db__KeyHash init_value = DB__KEY_HASH__INIT;
+  *message = init_value;
+}
+size_t db__key_hash__get_packed_size
+                     (const Db__KeyHash *message)
+{
+  assert(message->base.descriptor == &db__key_hash__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t db__key_hash__pack
+                     (const Db__KeyHash *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &db__key_hash__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t db__key_hash__pack_to_buffer
+                     (const Db__KeyHash *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &db__key_hash__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Db__KeyHash *
+       db__key_hash__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Db__KeyHash *)
+     protobuf_c_message_unpack (&db__key_hash__descriptor,
+                                allocator, len, data);
+}
+void   db__key_hash__free_unpacked
+                     (Db__KeyHash *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &db__key_hash__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
 void   db__info_request__init
                      (Db__InfoRequest         *message)
 {
@@ -833,7 +878,7 @@ const ProtobufCMessageDescriptor db__db_input_entity__new_data_entry__descriptor
   (ProtobufCMessageInit) db__db_input_entity__new_data_entry__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
-static const ProtobufCFieldDescriptor db__db_input_entity__field_descriptors[10] =
+static const ProtobufCFieldDescriptor db__db_input_entity__field_descriptors[11] =
 {
   {
     "tx",
@@ -955,11 +1000,24 @@ static const ProtobufCFieldDescriptor db__db_input_entity__field_descriptors[10]
     0,             /* flags */
     0,NULL,NULL    /* reserved1,reserved2, etc */
   },
+  {
+    "key_hashes",
+    12,
+    PROTOBUF_C_LABEL_REPEATED,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Db__DbInputEntity, n_key_hashes),
+    offsetof(Db__DbInputEntity, key_hashes),
+    &db__key_hash__descriptor,
+    NULL,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
 };
 static const unsigned db__db_input_entity__field_indices_by_name[] = {
   4,   /* field[4] = action */
   6,   /* field[6] = iso */
   8,   /* field[8] = jwt */
+  10,   /* field[10] = key_hashes */
   3,   /* field[3] = new_data */
   2,   /* field[2] = old_data */
   5,   /* field[5] = origin */
@@ -972,7 +1030,7 @@ static const ProtobufCIntRange db__db_input_entity__number_ranges[2 + 1] =
 {
   { 1, 0 },
   { 4, 2 },
-  { 0, 10 }
+  { 0, 11 }
 };
 const ProtobufCMessageDescriptor db__db_input_entity__descriptor =
 {
@@ -982,11 +1040,75 @@ const ProtobufCMessageDescriptor db__db_input_entity__descriptor =
   "Db__DbInputEntity",
   "db",
   sizeof(Db__DbInputEntity),
-  10,
+  11,
   db__db_input_entity__field_descriptors,
   db__db_input_entity__field_indices_by_name,
   2,  db__db_input_entity__number_ranges,
   (ProtobufCMessageInit) db__db_input_entity__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor db__key_hash__field_descriptors[3] =
+{
+  {
+    "name",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Db__KeyHash, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "old_hash",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_FIXED64,
+    0,   /* quantifier_offset */
+    offsetof(Db__KeyHash, old_hash),
+    NULL,
+    NULL,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "new_hash",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_FIXED64,
+    0,   /* quantifier_offset */
+    offsetof(Db__KeyHash, new_hash),
+    NULL,
+    NULL,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned db__key_hash__field_indices_by_name[] = {
+  0,   /* field[0] = name */
+  2,   /* field[2] = new_hash */
+  1,   /* field[1] = old_hash */
+};
+static const ProtobufCIntRange db__key_hash__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 3 }
+};
+const ProtobufCMessageDescriptor db__key_hash__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "db.KeyHash",
+  "KeyHash",
+  "Db__KeyHash",
+  "db",
+  sizeof(Db__KeyHash),
+  3,
+  db__key_hash__field_descriptors,
+  db__key_hash__field_indices_by_name,
+  1,  db__key_hash__number_ranges,
+  (ProtobufCMessageInit) db__key_hash__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
 static const ProtobufCFieldDescriptor db__info_request__field_descriptors[1] =

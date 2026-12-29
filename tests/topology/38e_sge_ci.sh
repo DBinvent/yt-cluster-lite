@@ -129,7 +129,7 @@ check "W26k nothing it was refused is there" "0" "$(q "$O" "select count(*) from
 e="$(cfg_put sge_role '')"; [ -z "$e" ] || bad "W26l sge_role emptied: $e"
 for ((i = 0; i < 60; i += 2)); do left="$(rights_on 0)"; [ -z "$left" ] && break; sleep 2; done
 [ -z "$left" ] && ok "W26l no longer named: its rights gone on every node" || bad "W26l still on:$left"
-e="$(cw "$L" "delete from $YX_CFG where module='C' and name = 'sge_role'")"; [ -z "$e" ] || bad "removing sge_role: $e"
+e="$(cw_retry "delete from $YX_CFG where module='C' and name = 'sge_role'")"; [ -z "$e" ] || bad "removing sge_role: $e"
 
 echo "-- W27 refused, not left waiting nor marked done"
 fresh_nodes

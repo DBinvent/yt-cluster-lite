@@ -64,6 +64,10 @@ fn tls_held(node: &Node) -> Option<u64> {
 #[cfg_attr(not(feature = "tls"), allow(unused_variables))]
 async fn connect(node: &Node, t: &Target, tls: bool) -> Result<Channel, String> {
 	#[cfg(feature = "tls")]
+	if let Some(own) = &node.tls {
+		own.rooted()?;
+	}
+	#[cfg(feature = "tls")]
 	if let Some(tls) = node.tls.as_ref().filter(|_| tls) {
 		let addr = t.trim().trim_start_matches("http://").trim_start_matches("https://").trim_end_matches('/').to_string();
 		let ep = tonic::transport::Endpoint::from_shared(format!("http://{}", addr)).map_err(|e| format!("{}: {}", t, e))?
@@ -88,6 +92,16 @@ async fn client(node: &Node, t: &Target) -> Result<LinkClient<Channel>, String> 
 	let ch = connect(node, t, tls.is_some()).await?;
 	*node.channel.lock().await = Some((t.clone(), tls, ch.clone()));
 	Ok(LinkClient::new(ch))
+}
+
+/// The client of a call that carries rows or secrets. A node with a CA of its own sends none before it holds
+/// the chain its `upper_root` knows: the plaintext answer that let it in proves nobody
+async fn sure_client(node: &Node, t: &Target) -> Result<LinkClient<Channel>, String> {
+	#[cfg(feature = "tls")]
+	if node.tls.is_some() && tls_held(node).is_none() {
+		return Err(t!("lite-no-tls", host = t));
+	}
+	client(node, t).await
 }
 
 /// A call failed: its channel is not kept.
@@ -143,14 +157,14 @@ fn dressed<T>(node: &Node, m: T, path: &str) -> tonic::Request<T> {
 }
 
 pub async fn fetch(node: &Node, t: &Target, req: RelayFetch) -> Result<RelayBatch, String> {
-	match client(node, t).await?.fetch(dressed(node, req, "/link.Link/fetch")).await {
+	match sure_client(node, t).await?.fetch(dressed(node, req, "/link.Link/fetch")).await {
 		Ok(r) => Ok(r.into_inner()),
 		Err(e) => Err(failed(node, t, e).await),
 	}
 }
 
 pub async fn deliver(node: &Node, t: &Target, batch: RelayBatch) -> Result<RelayAck, String> {
-	match client(node, t).await?.deliver(dressed(node, batch, "/link.Link/deliver")).await {
+	match sure_client(node, t).await?.deliver(dressed(node, batch, "/link.Link/deliver")).await {
 		Ok(r) => Ok(r.into_inner()),
 		Err(e) => Err(failed(node, t, e).await),
 	}
@@ -159,7 +173,7 @@ pub async fn deliver(node: &Node, t: &Target, batch: RelayBatch) -> Result<Relay
 /// [user-secret] A call on the user's own secrets (crate::secret); a refusal is in the answer
 #[cfg(feature = "tls")]
 pub async fn secret(node: &Node, t: &Target, ask: SecretAsk) -> Result<SecretAnswer, String> {
-	match client(node, t).await?.secret(dressed(node, ask, "/link.Link/secret")).await {
+	match sure_client(node, t).await?.secret(dressed(node, ask, "/link.Link/secret")).await {
 		Ok(r) => Ok(r.into_inner()),
 		// a cluster from before this call: the link itself goes on
 		Err(e) if e.code() == tonic::Code::Unimplemented => Err(t!("lite-secret-old", host = t)),
@@ -171,7 +185,8 @@ pub async fn secret(node: &Node, t: &Target, ask: SecretAsk) -> Result<SecretAns
 /// call the cluster above takes either way, and the one that brings what TLS to it needs (its
 /// roots after a rotation there, a CA countersigned again). Only then: an answer the az
 /// above gave over TLS stands - it took the challenge, so the same sign-in again would be
-/// refused (review of 2026-11-13).
+/// refused (review of 2026-11-13). Never plaintext with a user's token in it, nor to a gateway, which
+/// speaks TLS alone.
 pub async fn signin(node: &Node, t: &Target, req: LinkSignIn) -> Result<LinkGrant, String> {
 	let tls = tls_held(node).is_some();
 	let first = match client(node, t).await {
@@ -189,6 +204,9 @@ pub async fn signin(node: &Node, t: &Target, req: LinkSignIn) -> Result<LinkGran
 		Err(e) if tls => e,
 		Err(e) => return Err(e),
 	};
+	if !req.token.is_empty() || node.gated.load(std::sync::atomic::Ordering::Relaxed) {
+		return Err(first);
+	}
 	// The answer over plaintext is unauthenticated (review of 2026-11-13). What it hands over
 	// for TLS is taken only as it chains to the root pinned in `upper_root` (tls.rs `take`);
 	// its `granted` and `az` are taken as they are: the az is shown, no more, and the fetch
@@ -197,6 +215,10 @@ pub async fn signin(node: &Node, t: &Target, req: LinkSignIn) -> Result<LinkGran
 	LinkClient::new(ch).signin(timed(req)).await.map(|r| r.into_inner())
 		.map_err(|e| t!("lite-call-then-plaintext", first = first, error = no_link(t, &e).unwrap_or_else(|| e.message().to_string())))
 }
+
+#[cfg(all(test, feature = "service"))]
+#[path = "calls_tls_test.rs"]
+mod tls_tests;
 
 #[cfg(test)]
 mod tests {

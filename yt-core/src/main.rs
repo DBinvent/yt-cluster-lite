@@ -431,8 +431,10 @@ async fn main() -> ExitCode {
 		}
 	};
 	info!(log, "{}", t!("lite-ca-line", fingerprint = tls.fingerprint(), dir = tls.dir().display(), uuid = uuid_s));
-	if !tls.pinned() {
-		warn!(log, "{}", t!("lite-no-root"));
+	if let Err(e) = tls.rooted() {
+		error!(log, "{}", e);
+		release(&socket, &pid_file);
+		return ExitCode::from(2);
 	}
 	info!(log, "{}", t!("lite-tls-line", status = tls.status()));
 	// [device-key] a cell of YT global: its key, which the user's session is made for

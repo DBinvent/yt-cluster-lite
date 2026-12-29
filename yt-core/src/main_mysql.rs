@@ -155,6 +155,7 @@ async fn run(url: &str, m: &BTreeMap<String, String>) -> Result<(), String> {
 	let uuid_s = uuid.to_string();
 	let key_dir = key_dir(m, &uuid_s);
 	let tls = Arc::new(yt_core::tls::Tls::open(&key_dir, &uuid_s, m.get("root").map(|s| s.as_str()))?);
+	tls.rooted()?;
 	say(&format!("fingerprint {}", tls.fingerprint()));
 	say(&format!("approve on the cluster's leader: ytctl --skv-approve {} --fingerprint {}", uuid_s, tls.fingerprint()));
 	say(&format!("this device's key, for its session: {} (kept in {})", tls.write_cell_jkt()?, key_dir.join("cell.jkt").display()));

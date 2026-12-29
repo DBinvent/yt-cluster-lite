@@ -57,7 +57,7 @@ file named `file` instead of the path given.
 | Name | What it is |
 |---|---|
 | `upper` | the nodes of the cluster above to dial, as `http://host:port`, comma separated and tried in turn |
-| `upper_root` | the root of the cluster above, `SHA256:...`: its CA, as `ytctl --skv-status` prints it there. yt-lite takes only what chains to it. |
+| `upper_root` | the root of the cluster above, `SHA256:...`: its CA, as `ytctl --skv-status` prints it there. Needed: yt-lite does not start without it (YT-E042), and takes only what chains to it. |
 | `cluster_db` | this database's name in the cluster above (default: its own name) |
 | `key_dir` | where this node keeps its CA (default: `~/.yt-lite/<uuid>`) |
 | `lang` | the language of its messages: `en`, `ru`, `fr`, `de`, `zh` or `ja` (default: the database's `lc_messages`, else the system locale's, else English) |
@@ -84,7 +84,8 @@ all.
    fingerprint with the one yt-lite logged.
 5. The cluster countersigns the CA. yt-lite keeps the countersigned CA and the cluster's
    roots beside the key, so a restart needs no new approval. From then on every call to
-   the cluster is TLS 1.3.
+   the cluster is TLS 1.3, both sides showing a certificate. Before that the sign-in alone goes
+   to it: no row is sent or taken without TLS.
 
 ### Tables
 

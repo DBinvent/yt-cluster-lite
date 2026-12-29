@@ -13,7 +13,7 @@ path = "src/main.rs"
 
 [dependencies]
 # the published crates, as a user gets them
-etcds = { version = "0.27.3", features = ["approvals"] }
+etcds = { version = "0.28.0", features = ["approvals"] }
 signon = { version = "1.5.2", features = ["labac"] }
 etcd-client = "0.21"
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres"] }

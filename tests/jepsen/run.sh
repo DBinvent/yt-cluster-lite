@@ -90,8 +90,12 @@ echo "== jepsen: $NODES node(s), base $BASE, $([ -n "$DEB" ] && basename "$DEB" 
 # ── the images ────────────────────────────────────────────────────────────────
 rh "rm -rf $STAGE && mkdir -p $STAGE/node/deb $STAGE/control"
 tar -C "$HERE/docker" -cf - Dockerfile.node node-entrypoint.sh | rh "tar -C $STAGE/node -xf -"
-tar -C "$HERE/docker" -cf - Dockerfile.control | rh "tar -C $STAGE/control -xf -"
+tar -C "$HERE/docker" -cf - Dockerfile.control lein-fetch.sh | rh "tar -C $STAGE/control -xf -"
 tar -C "$HERE" -cf - project.clj src | rh "tar -C $STAGE/control -xf -"
+# [lein-cache] Leiningen into the control image's context from the docker host's copy
+# (docker/lein-fetch.sh): version and checksums are the Dockerfile's
+lein_arg() { sed -n "s/^ARG $1=//p" "$HERE/docker/Dockerfile.control"; }
+rh "bash $STAGE/control/lein-fetch.sh $STAGE/control/lein $(lein_arg LEIN_VERSION) $(lein_arg LEIN_SH_SHA256) $(lein_arg LEIN_JAR_SHA256)"
 [ -z "$DEB" ] || rh "cat > $STAGE/node/deb/yt-cluster.deb" < "$DEB"
 echo "-- building yt-jepsen-node and yt-jepsen-control (a first build fetches the JDK, Leiningen and the test's dependencies)"
 rh "docker build -q --build-arg BASE=$BASE -t yt-jepsen-node -f $STAGE/node/Dockerfile.node $STAGE/node" >/dev/null

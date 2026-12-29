@@ -41,8 +41,18 @@ cw_ack() {
 	out="$(err_of "$out")"
 	if [ -n "$out" ]; then printf '%s' "$out"; elif [ "$rc" = 0 ]; then printf 'ok'; else printf 'unknown rc=%s' "$rc"; fi
 }
+# cw_retry: cw to the leader. A 40001 "behind on this node - catching up, retry" is the node asking for
+# the retry a driver makes: made here too, for up to 30 s; any other answer is the caller's to check
+cw_retry() { # cw_retry <statements> -> "" or the error
+	local e i
+	for ((i = 0; i < 15; i++)); do
+		e="$(cw "$L" "$1")"
+		case "$e" in *"catching up, retry"*) sleep 2 ;; *) break ;; esac
+	done
+	printf '%s' "$e"
+}
 cfg_put() { # cfg_put <name> <value>: through the sync path -> "" or the error
-	cw "$L" "delete from $YX_CFG where module='C' and name='$1'; insert into $YX_CFG (name,module,value) values ('$1','C','$2')"
+	cw_retry "delete from $YX_CFG where module='C' and name='$1'; insert into $YX_CFG (name,module,value) values ('$1','C','$2')"
 }
 # sge_put "name=value; ...": module M's rows, a row each, through the sync path -> "" or the error
 sge_put() {
@@ -53,7 +63,7 @@ sge_put() {
 		values="${values:+$values,}('$k','M','$v')"
 	done
 	IFS="$old"
-	cw "$L" "delete from $YX_CFG where module='M'; insert into $YX_CFG (name,module,value) values $values"
+	cw_retry "delete from $YX_CFG where module='M'; insert into $YX_CFG (name,module,value) values $values"
 }
 script() { # script <file> <sql>: on every node, stopped ones too when they are back
 	local n
@@ -192,7 +202,7 @@ ci_row() { # ci_row <node> <version> <msg> <script_tag>: a CI's row -> its id
 	q "$1" "insert into $HIST (source, source_type, version, msg, script_tag) values ('ci', 'Y', '$2', '$3', '$4') returning id"
 }
 sge_end() { # module M's rows and what the part made gone, then its count
-	e="$(cw "$L" "delete from $YX_CFG where module='M' or (module='C' and name = 'sge_all_at_once')")"
+	e="$(cw_retry "delete from $YX_CFG where module='M' or (module='C' and name = 'sge_all_at_once')")"
 	[ -z "$e" ] || bad "removing module M: $e"
 	clean
 	summary

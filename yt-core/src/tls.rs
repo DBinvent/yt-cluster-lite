@@ -16,6 +16,8 @@
 //!   `upper_root`, the `SHA256:...` of the cluster's CA as `ytctl --skv-status` prints it
 //!   there - or chains to it, and the countersigned CA is this node's own: kept as
 //!   `ca-signed.crt` and `roots.pem`, so a restart needs no approval again.
+//! - **Before that nothing but the sign-in** goes to the cluster above, and that without a user's token: no row and
+//!   no secret in plaintext (`calls.rs` `sure_client`). With no `upper_root` there is no link (`rooted`).
 //! - **From then on every call** to the cluster above is TLS 1.3: a node certificate this CA
 //!   issues at the start, its CN this node's uuid, with the countersigned CA beside it; the
 //!   far end trusted only when it chains to those roots and names a uuid.
@@ -445,6 +447,13 @@ impl Tls {
 
 	pub fn pinned(&self) -> bool {
 		self.pin.is_some()
+	}
+
+	/// Whether the cluster above can be told from another: its root is pinned (`upper_root`), or its roots are
+	/// held since an earlier link. Else no link is made - nothing it hands over could be checked, and it would
+	/// stay plaintext
+	pub fn rooted(&self) -> Result<(), String> {
+		if self.pinned() || self.ready() { Ok(()) } else { Err(t!("lite-no-root")) }
 	}
 
 	/// Which change of what is held this is: it moves when a countersigned CA or the roots

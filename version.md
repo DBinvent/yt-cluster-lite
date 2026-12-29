@@ -1,1 +1,1 @@
-1.21.21 - the free tier's terms on YT global: it is a person's, a company's email address gets none
+1.21.22 - a leaf sends no row without mutual TLS and links to none without upper_root; a row carries its expression keys' hash

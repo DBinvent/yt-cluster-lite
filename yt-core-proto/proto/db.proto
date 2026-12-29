@@ -92,6 +92,22 @@ message DbInputEntity {
 	// (an UPDATE or a DELETE carries its key and changed columns only), read to give a cell its user's
 	// rows. Empty: none named, or not known
 	string row_owner = 11;
+	// [expr-key] The unique keys whose value no column of the row says - on an expression, a
+	// document, a generated column, or with a predicate - as the trigger computed them. A key
+	// not here was not computed: an earlier extension's row, or a type with no hash
+	repeated KeyHash key_hashes = 12;
+}
+
+// [expr-key] What a row gives a unique index, by the index's own expression and predicate:
+// equal values have equal hashes on every node. 0: nothing - the row is not in the index (its
+// predicate, a NULL that may repeat), or there is no such row
+message KeyHash {
+	// the index's name
+	string name = 1;
+	// the row before the change
+	fixed64 old_hash = 2;
+	// the row after it
+	fixed64 new_hash = 3;
 }
 
 message InfoRequest {

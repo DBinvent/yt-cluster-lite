@@ -22,8 +22,13 @@
 #        and update by it at once - no refusal, every node identical
 #   W1   ckl, keyless, one write: a warning alert on its origin (source config, "no primary
 #        key") - once, however many writes
-#   W2   cpm, a merge table keyed (a, b) with unique (k) beside it: a warning alert naming the
-#        key; cpu, a plain table with one, and cp, none, have no such alert
+#   W2   cpm, a merge table keyed (a, b) with unique (k), a unique index on an expression of its document and
+#        an exclusion of overlapping ranges beside it: a warning alert naming the exclusion, not k's nor the
+#        expression's - those the leader compares; cpu, a plain table with one, and cp, none, have no such alert
+#   W2b  cpm: two origins insert one k under keys of their own at once, 10 rounds - at most one a round
+#   W2c  cpm: two origins insert one doc->>'sku' under keys of their own at once, 10 rounds - at most one a round
+#   W2d  cpm: two origins set the sku of two rows to one value at once, 10 rounds - at most one a round; and each
+#        sets a path of its own of one document, which no key reads - both commit, the document holds both
 #
 # cpw: the writability probe.
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
@@ -132,7 +137,9 @@ for n in "${NODES[@]}"; do
 	        drop table if exists cpi; create table cpi (id bigint primary key, a int, b text, v int);
 	        create index cpi_a_b on cpi (a, b);
 	        drop table if exists ckl; create table ckl (a int, v int);
-	        drop table if exists cpm; create table cpm (a int, b text, k text, doc jsonb, primary key (a, b), unique (k));
+	        drop table if exists cpm; create table cpm (a int, b text, k text, doc jsonb, span int4range,
+	          primary key (a, b), unique (k), constraint cpm_span_excl exclude using gist (span with &&));
+	        create unique index cpm_sku_key on cpm ((doc->>'sku'));
 	        drop table if exists cpw; create table cpw (id bigint primary key, v text);" >/dev/null
 	q "$n" "delete from public.yt_alert where source = 'config'" >/dev/null 2>&1
 done
@@ -344,12 +351,77 @@ check "W1 $O filed one warning of the keyless ckl" "1" "$seen"
 echo "     $(qt "$O" "select subject||': '||detail from public.yt_alert where source = 'config' and subject like '%.public.ckl' limit 1")"
 
 echo "  -- W2: a merge table with a unique key beside its primary key"
-cw "$O" "insert into cpm values (1, 'm', 'k1', '{\"x\": 1}')" >/dev/null
+cw "$O" "insert into cpm values (1, 'm', 'k1', '{\"x\": 1, \"sku\": \"s1\"}', '[1,5)')" >/dev/null
 seen=""
-for _i in $(seq 1 20); do seen="$(alerts "$O" cpm '%merge table%cpm_k_key%')"; [ "${seen:-0}" -ge 1 ] && break; sleep 1; done
-check "W2 $O filed a warning of the merge table cpm naming its key" "1" "$seen"
+for _i in $(seq 1 20); do seen="$(alerts "$O" cpm '%merge table%cpm_span_excl%')"; [ "${seen:-0}" -ge 1 ] && break; sleep 1; done
+check "W2 $O filed a warning of the merge table cpm naming its exclusion" "1" "$seen"
+check "W2 ...and not its document's key, whose value the trigger computes" "0" "$(alerts "$O" cpm '%cpm_sku_key%')"
+check "W2 ...and not its key on a column, which is compared" "0" "$(alerts "$O" cpm '%cpm_k_key%')"
 check "W2 no warning of cpu: a plain table's unique key is probed" "0" "$(alerts "${ORIG[0]}" cpu '%')"
 check "W2 no warning of cp: keyed by its primary key alone" "0" "$(alerts "${ORIG[0]}" cp '%')"
+
+echo "  -- W2b: 10 rounds, two origins insert one k of the merge table at once"
+twice_k=0; acked_k=0
+for r in $(seq 1 10); do
+	rm -f "$TMP"/w2b.*
+	for k in 0 1; do
+		( e="$(cw "${ORIG[$k]}" "insert into cpm values ($((100 + r)), 'w$k', 'race-$r', '{\"sku\": \"r$r-$k\"}')" 30s)"
+		  if [ -z "$e" ]; then : > "$TMP/w2b.ok$k"; else echo "$e" >> "$TMP/w2b.err"; fi ) &
+	done
+	for p in $(jobs -p); do wait "$p" || true; done
+	got=$(find "$TMP" -maxdepth 1 -name 'w2b.ok*' | wc -l)
+	acked_k=$((acked_k + got)); [ "$got" -le 1 ] || twice_k=$((twice_k + 1))
+	[ ! -f "$TMP/w2b.err" ] || cat "$TMP/w2b.err" >> "$TMP/w2b_all"
+done
+check "W2b no round acknowledged twice" "0" "$twice_k"
+[ "$acked_k" -ge 3 ] && ok "W2b the first writer of a value commits ($acked_k acknowledged)" \
+	|| bad "W2b only $acked_k acknowledged: $(head -1 "$TMP/w2b_all" 2>/dev/null)"
+same_everywhere W2b cpm "select md5(string_agg(a::text||':'||b||':'||k, ',' order by a, b)) from cpm" 1
+
+# two at once <name> <statement at ORIG 0> <statement at ORIG 1> -> how many were acknowledged
+two_at_once() {
+	local k e
+	rm -f "$TMP/$1".*
+	for k in 0 1; do
+		( e="$(cw "${ORIG[$k]}" "$([ "$k" = 0 ] && echo "$2" || echo "$3")" 30s)"
+		  if [ -z "$e" ]; then : > "$TMP/$1.ok$k"; else echo "$e" >> "$TMP/$1_all"; fi ) &
+	done
+	for p in $(jobs -p); do wait "$p" || true; done
+	find "$TMP" -maxdepth 1 -name "$1.ok*" | wc -l
+}
+echo "  -- W2c: 10 rounds, two origins insert one doc->>'sku' at once"
+twice=0; acked=0
+for r in $(seq 1 10); do
+	got=$(two_at_once w2c "insert into cpm (a, b, k, doc) values ($((200 + r)), 'c0', 'c0-$r', '{\"sku\": \"c$r\"}')" \
+		"insert into cpm (a, b, k, doc) values ($((200 + r)), 'c1', 'c1-$r', '{\"sku\": \"c$r\"}')")
+	acked=$((acked + got)); [ "$got" -le 1 ] || twice=$((twice + 1))
+done
+check "W2c no round acknowledged twice" "0" "$twice"
+[ "$acked" -ge 3 ] && ok "W2c the first writer of a value commits ($acked acknowledged)" \
+	|| bad "W2c only $acked acknowledged: $(head -1 "$TMP/w2c_all" 2>/dev/null)"
+
+echo "  -- W2d: 10 rounds, two origins set the sku of two rows to one value at once"
+for k in 0 1; do cw "$REF" "insert into cpm (a, b, k, doc) values (300, 'd$k', 'd$k', '{\"sku\": \"d$k\"}')" >/dev/null; done
+wait_converged 60 "select count(*) from cpm where a = 300" || true
+twice=0; acked=0
+for r in $(seq 1 10); do
+	got=$(two_at_once w2d "update cpm set doc = doc || '{\"sku\": \"dd$r\"}' where a = 300 and b = 'd0'" \
+		"update cpm set doc = doc || '{\"sku\": \"dd$r\"}' where a = 300 and b = 'd1'")
+	acked=$((acked + got)); [ "$got" -le 1 ] || twice=$((twice + 1))
+done
+check "W2d no round acknowledged twice" "0" "$twice"
+[ "$acked" -ge 3 ] && ok "W2d the first writer of a value commits ($acked acknowledged)" \
+	|| bad "W2d only $acked acknowledged: $(head -1 "$TMP/w2d_all" 2>/dev/null)"
+# a path no key reads: the merge takes both, as before
+for k in 0 1; do
+	for _i in $(seq 1 20); do
+		[ -z "$(cw "${ORIG[$k]}" "update cpm set doc = doc || '{\"p$k\": 1}' where a = 300 and b = 'd0'" 30s)" ] && break
+		sleep 1
+	done
+done
+wait_converged 60 "select doc->>'p0', doc->>'p1' from cpm where a = 300 and b = 'd0'" || true
+check "W2d two paths no key reads: the document holds both" "1|1" "$(qt "$REF" "select doc->>'p0', doc->>'p1' from cpm where a = 300 and b = 'd0'")"
+same_everywhere W2d cpm "select md5(string_agg(a::text||':'||b||':'||k||':'||doc::text, ',' order by a, b)) from cpm" 1
 
 cleanup
 summary

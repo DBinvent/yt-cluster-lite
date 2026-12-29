@@ -16,7 +16,7 @@ zones               topology         topology     12_ext_update.sh 15_setup.sh 2
 # tables moved, staged into the cluster and sliced; clients moved off a busy node
 rebalance           topology         topology     70_reshape.sh 26_stage.sh 95_partition.sh 97_mpp.sh 87b_self_balance.sh
 # a node's copy that differs: found, repaired, or blocked and said
-repair              topology         topology     80_recon.sh 85_alert.sh 88_quiescent.sh 89b_recovery.sh
+repair              topology         topology     80_recon.sh 85_alert.sh 88_quiescent.sh 89b_recovery.sh 89c_return_check.sh
 # nodes and tables blocked, gone, cut off by a split network, never leaders
 node-loss           topology         topology     86_schema_block.sh 87_node_block.sh 89_recover.sh 23_split.sh 24_db_local.sh
 # the etcd API, cluster-wide locks and sequences

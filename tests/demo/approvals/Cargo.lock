@@ -865,14 +865,15 @@ dependencies = [
 
 [[package]]
 name = "etcds"
-version = "0.27.3"
+version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "06d50dbb1ee36d33b23f73b2bad246cf8403325e5aeaeaea6e958830f613134a"
+checksum = "98dca9c655a91e481c1ade27bb49e77daa25b934251db30deb766c3534f191fa"
 dependencies = [
  "clap",
  "dns-lookup",
  "prost",
  "rust-i18n",
+ "rustls",
  "serde",
  "serde-saphyr 3.0.0",
  "serde_json",
@@ -3601,6 +3602,7 @@ dependencies = [
  "socket2",
  "sync_wrapper",
  "tokio",
+ "tokio-rustls",
  "tokio-stream",
  "tokio-util",
  "tower",

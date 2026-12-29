@@ -97,6 +97,8 @@ yt_cluster_pb_encode_db_input_entity(const DbInputEntity *req, uint8_t **out)
     Base__VarType                           *new_vars   = NULL;
     Db__DbInputEntity__NewDataEntry         *new_ents   = NULL;
     Db__DbInputEntity__NewDataEntry        **new_ptrs   = NULL;
+    Db__KeyHash                             *hashes     = NULL;
+    Db__KeyHash                            **hash_ptrs  = NULL;
 
     size_t packed_size = 0;
     int    i;
@@ -198,6 +200,26 @@ yt_cluster_pb_encode_db_input_entity(const DbInputEntity *req, uint8_t **out)
         msg.new_data   = new_ptrs;
     }
 
+    /* key_hashes */
+    if (req->key_hashes_count > 0)
+    {
+        hashes    = calloc(req->key_hashes_count, sizeof(Db__KeyHash));
+        hash_ptrs = calloc(req->key_hashes_count, sizeof(Db__KeyHash *));
+        if (!hashes || !hash_ptrs)
+            goto cleanup;
+
+        for (i = 0; i < req->key_hashes_count; i++)
+        {
+            db__key_hash__init(&hashes[i]);
+            hashes[i].name     = req->key_hashes[i].name;
+            hashes[i].old_hash = req->key_hashes[i].old_hash;
+            hashes[i].new_hash = req->key_hashes[i].new_hash;
+            hash_ptrs[i]       = &hashes[i];
+        }
+        msg.n_key_hashes = (size_t) req->key_hashes_count;
+        msg.key_hashes   = hash_ptrs;
+    }
+
     packed_size = db__db_input_entity__get_packed_size(&msg);
     *out = malloc(packed_size > 0 ? packed_size : 1);
     if (*out != NULL)
@@ -214,6 +236,8 @@ cleanup:
     free(new_vars);
     free(new_ents);
     free(new_ptrs);
+    free(hashes);
+    free(hash_ptrs);
 
     return packed_size;
 }
@@ -551,6 +575,13 @@ yt_cluster_pb_free_db_input_entity(DbInputEntity *req)
                 pfree(req->new_data[i].value);
         }
         pfree(req->new_data);
+    }
+
+    if (req->key_hashes != NULL)
+    {
+        for (i = 0; i < req->key_hashes_count; i++)
+            pfree(req->key_hashes[i].name);
+        pfree(req->key_hashes);
     }
 
     memset(req, 0, sizeof(*req));

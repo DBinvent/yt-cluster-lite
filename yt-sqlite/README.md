@@ -69,7 +69,7 @@ The settings are rows of `yt_config` in module L, as yt-lite has them:
 | Name | What it is |
 |---|---|
 | `upper` | the nodes of the cluster above, as `http://host:port`, comma separated and tried in turn |
-| `upper_root` | the root of the cluster above, `SHA256:` and 43 characters: its CA, as `ytctl --skv-status` prints it there. Only what chains to it is taken. Another form is refused (YT-E086). |
+| `upper_root` | the root of the cluster above, `SHA256:` and 43 characters: its CA, as `ytctl --skv-status` prints it there. Needed: without it there is no link (YT-E042). Only what chains to it is taken. Another form is refused (YT-E086). |
 | `cluster_db` | this database's name in the cluster above (default: the file's name without its extension) |
 | `key_dir` | where this node keeps its CA (default: `~/.yt-lite/<uuid>`) |
 | `uuid` | this node's id: made at the first link and kept here |
@@ -81,7 +81,10 @@ The settings are rows of `yt_config` in module L, as yt-lite has them:
 2. `SELECT yt_link('http://node1:7421', 'SHA256:...');` returns this node's fingerprint.
    `yt_info()` shows it with the node's `uuid`.
 3. On the cluster: `ytctl --skv-approve <uuid> --fingerprint <fingerprint>`. The link turns
-   TLS (`"tls": true`).
+   TLS (`"tls": true`), mutual: each side shows a certificate, and checks the other's.
+
+Until then the extension sends its sign-in and nothing else: no row goes to the cluster, and none is taken from
+it, without TLS (YT-E099).
 
 The link runs on a thread of its own, with a connection of its own to the file: one link per
 file in each process. It keeps running after the connection that started it closes, until

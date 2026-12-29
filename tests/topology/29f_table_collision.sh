@@ -17,6 +17,10 @@
 #        pull inside the statement), no `cluster_apply fail`, every node identical; and a
 #        two-row update in one transaction acknowledged (its own transaction, F2)
 #   T1b  T1 under cluster_commit=nodes>=1
+#   T1c  T1 for 20 s with no pause before a refused transaction runs again: the three fall in step,
+#        each one's second update inside another's transaction. The older of two waits for the younger
+#        to end ([elder]), so one of them always commits: 5 or more in 20 s. Refused as the younger, each
+#        refused the others for good (1 committed of 258, 2026-12-26)
 #   T2   tk(at, msg), no key at all: three origins insert at once, 30 rounds. Every refusal
 #        40001; with [keys-only] all 90 acknowledged; every node holds 90 rows
 #
@@ -161,10 +165,11 @@ for tbl in tc tc1; do
 done
 wait_converged 60 "select count(*) from tc1 where id in (1, 2, 3, 11, 12)" || true
 
-# ups <table> <secs> -> each origin updates a, then b, of its own row for <secs>, a refused one after a pause;
+# ups <table> <secs> [now] -> each origin updates a, then b, of its own row for <secs>, a refused one after a
+# pause - or at once with `now`;
 # $TMP/<table>.ok, .err (state message), .secs (each transaction's seconds)
 ups() {
-	local tbl="$1" secs="$2" k
+	local tbl="$1" secs="$2" again="${3:-}" k
 	rm -f "$TMP/$tbl".*
 	for k in 0 1 2; do
 		(
@@ -180,7 +185,7 @@ ups() {
 					# a client's pause before it runs a refused transaction again, a random one of 0-0.3 s.
 					# Run again at once, three writers of one rhythm can fall in step, each one's second
 					# update inside another's transaction: 1 acknowledged of 258 in 30 s, no node at fault
-					sleep "0.$(printf '%03d' $((RANDOM % 300)))"
+					[ "$again" = now ] || sleep "0.$(printf '%03d' $((RANDOM % 300)))"
 				fi
 			done
 		) &
@@ -215,6 +220,17 @@ t1() { # t1 <label> <table>
 # ── T1, T1b ──────────────────────────────────────────────────────────────────
 t1 T1 tc
 t1 T1b tc1
+
+echo "  -- T1c: 20 s as T1, a refused transaction run again at once"
+ups tc 20 now
+acked="$(lines "$TMP/tc.ok")"; refused="$(lines "$TMP/tc.err")"
+echo "     acknowledged $acked, refused $refused"
+[ "$acked" -ge 5 ] && ok "T1c writers in step get through ($acked acknowledged, $refused refused)" \
+	|| bad "T1c only $acked acknowledged of $((acked + refused)) in 20 s - writers in step refuse each other"
+bad1="$(other_refusals "$TMP/tc.err" 40001)"
+[ -z "$bad1" ] && ok "T1c every refusal 40001" || bad "T1c refusals other than 40001: $(printf '%s\n' "$bad1" | head -3)"
+same_everywhere T1c tc "select md5(string_agg(id::text||':'||coalesce(a::text,'~')||':'||coalesce(b::text,'~'), ',' order by id)) from tc" 5
+settle T1c
 
 # ── T2: keyless INSERTs from three origins ──────────────────────────────────
 echo "  -- T2: 30 rounds, ${ORIG[*]} insert into a keyless table at once"

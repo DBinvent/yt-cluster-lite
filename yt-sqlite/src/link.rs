@@ -104,6 +104,7 @@ pub fn start(s: Settings) -> Result<String, String> {
 	let _ = conn.pragma_update(None, "journal_mode", "WAL");
 	let store = Arc::new(rt.block_on(Lite::new(Sqlite::new(conn), &s.cluster_db))?);
 	let tls = Arc::new(Tls::open(&s.key_dir, &s.uuid.to_string(), s.upper_root.as_deref())?);
+	tls.rooted()?;
 	let fingerprint = tls.fingerprint().to_string();
 	let node = Arc::new(Node::with_db(s.uuid.as_u128(), s.upper.clone(), store.clone()).with_tls(tls));
 	if let Some(t) = s.token.as_deref() {

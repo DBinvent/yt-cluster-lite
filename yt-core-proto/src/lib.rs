@@ -159,6 +159,7 @@ impl DbInputEntity {
 			user_role: "".to_string(),
 			jwt: "".to_string(),
 			row_owner: String::new(),
+			key_hashes: Vec::new(),
 		}
 	}
 
@@ -220,6 +221,7 @@ impl DbInputEntity {
 			user_role: self.user_role.clone(),
 			jwt: self.jwt.clone(),
 			row_owner: self.row_owner.clone(),
+			key_hashes: Vec::new(), // no key but the row's own is left
 		}
 	}
 

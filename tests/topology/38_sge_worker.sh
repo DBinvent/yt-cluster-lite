@@ -169,7 +169,7 @@ roll "$O" 10.0
 left="$(wait_msg 10.0 yt:done 180 "${NODES[@]}")" && ok "W9c unnamed: every node has it" || bad "W9c not done on:$left"
 spread="$(for n in "${NODES[@]}"; do when_of "$n" 10.0; done | python3 -c "import sys; t=[float(x) for x in sys.stdin if x.strip()]; print(int(max(t)-min(t)))")" || spread=99
 [ "${spread:-0}" -ge 9 ] && ok "W9d the others in turn: ${spread}s" || bad "W9d only ${spread}s apart, in turn"
-e="$(cw "$L" "delete from $YX_CFG where module='C' and name='sge_all_at_once'")"; [ -z "$e" ] || bad "W9 removing sge_all_at_once: $e"
+e="$(cw_retry "delete from $YX_CFG where module='C' and name='sge_all_at_once'")"; [ -z "$e" ] || bad "W9 removing sge_all_at_once: $e"
 
 echo "-- W10 the nemeses: nodes dropping during a roll, writes going on"
 await_cluster; L="$(leader)"

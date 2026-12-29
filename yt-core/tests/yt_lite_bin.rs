@@ -17,8 +17,14 @@ use yt_core_proto::link::{LinkGrant, LinkSignIn, RelayAck, RelayBatch, RelayFetc
 
 const BIN: &str = env!("CARGO_BIN_EXE_yt-lite");
 
+#[path = "../src/above_test.rs"]
+mod above_test;
+
+/// The node above; [mtls] `ca` its cluster's CA, `plain` its door for calls without TLS: a sign-in, no other
 #[derive(Default, Clone)]
 struct Above {
+	ca: Option<Arc<above_test::Ca>>,
+	plain: bool,
 	down: Arc<Mutex<Vec<RelayItem>>>,
 	took: Arc<Mutex<BTreeMap<(u64, u32), RelayItem>>>,
 	at: Arc<Mutex<Option<(u64, u32)>>>,
@@ -29,16 +35,20 @@ impl Link for Above {
 	async fn secret(&self, _r: tonic::Request<yt_core_proto::link::SecretAsk>) -> Result<tonic::Response<yt_core_proto::link::SecretAnswer>, tonic::Status> {
 		Err(tonic::Status::unimplemented(""))
 	}
-	async fn signin(&self, _r: tonic::Request<LinkSignIn>) -> Result<tonic::Response<LinkGrant>, tonic::Status> {
-		Ok(tonic::Response::new(LinkGrant { granted: true, az: "top".into(), challenge: b"c".to_vec(), ..Default::default() }))
+	async fn signin(&self, r: tonic::Request<LinkSignIn>) -> Result<tonic::Response<LinkGrant>, tonic::Status> {
+		let ca = self.ca.as_ref().unwrap();
+		let (ca_signed, ca_roots) = (ca.countersign(&r.into_inner().ca_cert), vec![ca.root.to_der().unwrap()]);
+		Ok(tonic::Response::new(LinkGrant { granted: true, az: "top".into(), challenge: b"c".to_vec(), ca_signed, ca_roots, ..Default::default() }))
 	}
 	async fn fetch(&self, r: tonic::Request<RelayFetch>) -> Result<tonic::Response<RelayBatch>, tonic::Status> {
+		assert!(!self.plain, "a fetch in plaintext");
 		let from = r.into_inner().from.map(|p| (p.term, p.subterm));
 		let items: Vec<RelayItem> = self.down.lock().unwrap().iter().filter(|i| Some((i.term, i.subterm)) > from).cloned().collect();
 		let upto = items.last().map(|i| (i.term, i.subterm)).or(from).unwrap_or((0, 0));
 		Ok(tonic::Response::new(RelayBatch { items, upto: Some(RelayPos { term: upto.0, subterm: upto.1 }), ..Default::default() }))
 	}
 	async fn deliver(&self, r: tonic::Request<RelayBatch>) -> Result<tonic::Response<RelayAck>, tonic::Status> {
+		assert!(!self.plain, "rows in plaintext");
 		let b = r.into_inner();
 		if let Some(u) = b.upto {
 			for i in b.items { self.took.lock().unwrap().insert((i.term, i.subterm), i); }
@@ -46,6 +56,22 @@ impl Link for Above {
 		}
 		let at = *self.at.lock().unwrap();
 		Ok(tonic::Response::new(RelayAck { at: at.map(|p| RelayPos { term: p.0, subterm: p.1 }), ..Default::default() }))
+	}
+}
+
+impl Above {
+	/// It serves here: itself, its address, and the root its leaves pin
+	async fn serve() -> (Above, String, String) {
+		let ca = Arc::new(above_test::Ca::new());
+		let above = Above { ca: Some(ca.clone()), ..Default::default() };
+		let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+		let host = format!("http://{}", l.local_addr().unwrap());
+		let (over_tls, in_plain) = ca.serve(l);
+		for (plain, incoming) in [(false, over_tls), (true, in_plain)] {
+			tokio::spawn(tonic::transport::Server::builder().add_service(LinkServer::new(Above { plain, ..above.clone() }))
+				.serve_with_incoming(incoming));
+		}
+		(above, host, ca.pin())
 	}
 }
 
@@ -75,14 +101,10 @@ fn its_command_line_answers_help_version_and_a_bad_argument() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn yt_lite_runs_serves_its_database_and_links_it() {
 	let Some(tmp) = fixture::TmpPg::start("bin").await else { return };
-	let above = Above::default();
-	let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-	let host = format!("http://{}", l.local_addr().unwrap());
-	tokio::spawn(tonic::transport::Server::builder().add_service(LinkServer::new(above.clone()))
-		.serve_with_incoming(tokio_stream::wrappers::TcpListenerStream::new(l)));
+	let (above, host, root) = Above::serve().await;
 	// its settings: rows of its config table, module L (`--file`: the test below)
 	tmp.client("appdb").await.batch_execute(&format!("INSERT INTO public.yt_config (name, module, value) VALUES
-		('upper', 'L', '{host}'), ('key_dir', 'L', '{}'), ('lang', 'L', 'en')", tmp.dir.join("key").display())).await.unwrap();
+		('upper', 'L', '{host}'), ('upper_root', 'L', '{root}'), ('key_dir', 'L', '{}'), ('lang', 'L', 'en')", tmp.dir.join("key").display())).await.unwrap();
 	let mut child = Command::new(BIN)
 		.args(["--db", &tmp.url("appdb"), "--uuid", "00000000-0000-4000-8000-0000000000e3"])
 		.stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
@@ -131,13 +153,9 @@ async fn yt_lite_runs_serves_its_database_and_links_it() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn yt_lite_takes_its_settings_from_file() {
 	let Some(tmp) = fixture::TmpPg::start("binf").await else { return };
-	let above = Above::default();
-	let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-	let host = format!("http://{}", l.local_addr().unwrap());
-	tokio::spawn(tonic::transport::Server::builder().add_service(LinkServer::new(above.clone()))
-		.serve_with_incoming(tokio_stream::wrappers::TcpListenerStream::new(l)));
+	let (above, host, root) = Above::serve().await;
 	let settings = tmp.dir.join("yt-lite.conf");
-	std::fs::write(&settings, format!("upper={host}\nkey_dir={}\nlang=en\n", tmp.dir.join("key").display())).unwrap();
+	std::fs::write(&settings, format!("upper={host}\nupper_root={root}\nkey_dir={}\nlang=en\n", tmp.dir.join("key").display())).unwrap();
 	let mut child = Command::new(BIN)
 		.args(["--db", &tmp.url("appdb"), "--uuid", "00000000-0000-4000-8000-0000000000e4", "--file", settings.to_str().unwrap()])
 		.stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
@@ -167,4 +185,19 @@ async fn yt_lite_takes_its_settings_from_file() {
 	}
 	if child.try_wait().unwrap().is_none() { let _ = child.kill(); }
 	assert!(up, "a row went up to the node named in --file");
+}
+
+/// [mtls] without `upper_root` it does not start, and says which setting it needs
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn yt_lite_without_a_root_does_not_start() {
+	let Some(tmp) = fixture::TmpPg::start("binr").await else { return };
+	let settings = tmp.dir.join("yt-lite.conf");
+	std::fs::write(&settings, format!("upper=http://127.0.0.1:1\nkey_dir={}\nlang=en\n", tmp.dir.join("key").display())).unwrap();
+	let out = Command::new(BIN)
+		.args(["--db", &tmp.url("appdb"), "--uuid", "00000000-0000-4000-8000-0000000000e5", "--file", settings.to_str().unwrap()])
+		.output().unwrap();
+	assert_eq!(out.status.code(), Some(2), "{out:?}");
+	let said = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+	assert!(said.contains("YT-E042"), "{said}");
+	assert!(!tmp.sockdir.join(format!(".s.YT.{}", tmp.port)).exists(), "no socket left");
 }

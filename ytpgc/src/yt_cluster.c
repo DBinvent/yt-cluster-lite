@@ -12,10 +12,14 @@
 #include "access/heapam.h"
 #include "access/xact.h"
 #include "access/xlog.h"
+#include "catalog/index.h"
+#include "catalog/pg_am.h"
 #include "catalog/pg_type.h"
 #include "commands/dbcommands.h"
 #include "commands/extension.h"
 #include "commands/trigger.h"
+#include "common/hashfn.h"
+#include "executor/executor.h"
 #include "executor/spi.h"
 #include "access/genam.h"
 #include "access/skey.h"
@@ -35,7 +39,9 @@
 #include "utils/json.h"
 #include "utils/rel.h"
 #include "utils/syscache.h"
+#include "utils/typcache.h"
 #include "nodes/bitmapset.h"
+#include "nodes/nodeFuncs.h"
 #include "nodes/parsenodes.h"
 #include "tcop/utility.h"
 #if PG_VERSION_NUM < 160000 || defined(YT_EXT_SCHEMA_SCAN)
@@ -1126,6 +1132,225 @@ yt_cluster_info_response_to_json(const InfoResponse *resp)
 }
 
 /*
+ * [expr-key] Does the leader read this key column's value from the row itself? The types
+ * it compares by their text (ytserv, catalog/unique.rs kind_of); a text only under a
+ * deterministic collation.
+ */
+static bool
+yt_key_by_text(Oid typid, Oid collation)
+{
+    Oid base = getBaseType(typid);
+
+    switch (base)
+    {
+        case INT2OID: case INT4OID: case INT8OID: case OIDOID: case BOOLOID: case UUIDOID:
+        case FLOAT4OID: case FLOAT8OID: case NUMERICOID:
+        case DATEOID: case TIMESTAMPOID: case TIMESTAMPTZOID:
+            return true;
+        case TEXTOID: case VARCHAROID: case NAMEOID: case BPCHAROID:
+            return !OidIsValid(collation) || get_collation_isdeterministic(collation);
+        default:
+            return get_typtype(base) == TYPTYPE_ENUM;
+    }
+}
+
+/*
+ * [expr-key] The hash of one key value: equal by `eqop` - the index's own equality - gives
+ * an equal hash, on every node. False for a type with none: no hash of its own, an equality
+ * other than its default one, or a value kept by an oid that differs between nodes (an enum
+ * is hashed by its label; a composite, or an array or a range of what is not built in, not
+ * at all).
+ */
+static bool
+yt_key_value_hash(Oid typid, Oid eqop, Oid collation, Datum value, uint64 *hash)
+{
+    Oid             base = getBaseType(typid);
+    Oid             elem = get_element_type(base);
+    char            kind = get_typtype(base);
+    TypeCacheEntry *type;
+
+    if (kind == TYPTYPE_ENUM)
+    {
+        char *label = DatumGetCString(DirectFunctionCall1(enum_out, value));
+
+        *hash = DatumGetUInt64(hash_any_extended((unsigned char *) label, strlen(label), 0));
+        return true;
+    }
+    if (OidIsValid(elem))
+    {
+        if (get_typtype(getBaseType(elem)) != TYPTYPE_BASE)
+            return false;
+    }
+    else if (kind != TYPTYPE_BASE && (kind != TYPTYPE_RANGE || base >= FirstNormalObjectId))
+        return false;
+
+    type = lookup_type_cache(base, TYPECACHE_EQ_OPR | TYPECACHE_HASH_EXTENDED_PROC_FINFO);
+    if (type->eq_opr != eqop || !OidIsValid(type->hash_extended_proc_finfo.fn_oid))
+        return false;
+    *hash = DatumGetUInt64(FunctionCall2Coll(&type->hash_extended_proc_finfo, collation, value, Int64GetDatum(0)));
+    return true;
+}
+
+/*
+ * [expr-key] What `tuple` gives the index: 0 for nothing - no tuple, a predicate that leaves
+ * it out, a NULL that may repeat - else a hash of its key columns. False when a column has
+ * no hash.
+ */
+static bool
+yt_key_row_hash(Relation index, IndexInfo *info, ExprState *predicate, const Oid *types, const Oid *eqops,
+                HeapTuple tuple, TupleTableSlot *slot, EState *estate, uint64 *hash)
+{
+    ExprContext   *econtext = GetPerTupleExprContext(estate);
+    MemoryContext  before;
+    Datum          values[INDEX_MAX_KEYS];
+    bool           isnull[INDEX_MAX_KEYS];
+    bool           nulls_equal = false;
+    bool           known = true;
+    int            i;
+
+    *hash = 0;
+    if (tuple == NULL)
+        return true;
+#if PG_VERSION_NUM >= 150000
+    nulls_equal = index->rd_index->indnullsnotdistinct;
+#endif
+
+    ResetPerTupleExprContext(estate);
+    ExecStoreHeapTuple(tuple, slot, false);
+    econtext->ecxt_scantuple = slot;
+    if (predicate != NULL && !ExecQual(predicate, econtext))
+        return true;
+    FormIndexDatum(info, slot, estate, values, isnull);
+
+    before = MemoryContextSwitchTo(GetPerTupleMemoryContext(estate));
+    *hash = 1;
+    for (i = 0; i < info->ii_NumIndexKeyAttrs && known; i++)
+    {
+        uint64 one = 0;
+
+        if (isnull[i])
+        {
+            if (!nulls_equal)
+            {
+                *hash = 0;
+                break;
+            }
+        }
+        else
+            known = yt_key_value_hash(types[i], eqops[i], index->rd_indcollation[i], values[i], &one);
+        *hash = hash_combine64(*hash, one);
+        if (*hash == 0)
+            *hash = 1;          /* 0 says there is no value */
+    }
+    MemoryContextSwitchTo(before);
+    return known;
+}
+
+/*
+ * [expr-key] The unique keys, and the exclusion constraints by `=` alone, whose value no
+ * column of the row says: on an expression, a document, a generated column, or with a
+ * predicate. The leader cannot read them; the trigger holds the whole row, so it computes
+ * what the row before and the row after give each, by the index's own expression and
+ * predicate, and sends the two hashes. An index with a column of no hash is not sent.
+ *
+ * An AFTER trigger: the row is in the index already, so nothing here raises an error the
+ * statement had not.
+ */
+static void
+yt_add_key_hashes(DbInputEntity *entity, Relation rel, HeapTuple before, HeapTuple after)
+{
+    List           *indexes = RelationGetIndexList(rel);
+    ListCell       *cell;
+    EState         *estate = NULL;
+    TupleTableSlot *slot = NULL;
+
+    foreach(cell, indexes)
+    {
+        Relation   index = index_open(lfirst_oid(cell), AccessShareLock);
+        IndexInfo *info;
+        Oid        types[INDEX_MAX_KEYS];
+        Oid        eqops[INDEX_MAX_KEYS];
+        Oid       *exclusion = NULL;
+        bool       wanted;
+        bool       known;
+        uint64     old_hash = 0;
+        uint64     new_hash = 0;
+        int        next_expr = 0;
+        int        i;
+
+        if (index->rd_index->indisprimary || !index->rd_index->indisready ||
+            !(index->rd_index->indisexclusion ||
+              (index->rd_index->indisunique && index->rd_rel->relam == BTREE_AM_OID)))
+        {
+            index_close(index, AccessShareLock);
+            continue;
+        }
+
+        info = BuildIndexInfo(index);
+        if (index->rd_index->indisexclusion)
+        {
+            Oid    *procs;
+            uint16 *strategies;
+
+            RelationGetExclusionInfo(index, &exclusion, &procs, &strategies);
+        }
+        wanted = info->ii_Expressions != NIL || info->ii_Predicate != NIL;
+        known = true;
+        for (i = 0; i < info->ii_NumIndexKeyAttrs; i++)
+        {
+            AttrNumber att = info->ii_IndexAttrNumbers[i];
+
+            if (att > 0)
+            {
+                Form_pg_attribute a = TupleDescAttr(RelationGetDescr(rel), att - 1);
+
+                types[i] = a->atttypid;
+                wanted = wanted || a->attgenerated || !yt_key_by_text(a->atttypid, index->rd_indcollation[i]);
+            }
+            else if (att == 0 && next_expr < list_length(info->ii_Expressions))
+                types[i] = exprType((Node *) list_nth(info->ii_Expressions, next_expr++));
+            else
+                known = false;
+            eqops[i] = exclusion != NULL ? exclusion[i]
+                : get_opfamily_member(index->rd_opfamily[i], index->rd_opcintype[i], index->rd_opcintype[i], BTEqualStrategyNumber);
+        }
+
+        if (wanted && known)
+        {
+            ExprState *predicate;
+
+            if (estate == NULL)
+            {
+                estate = CreateExecutorState();
+                slot = MakeSingleTupleTableSlot(RelationGetDescr(rel), &TTSOpsHeapTuple);
+            }
+            predicate = info->ii_Predicate != NIL ? ExecPrepareQual(info->ii_Predicate, estate) : NULL;
+            if (yt_key_row_hash(index, info, predicate, types, eqops, before, slot, estate, &old_hash) &&
+                yt_key_row_hash(index, info, predicate, types, eqops, after, slot, estate, &new_hash))
+            {
+                YtKeyHash *k;
+
+                if (entity->key_hashes == NULL)
+                    entity->key_hashes = palloc0(sizeof(YtKeyHash) * list_length(indexes));
+                k = &entity->key_hashes[entity->key_hashes_count++];
+                k->name = pstrdup(RelationGetRelationName(index));
+                k->old_hash = old_hash;
+                k->new_hash = new_hash;
+            }
+            ExecClearTuple(slot);
+        }
+        index_close(index, AccessShareLock);
+    }
+
+    if (estate != NULL)
+    {
+        ExecDropSingleTupleTableSlot(slot);
+        FreeExecutorState(estate);
+    }
+    list_free(indexes);
+}
+
+/*
  * Trigger function: yt_synchronize
  */
 Datum
@@ -1413,6 +1638,12 @@ yt_synchronize(PG_FUNCTION_ARGS)
                 pfree(new_var);
         }
     }
+
+    /* the keys the leader cannot read from the columns: a DELETE gives none a value */
+    if (action == DB_ACTION_INSERT)
+        yt_add_key_hashes(&entity, rel, NULL, current_tuple);
+    else if (action == DB_ACTION_UPDATE)
+        yt_add_key_hashes(&entity, rel, current_tuple, new_tuple);
 
     /* before the call: one that fails may have reached some of the members */
     write_subid_before = g_write_subid;

@@ -202,6 +202,13 @@ typedef struct {
     VarType *value;
 } KeyValue;
 
+/* KeyHash - what the row gives a unique index no column says the value of */
+typedef struct {
+    char *name;
+    uint64_t old_hash;
+    uint64_t new_hash;
+} YtKeyHash;
+
 /* DbInputEntity - cluster save request */
 typedef struct {
     uint64_t tx;
@@ -215,6 +222,8 @@ typedef struct {
     PgIso iso;
     char *user_role;
     char *jwt;
+    YtKeyHash *key_hashes;
+    int key_hashes_count;
 } DbInputEntity;
 
 /* ModifyReply */

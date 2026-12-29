@@ -49,6 +49,10 @@ pub mod lite;
 #[cfg(feature = "turso")]
 pub mod turso;
 // [cells] the rows of this user's other devices
+/// [test] a cluster above that speaks TLS as ytserv does
+#[cfg(all(test, feature = "service"))]
+mod above_test;
+
 #[cfg(all(test, feature = "turso"))]
 #[path = "cells_test.rs"]
 mod cells_test;
