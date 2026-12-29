@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# What CI would stop at, before the commit. On in a clone after: git config core.hooksPath .githooks
+# "--tree": the files as they are instead of the staged ones
+top="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)" || exit 1
+if [ "${1:-}" = --tree ]; then exec "$top/tools/one_version.sh"; fi
+exec "$top/tools/one_version.sh" --staged

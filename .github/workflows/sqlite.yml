@@ -38,10 +38,7 @@ jobs:
       # protoc for yt-core-proto's build.rs, the OpenSSL headers for yt-core's tests
       - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler libssl-dev
       - name: one version - VERSION, yt-sqlite's, sqlpkg.json's
-        run: |
-          v="$(tr -d ' \n' < VERSION)"
-          grep -q "^version = \"$v\"" yt-sqlite/Cargo.toml || { echo "yt-sqlite/Cargo.toml is not $v"; exit 1; }
-          python3 -c 'import json, sys; v = json.load(open("sqlpkg.json"))["version"]; sys.exit(0 if v == sys.argv[1] else f"sqlpkg.json is {v}, not {sys.argv[1]}")' "$v"
+        run: tools/one_version.sh
       - run: cargo build --manifest-path yt-sqlite/Cargo.toml
       - name: the extension loaded into a SQLite and linked (yt-core tests/sqlite_ext.rs)
         run: YT_SQLITE_EXT="$PWD/yt-sqlite/target/debug/libyt.so" cargo test -p yt-core --test sqlite_ext
