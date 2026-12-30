@@ -4915,3 +4915,128 @@
   result: pass
   published: {deb: "1.21", rpm: "1.21.32", tgz: "1.21.32", image: "dbinvent/yt:1.21.32"}
   note: "rerun of 20261229-025009's failed suites (llm topo-jobs), the others carried from it"
+- run: "20261229-164336"
+  started: "2026-12-29T16:43:36Z"
+  finished: "2026-12-29T19:44:51Z"
+  minutes: 181
+  trigger: changes
+  changed: ["yt-cluster"]
+  sources: {"diff-data": "61fbe15", "diff-doc-rs": "38ded46", "etcd": "aa768e0", "infra_apt": "1947209", "marg": "2110f74", "rppd": "2cda60d", "schema_guard": "8a7b81e", "sge": "e447112", "shim": "410ee3c", "signon": "6bd9d09", "yt-cluster": "050df84", "yt-cluster-lite": "a9ef39c", "ytcluster_dist": "c24b899", "ytcluster_ui": "2d262f9", "ytproxy": "67ef33b"}
+  version: {deb: "1.21.33", ytserv: "1.21.33", bumped: false}
+  steps:
+    - {name: build, result: pass, minutes: 29}
+  suites:
+    - {name: "lxc", passed: 99, failed: 0, minutes: 4, result: pass}
+    - {name: "llm", passed: 161, failed: 0, minutes: 11, result: pass}
+    - {name: "mpp", passed: 70, failed: 0, minutes: 4, result: pass}
+    - {name: "security", passed: 103, failed: 0, minutes: 12, result: pass}
+    - {name: "functions-cadence", passed: 51, failed: 0, minutes: 12, result: pass}
+    - {name: "schema-sources", passed: 75, failed: 0, minutes: 11, result: pass}
+    - {name: "coordination", passed: 70, failed: 0, minutes: 10, result: pass}
+    - {name: "node-loss", passed: 89, failed: 0, minutes: 13, result: pass}
+    - {name: "schema-checks", passed: 49, failed: 0, minutes: 8, result: pass}
+    - {name: "s3-edges", passed: 76, failed: 0, minutes: 14, result: pass}
+    - {name: "writes-stream", passed: 27, failed: 0, minutes: 13, result: pass}
+    - {name: "repair", passed: 60, failed: 0, minutes: 12, result: pass}
+    - {name: "schema-rolls", passed: 50, failed: 0, minutes: 11, result: pass}
+    - {name: "functions-calls", passed: 43, failed: 0, minutes: 10, result: pass}
+    - {name: "writes-unique", passed: 266, failed: 0, minutes: 14, result: pass}
+    - {name: "rebalance", passed: 84, failed: 0, minutes: 13, result: pass}
+    - {name: "rmc-lost-leader", passed: 126, failed: 0, minutes: 10, result: pass}
+    - {name: "topo-splits", passed: 217, failed: 0, minutes: 13, result: pass}
+    - {name: "zones", passed: 156, failed: 0, minutes: 12, result: pass}
+    - {name: "s3-modes", passed: 128, failed: 0, minutes: 10, result: pass}
+    - {name: "schema-ci", passed: 47, failed: 0, minutes: 9, result: pass}
+    - {name: "functions-limits", passed: 32, failed: 0, minutes: 8, result: pass}
+    - {name: "hier", passed: 111, failed: 0, minutes: 10, result: pass}
+    - {name: "rmc-grow", passed: 305, failed: 0, minutes: 11, result: pass}
+    - {name: "rmc-restarts", passed: 197, failed: 1, minutes: 10, result: fail}
+    - {name: "topo-jobs", passed: 121, failed: 0, minutes: 11, result: pass}
+    - {name: "topo-lost-target", passed: 59, failed: 0, minutes: 12, result: pass}
+    - {name: "topo-faults-splits", passed: 76, failed: 0, minutes: 8, result: pass}
+    - {name: "topo-membership", passed: 129, failed: 0, minutes: 9, result: pass}
+    - {name: "functions-failover", passed: 19, failed: 0, minutes: 10, result: pass}
+    - {name: "writes-concurrent", passed: 69, failed: 0, minutes: 11, result: pass}
+    - {name: "writes-merge", passed: 163, failed: 0, minutes: 11, result: pass}
+    - {name: "rmc-turnover", passed: 324, failed: 0, minutes: 12, result: pass}
+    - {name: "writes-keys", passed: 233, failed: 0, minutes: 10, result: pass}
+    - {name: "topo-faults-moves", passed: 174, failed: 0, minutes: 13, result: pass}
+    - {name: "topo-moves", passed: 171, failed: 0, minutes: 13, result: pass}
+    - {name: "functions-data", passed: 210, failed: 0, minutes: 12, result: pass}
+    - {name: "rmc-replace", passed: 193, failed: 0, minutes: 10, result: pass}
+    - {name: "unit", passed: 3095, failed: 0, minutes: 30, result: pass}
+    - {name: "deps", passed: 0, failed: 0, minutes: 0, result: pass}
+    - {name: "migrate", passed: 145, failed: 0, minutes: 36, result: pass}
+    - {name: "ytglobal", passed: 95, failed: 0, minutes: 33, result: pass}
+    - {name: "jepsen-1", passed: 14, failed: 0, minutes: 39, result: pass}
+    - {name: "jepsen-2", passed: 3, failed: 0, minutes: 15, result: pass}
+    - {name: "pgbench-m2m", passed: 5, failed: 0, minutes: 46, result: pass}
+  totals: {passed: 7990, failed: 1}
+  result: fail
+  published: null
+  ab: "base cw 20.1/s ok, cwc 20.5/s ok, one-node 20.8/s ok | peer_stream cw 19.6/s ok, cwc 20.0/s ok | one_pc one-node 20.8/s ok, kill ok (row on every voter)"
+  note: "not published: a suite failed"
+- run: "20261229-194548"
+  started: "2026-12-29T19:45:48Z"
+  finished: "2026-12-29T21:04:52Z"
+  minutes: 79
+  trigger: changes
+  changed: ["yt-cluster"]
+  sources: {"diff-data": "61fbe15", "diff-doc-rs": "38ded46", "etcd": "aa768e0", "infra_apt": "1947209", "marg": "2110f74", "rppd": "2cda60d", "schema_guard": "8a7b81e", "sge": "e447112", "shim": "410ee3c", "signon": "6bd9d09", "yt-cluster": "050df84+dirty", "yt-cluster-lite": "a9ef39c+dirty", "ytcluster_dist": "c24b899", "ytcluster_ui": "2d262f9", "ytproxy": "67ef33b"}
+  version: {deb: "1.21.33", ytserv: "1.21.33", bumped: false}
+  steps:
+    - {name: build, result: pass, minutes: 15}
+    - {name: release, result: pass, minutes: 47}
+    - {name: security-gate, result: pass, minutes: 3}
+    - {name: publish, result: pass, minutes: 8}
+  suites:
+    - {name: "lxc", passed: 99, failed: 0, minutes: 4, result: pass, from: "20261229-164336"}
+    - {name: "llm", passed: 161, failed: 0, minutes: 11, result: pass, from: "20261229-164336"}
+    - {name: "mpp", passed: 70, failed: 0, minutes: 4, result: pass, from: "20261229-164336"}
+    - {name: "security", passed: 103, failed: 0, minutes: 12, result: pass, from: "20261229-164336"}
+    - {name: "functions-cadence", passed: 51, failed: 0, minutes: 12, result: pass, from: "20261229-164336"}
+    - {name: "schema-sources", passed: 75, failed: 0, minutes: 11, result: pass, from: "20261229-164336"}
+    - {name: "coordination", passed: 70, failed: 0, minutes: 10, result: pass, from: "20261229-164336"}
+    - {name: "node-loss", passed: 89, failed: 0, minutes: 13, result: pass, from: "20261229-164336"}
+    - {name: "schema-checks", passed: 49, failed: 0, minutes: 8, result: pass, from: "20261229-164336"}
+    - {name: "s3-edges", passed: 76, failed: 0, minutes: 14, result: pass, from: "20261229-164336"}
+    - {name: "writes-stream", passed: 27, failed: 0, minutes: 13, result: pass, from: "20261229-164336"}
+    - {name: "repair", passed: 60, failed: 0, minutes: 12, result: pass, from: "20261229-164336"}
+    - {name: "schema-rolls", passed: 50, failed: 0, minutes: 11, result: pass, from: "20261229-164336"}
+    - {name: "functions-calls", passed: 43, failed: 0, minutes: 10, result: pass, from: "20261229-164336"}
+    - {name: "writes-unique", passed: 266, failed: 0, minutes: 14, result: pass, from: "20261229-164336"}
+    - {name: "rebalance", passed: 84, failed: 0, minutes: 13, result: pass, from: "20261229-164336"}
+    - {name: "rmc-lost-leader", passed: 126, failed: 0, minutes: 10, result: pass, from: "20261229-164336"}
+    - {name: "topo-splits", passed: 217, failed: 0, minutes: 13, result: pass, from: "20261229-164336"}
+    - {name: "zones", passed: 156, failed: 0, minutes: 12, result: pass, from: "20261229-164336"}
+    - {name: "s3-modes", passed: 128, failed: 0, minutes: 10, result: pass, from: "20261229-164336"}
+    - {name: "schema-ci", passed: 47, failed: 0, minutes: 9, result: pass, from: "20261229-164336"}
+    - {name: "functions-limits", passed: 32, failed: 0, minutes: 8, result: pass, from: "20261229-164336"}
+    - {name: "hier", passed: 111, failed: 0, minutes: 10, result: pass, from: "20261229-164336"}
+    - {name: "rmc-grow", passed: 305, failed: 0, minutes: 11, result: pass, from: "20261229-164336"}
+    - {name: "topo-jobs", passed: 121, failed: 0, minutes: 11, result: pass, from: "20261229-164336"}
+    - {name: "topo-lost-target", passed: 59, failed: 0, minutes: 12, result: pass, from: "20261229-164336"}
+    - {name: "topo-faults-splits", passed: 76, failed: 0, minutes: 8, result: pass, from: "20261229-164336"}
+    - {name: "topo-membership", passed: 129, failed: 0, minutes: 9, result: pass, from: "20261229-164336"}
+    - {name: "functions-failover", passed: 19, failed: 0, minutes: 10, result: pass, from: "20261229-164336"}
+    - {name: "writes-concurrent", passed: 69, failed: 0, minutes: 11, result: pass, from: "20261229-164336"}
+    - {name: "writes-merge", passed: 163, failed: 0, minutes: 11, result: pass, from: "20261229-164336"}
+    - {name: "rmc-turnover", passed: 324, failed: 0, minutes: 12, result: pass, from: "20261229-164336"}
+    - {name: "writes-keys", passed: 233, failed: 0, minutes: 10, result: pass, from: "20261229-164336"}
+    - {name: "topo-faults-moves", passed: 174, failed: 0, minutes: 13, result: pass, from: "20261229-164336"}
+    - {name: "topo-moves", passed: 171, failed: 0, minutes: 13, result: pass, from: "20261229-164336"}
+    - {name: "functions-data", passed: 210, failed: 0, minutes: 12, result: pass, from: "20261229-164336"}
+    - {name: "rmc-replace", passed: 193, failed: 0, minutes: 10, result: pass, from: "20261229-164336"}
+    - {name: "unit", passed: 3095, failed: 0, minutes: 30, result: pass, from: "20261229-164336"}
+    - {name: "deps", passed: 0, failed: 0, minutes: 0, result: pass, from: "20261229-164336"}
+    - {name: "migrate", passed: 145, failed: 0, minutes: 36, result: pass, from: "20261229-164336"}
+    - {name: "ytglobal", passed: 95, failed: 0, minutes: 33, result: pass, from: "20261229-164336"}
+    - {name: "jepsen-1", passed: 14, failed: 0, minutes: 39, result: pass, from: "20261229-164336"}
+    - {name: "jepsen-2", passed: 3, failed: 0, minutes: 15, result: pass, from: "20261229-164336"}
+    - {name: "pgbench-m2m", passed: 5, failed: 0, minutes: 46, result: pass, from: "20261229-164336"}
+    - {name: "rmc-restarts", passed: 198, failed: 0, minutes: 10, result: pass}
+    - {name: "codes", passed: 2, failed: 0, minutes: 0, result: pass}
+  totals: {passed: 7993, failed: 0}
+  result: pass
+  published: {deb: "1.21", rpm: "1.21.33", tgz: "1.21.33", image: "dbinvent/yt:1.21.33"}
+  note: "rerun of 20261229-164336's failed suites (rmc-restarts), the others carried from it"
