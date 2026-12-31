@@ -106,7 +106,7 @@ done
 say "  $(q yt1 <<< "SELECT string_agg(module || ':' || n, ' ' ORDER BY module) FROM (SELECT module, count(*) n FROM public.yt_config GROUP BY module) m") rows on each node"
 
 say "== 4. waiting for the cluster"
-wait_for 240 "one leader for ${NODES[*]}" one_leader
+wait_for 240 "one settled leader for ${NODES[*]}" settled_leader
 for n in "${NODES[@]}"; do
     say "  $n: term $(info "$n" E term), leader $(info "$n" E leader | cut -c1-8), ytserv $(info "$n" E version)"
 done

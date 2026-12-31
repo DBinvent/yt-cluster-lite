@@ -706,21 +706,6 @@ suite() {
 DEB="$LOGS/yt-cluster_${DEB_V}_amd64-pg18.deb"   # named by its build; inside, version $PKG_V
 SUITE_DEB="$DEB"   # a coverage run: the instrumented one
 COV="$LOGS/coverage"
-# [speed] prune_target <target dir>: what piles up, gone; what a build still uses, kept - in each
-# incremental/ the crate caches not written for PRUNE_DAYS days, in each deps/ the files (test
-# binaries, old builds of a crate) no build has read for PRUNE_DAYS days (relatime: atime kept
-# within a day)
-PRUNE_DAYS="${PRUNE_DAYS:-3}"
-prune_target() {
-	local d
-	find "$1" -maxdepth 4 -type d \( -name incremental -o -name deps \) -prune -print 2>/dev/null | while read -r d; do
-		case "$d" in
-			*/incremental) find "$d" -mindepth 1 -maxdepth 1 -type d -mtime +"$PRUNE_DAYS" -exec rm -rf {} + ;;
-			*/deps) find "$d" -maxdepth 1 -type f -atime +"$PRUNE_DAYS" -delete ;;
-		esac
-	done
-	return 0
-}
 # Each step checked by hand, as release() below: `if suite build build` is where
 # bash ignores `set -e`, and a failed cargo build went on to copy whatever deb of
 # this version target/debian still held - the suites would test an older build.
@@ -728,10 +713,9 @@ build() {
 	# [disk] the checkouts' build output pruned first (2026-11-20): it piles up - yt-cluster's
 	# reached 460G of old incremental caches and test binaries. [speed] Pruned, not cleared
 	# (2026-12-17): a full cargo clean made every build compile all, dependencies too, from
-	# scratch - the build step 19-26 min before it, 25-73 min with it
-	for r in yt-cluster yt-cluster-lite sge rppd etcd schema_guard signon; do
-		[ -d "$GIT_ROOT/$r/target" ] && prune_target "$GIT_ROOT/$r/target"
-	done
+	# scratch - the build step 19-26 min before it, 25-73 min with it. A run's end does it too
+	# (nightly-all.sh); here for the run before that was stopped, and for builds by hand
+	bash "$HERE/prune.sh" --checkouts
 	cd "$YT_PGXT" || return 1
 	# the extension: yt-cluster-lite's ytpgc, by yt-cluster's wrapper (its images off this host)
 	FORCE=1 bash build_ytpgc.sh || { echo "  FAIL  build: the extension (build_ytpgc.sh)"; return 1; }

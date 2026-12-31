@@ -61,7 +61,7 @@ count_of() { q yt1 <<< "SET search_path = shop, public; SELECT yt_llm_query('sql
 say "== mpp test $(date -u '+%F %T') UTC, $([ "$MODEL" = 1 ] && echo "with the model service $LLM_HOST" || echo "no model service")"
 
 say "== 1. the cluster"
-named=$(for n in "${NODES[@]}"; do info "$n" E leader; done | grep -c .)
+named=$(for n in "${NODES[@]}"; do info "$n" E leader; done | grep -v '^None$' | grep -c .)
 leaders=$(for n in "${NODES[@]}"; do info "$n" E leader; done | sort -u | grep .)
 check cluster.leader "$([ "$named" = 3 ] && [ "$(grep -c . <<< "$leaders")" = 1 ] && echo 1 || echo 0)" "$named of 3 nodes name a leader: $leaders"
 for n in "${NODES[@]}"; do

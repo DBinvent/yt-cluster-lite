@@ -84,14 +84,26 @@ wait_for() {
     done
 }
 
-# every node up names one leader
+# every node up names one leader; "None" is yt_info's word for no leader yet
 one_leader() {
     local l n seen=""
     for n in "${NODES[@]}"; do
-        l=$(info "$n" E leader); [ -n "$l" ] || return 1
+        l=$(info "$n" E leader); [ -n "$l" ] && [ "$l" != None ] || return 1
         [ -z "$seen" ] || [ "$seen" = "$l" ] || return 1
         seen=$l
     done
+    echo "$seen"
+}
+
+# the election is over: the same leader on every node in LEADER_CHECKS checks in a row
+# (wait_for runs this in this shell, 2 s apart, so the count lives in globals)
+LEADER_CHECKS=${LEADER_CHECKS:-3}
+SETTLED_SEEN=""; SETTLED_RUNS=0
+settled_leader() {
+    local l
+    l=$(one_leader) || { SETTLED_RUNS=0; return 1; }
+    if [ "$l" = "$SETTLED_SEEN" ]; then SETTLED_RUNS=$((SETTLED_RUNS + 1)); else SETTLED_SEEN=$l; SETTLED_RUNS=1; fi
+    [ "$SETTLED_RUNS" -ge "$LEADER_CHECKS" ]
 }
 
 # The cluster's own secrets and identities, made once per cluster by up.sh: ytserv's
