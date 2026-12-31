@@ -129,8 +129,8 @@ clean() {
 	local n
 	for n in "${NODES[@]}"; do
 		q "$n" "drop view if exists ${HIST}_check_groups; drop table if exists sw_cnt; drop function if exists sw_fn()" >/dev/null 2>&1
-		q "$n" "drop function if exists public.yt_sge_request(text, text, text, text); drop function if exists public.yt_sge_rows()" >/dev/null 2>&1
-		q "$n" "drop table if exists $HIST, ${HIST}_check, $T, $LOAD, sw_block, sw_only_one; drop function if exists public.yt_sge_roll() cascade" >/dev/null 2>&1
+		q "$n" "drop function if exists public.yt_sge_request(text, text, text, text); drop function if exists public.yt_sge_rows(); drop function if exists public.yt_sge_file(text)" >/dev/null 2>&1
+		q "$n" "drop table if exists $HIST, ${HIST}_check, ${HIST}_file, $T, $LOAD, sw_block, sw_only_one, sw_handed; drop function if exists public.yt_sge_roll() cascade" >/dev/null 2>&1
 		q "$n" "do \$\$ begin if exists (select 1 from pg_roles where rolname = 'sw_ci') then drop owned by sw_ci; drop role sw_ci; end if; end \$\$" >/dev/null 2>&1
 		rh "docker exec $n rm -rf $DIR $ZDIR $GDIR" 2>/dev/null
 	done

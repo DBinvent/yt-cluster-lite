@@ -17,6 +17,9 @@
 # W16 a node that cannot write its row says so: the roll halts, not told forever; fixed and set
 #     back by its operator, it finishes
 # W17 a node never told a halted roll finished: a leader tells it again, and later rolls go
+# W28 one schema file handed over in a session (yt_sge_file), module M with no source at all: planned and
+#     rolled on every node, each row with the one archive made of it; a file handed over on another node, or
+#     a version that cannot name one: refused
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 echo "== sge worker: a roll's scripts from a zip, a folder, git; rolls that go wrong =="
 source "$(dirname "${BASH_SOURCE[0]}")/sge_lib.sh"
@@ -204,5 +207,48 @@ printf '%s\n' "alter table $T add column cx int;" | rh "docker exec -i $O sh -c 
 roll "$O" 81.0
 left="$(wait_msg 81.0 yt:done 180 "${NODES[@]}")" && ok "W17b a later version goes" || bad "W17b not done on:$left"
 same_schema W17b
+
+echo "-- W28 a schema file handed over in a session"
+fresh_nodes
+set_source "checksum=true"
+handed() { # handed <node> <column>: a file of the table sw_handed with that column beside its id -> its tag
+	q "$1" "select public.yt_sge_file(\$y\$database:
+  - schemaName: public
+    tables:
+      - table:
+          tableName: sw_handed
+          columns:
+            - column:
+                name: id
+                type: int
+                constraint:
+                  primaryKey: true
+            - column:
+                name: $2
+                type: text
+\$y\$)"
+}
+tag="$(handed "$O" note)"
+case "$tag" in file:????????????????????????????????) ok "W28 its tag: $tag";; *) bad "W28 no tag: [$tag]";; esac
+id="$(ci_row "$O" 110.0 yt:plan "$tag")"
+m="$(check_wait "$O" "$id" 180)"
+check "W28b its plan, the same on every node [$(check_states "$O" "$id" | cut -c1-200)]" "yt:same" "$m"
+check "W28c a plan makes nothing" "" "$(q "$O" "select to_regclass('public.sw_handed')")"
+# no follower of this fixture may pause for a trial, and a file has no diff file beside it: all at once
+id="$(ci_row "$O" 110.0 "yt:roll force" "$tag")"
+left="$(wait_msg 110.0 yt:done 240 "${NODES[@]}")" && ok "W28d on every node" || bad "W28d not done on:$left [$(q "$O" "select msg from $HIST where id = $id")]"
+m=""; for ((i = 0; i < 30; i += 2)); do m="$(q "$O" "select msg from $HIST where id = $id")"; [ "$m" = "yt:done" ] && break; sleep 2; done
+check "W28d2 and the row that asked for it, by the file's own tag" "yt:done" "$m"
+d="$(differing "select string_agg(column_name || ':' || data_type, ',' order by column_name) from information_schema.columns where table_name = 'sw_handed'")"
+[ -z "$d" ] && ok "W28e the same table on every node" || bad "W28e differs:$d"
+check "W28f its column" "1" "$(q "$L" "select count(*) from information_schema.columns where table_name = 'sw_handed' and column_name = 'note'")"
+tags="$(for n in "${NODES[@]}"; do q "$n" "select script_tag from $HIST where target = '$(node_uuid "$n")' and version = '110.0' order by id desc limit 1"; done | sort -u)"
+case "$tags" in zip:schema.zip@????????????) ok "W28g one archive on every row: $tags";; *) bad "W28g the rows' archives: [$tags]";; esac
+ci_row "$F" 111.0 yt:roll "$tag" >/dev/null
+op_wait "$F" 111.0 yt:failed; m="$(op_msg "$F" 111.0)"
+case "$m" in *YT-E2115*) ok "W28h not handed over on that node: refused";; *) bad "W28h [$m]";; esac
+ci_row "$O" 1x yt:roll "$tag" >/dev/null
+op_wait "$O" 1x yt:failed; m="$(op_msg "$O" 1x)"
+case "$m" in *YT-E2116*) ok "W28i a version that names no file: refused";; *) bad "W28i [$m]";; esac
 
 sge_end

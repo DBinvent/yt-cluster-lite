@@ -3,7 +3,7 @@
 [![trivy](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml/badge.svg)](https://github.com/DBinvent/yt-cluster-lite/actions/workflows/trivy-image.yml) - the daily Trivy workflow on the image as Docker Hub
 serves it: it fails on a HIGH or CRITICAL finding with a fix.
 
-The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261230-043833, 2026-12-30 05:20 UTC:
+The nightly's scan (yt-cluster-lite tests/nightly/nightly.sh, `security_report`), run 20261231-021536, 2026-12-31 05:59 UTC:
 Trivy 0.69.3 on YT Cluster's crates - the lock file of the source the run tested - and on the
 image `dbinvent/yt:latest` as Docker Hub serves it: every known vulnerability counted by severity, the CRITICAL
 and HIGH ones listed.
@@ -47,7 +47,7 @@ Report Summary
 ┌──────────────────────────────────┬────────┬─────────────────┐
 │              Target              │  Type  │ Vulnerabilities │
 ├──────────────────────────────────┼────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │ debian │      1030       │
+│ dbinvent/yt:latest (debian 13.8) │ debian │      1052       │
 └──────────────────────────────────┴────────┴─────────────────┘
 Legend:
 - '-': Not scanned
@@ -58,7 +58,7 @@ Report Summary
 ┌──────────────────────────────────┬────────┬─────────────────┐
 │              Target              │  Type  │ Vulnerabilities │
 ├──────────────────────────────────┼────────┼─────────────────┤
-│ dbinvent/yt:latest (debian 13.8) │ debian │       81        │
+│ dbinvent/yt:latest (debian 13.8) │ debian │       82        │
 └──────────────────────────────────┴────────┴─────────────────┘
 Legend:
 - '-': Not scanned
@@ -67,7 +67,7 @@ Legend:
 
 dbinvent/yt:latest (debian 13.8)
 ================================
-Total: 81 (HIGH: 80, CRITICAL: 1)
+Total: 82 (HIGH: 81, CRITICAL: 1)
 
 ┌───────────────────┬─────────────────┬──────────┬──────────────┬──────────────────────────────────────┬───────────────┬──────────────────────────────────────────────────────────────┐
 │      Library      │  Vulnerability  │ Severity │    Status    │          Installed Version           │ Fixed Version │                            Title                             │
@@ -255,6 +255,10 @@ Total: 81 (HIGH: 80, CRITICAL: 1)
 │                   │ CVE-2026-154740 │          │              │                                      │               │ sqlite: sqlite: Arbitrary code execution via heap buffer     │
 │                   │                 │          │              │                                      │               │ overflow in FTS5                                             │
 │                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-154740                  │
+│                   ├─────────────────┤          │              │                                      ├───────────────┼──────────────────────────────────────────────────────────────┤
+│                   │ CVE-2026-159452 │          │              │                                      │               │ SQLite: SQLite before 3.55.0 Heap Buffer Overflow via FTS5   │
+│                   │                 │          │              │                                      │               │ fts5PoslistFilterCallback()                                  │
+│                   │                 │          │              │                                      │               │ https://avd.aquasec.com/nvd/cve-2026-159452                  │
 ├───────────────────┼─────────────────┤          │              ├──────────────────────────────────────┼───────────────┼──────────────────────────────────────────────────────────────┤
 │ libsystemd-shared │ CVE-2026-16742  │          │              │ 257.13-1~deb13u1                     │               │ systemd: systemd-homed: Local privilege escalation via       │
 │                   │                 │          │              │                                      │               │ missing home-record signature verification                   │
