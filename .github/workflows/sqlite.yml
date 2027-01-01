@@ -68,7 +68,7 @@ jobs:
       - name: perl for OpenSSL's build (manylinux)
         if: matrix.container != ''
         working-directory: /
-        run: dnf install -y perl-core perl-IPC-Cmd openssl-devel
+        run: dnf install -y perl-core perl-IPC-Cmd openssl-devel unzip
       # OpenSSL's Configure on Windows: Strawberry Perl (on the runner), not Git Bash's perl, which
       # lacks its modules (Params::Check, IPC::Cmd) - openssl-src takes OPENSSL_SRC_PERL
       - name: perl for OpenSSL's build (Windows)
@@ -82,13 +82,35 @@ jobs:
         with:
           path: yt-cluster-lite
       - uses: dtolnay/rust-toolchain@stable
-      # protoc for yt-core-proto's build.rs - Windows builds from the generated files it keeps
-      - uses: arduino/setup-protoc@v3
+      # protoc for yt-core-proto's build.rs - Windows builds from the generated files it keeps. From
+      # its own release, by checksum: no action of a current Node.js installs it
+      - name: protoc (Linux, macOS)
         if: runner.os != 'Windows'
-        with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: ilammy/setup-nasm@v1
+        env:
+          V: "26.1"
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          case "$PLATFORM" in
+            linux-x64)   f=linux-x86_64;  sum=a7be2928c0454f132c599e25b79b7ad1b57663f2337d7f7e468a1d59b98ec1b0 ;;
+            linux-arm64) f=linux-aarch_64; sum=64a3b3b5f7dac0c8f9cf1cb85b2b1a237eb628644f6bcb0fb8f23db6e0d66181 ;;
+            macos-x64)   f=osx-x86_64;    sum=febd8821c3a2a23f72f4641471e0ab6486f4fb07b68111490a27a31681465b3c ;;
+            macos-arm64) f=osx-aarch_64;  sum=26a29befa8891ecc48809958c909d284f2b9539a2eb47f22cadc631fe6abe8fd ;;
+            *) echo "no protoc for $PLATFORM"; exit 1 ;;
+          esac
+          sha() { if command -v sha256sum > /dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o protoc.zip "https://github.com/protocolbuffers/protobuf/releases/download/v$V/protoc-$V-$f.zip"
+          echo "$sum  protoc.zip" | sha -c -
+          unzip -q -o protoc.zip -d protoc
+          echo "$PWD/protoc/bin" >> "$GITHUB_PATH"
+          protoc/bin/protoc --version
+      # NASM for OpenSSL's assembly: Chocolatey's package holds the installer, which leaves the PATH as it is
+      - name: NASM (Windows)
         if: runner.os == 'Windows'
+        run: |
+          choco install nasm --version=2.16.01 -y --no-progress
+          echo 'C:\Program Files\NASM' >> "$GITHUB_PATH"
+          "/c/Program Files/NASM/nasm.exe" -v
       - name: the tag is this version
         run: |
           v="$(tr -d ' \r\n' < VERSION)"

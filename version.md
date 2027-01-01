@@ -1,1 +1,1 @@
-1.21.22 - a leaf sends no row without mutual TLS and links to none without upper_root; a row carries its expression keys' hash
+1.21.23 - the workflows' actions run on Node.js 24; protoc and NASM for the SQLite extension come from their own packages

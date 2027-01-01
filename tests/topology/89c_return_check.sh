@@ -49,18 +49,28 @@ w() { # w <statement> <witness sql> <what it reads>: a cluster write from n1, tr
 	return 1
 }
 put() { w "insert into rc_t values ($1, '$2') on conflict (id) do update set v = excluded.v" "select v from rc_t where id = $1" "$2"; }
+witness() { # witness <restarted>: a member that stays up through the election, to read its term
+	local n
+	for n in "${NODES[@]}"; do
+		[ "$n" != "$1" ] && [ "$n" != "$X" ] && ! is_spare_node "$n" && { printf '%s' "$n"; return; }
+	done
+}
 elect() { # the leader's container restarted: the others elect in a new term, and it comes back
-	local l was i
-	l="$(leader "$X")"; was="$(term n1)"
+	# the term as a member that voted in the election reads it: the restarted leader joins the new
+	# term without a vote of its own, and its yt_config term row keeps the old one (repair of
+	# 2026-12-31: n1 led, was restarted and read "16 -> 16" under the new leader n4)
+	local l v was i
+	l="$(leader "$X")"
 	[ -n "$l" ] || { bad "no leader to restart"; return 1; }
+	v="$(witness "$l")"; was="$(term "$v")"
 	rh "docker restart $l >/dev/null"
 	node_ready "$l" || true
 	for i in $(seq 1 30); do
-		[ -n "$(leader "$X")" ] && [ "$(term n1)" != "$was" ] && [ -n "$(term n1)" ] && break
+		[ -n "$(leader "$X")" ] && [ "$(term "$v")" != "$was" ] && [ -n "$(term "$v")" ] && break
 		sleep 5
 	done
-	echo "  $l, the leader, restarted: term $was -> $(term n1), leader $(leader "$X")"
-	[ "$(term n1)" != "$was" ]
+	echo "  $l, the leader, restarted: term $was -> $(term "$v") on $v, leader $(leader "$X")"
+	[ "$(term "$v")" != "$was" ]
 }
 
 for i in $(seq 1 10); do put "$i" "seed-$i" || { bad "seed row $i"; summary; }; done

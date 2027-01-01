@@ -35,7 +35,20 @@ check "$base: max_prepared_transactions is PostgreSQL's default, 0" 0 \
 	"$(lxc exec "$base" -- su postgres -c "psql -X -At -c 'show max_prepared_transactions'" 2>/dev/null)"
 lxc stop "$base"
 
-for c in $(nodes); do lxc copy "$base" "$c" && lxc start "$c"; done
+# launch <container>: the base copied and started, tried three times - LXD cut its websocket
+# ("close 1006 (abnormal closure): unexpected EOF") on a start (2026-12-30, ytmig-4 came up after
+# all) and on a copy (2026-12-31, ytmig-5 never started, and the suite failed at its first step)
+launch() {
+	local c="$1" i
+	for i in 1 2 3; do
+		[ "$i" = 1 ] || { say "  $c: launch again ($i of 3)"; lxc delete --force "$c" >/dev/null 2>&1; sleep 5; }
+		lxc copy "$base" "$c" </dev/null || continue
+		lxc start "$c" </dev/null && return 0
+		[ "$(lxc list "^$c\$" -f csv -c s 2>/dev/null)" = RUNNING ] && return 0
+	done
+	return 1
+}
+for c in $(nodes); do launch "$c" || bad "$c could not be launched"; done
 for c in $(nodes); do wait_container "$c" || bad "$c did not come up"; done
 lxc delete --force "$base" >/dev/null
 for n in $MIG_NODES $MIG_COPY; do
