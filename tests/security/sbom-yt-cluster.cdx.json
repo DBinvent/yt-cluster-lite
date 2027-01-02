@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:a128e129-d6f4-415e-83e5-518a9fcb035b",
+  "serialNumber": "urn:uuid:193cb401-c6df-4e10-8f4c-0d861c143713",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-31T17:15:48+00:00",
+    "timestamp": "2027-01-01T04:40:18+00:00",
     "tools": {
       "components": [
         {
@@ -20,7 +20,7 @@
       ]
     },
     "component": {
-      "bom-ref": "ec12f51f-73e3-429e-8cb6-b7ca4c40cd8b",
+      "bom-ref": "a53ae7bf-8e9f-46bd-bc44-44891a606a7b",
       "type": "application",
       "name": "/src",
       "properties": [
@@ -33,7 +33,7 @@
   },
   "components": [
     {
-      "bom-ref": "b3f80c84-76fc-47ee-9ff2-983ef15beda7",
+      "bom-ref": "aabbb6f7-9093-4afd-a8af-095ca4317fd9",
       "type": "application",
       "name": "Cargo.lock",
       "properties": [
@@ -13376,15 +13376,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/yt-core-proto@1.21.22",
+      "bom-ref": "pkg:cargo/yt-core-proto@1.21.23",
       "type": "library",
       "name": "yt-core-proto",
-      "version": "1.21.22",
-      "purl": "pkg:cargo/yt-core-proto@1.21.22",
+      "version": "1.21.23",
+      "purl": "pkg:cargo/yt-core-proto@1.21.23",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "yt-core-proto@1.21.22"
+          "value": "yt-core-proto@1.21.23"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -13410,15 +13410,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytctl@1.21.36",
+      "bom-ref": "pkg:cargo/ytctl@1.21.37",
       "type": "library",
       "name": "ytctl",
-      "version": "1.21.36",
-      "purl": "pkg:cargo/ytctl@1.21.36",
+      "version": "1.21.37",
+      "purl": "pkg:cargo/ytctl@1.21.37",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytctl@1.21.36"
+          "value": "ytctl@1.21.37"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -13427,15 +13427,15 @@
       ]
     },
     {
-      "bom-ref": "pkg:cargo/ytserv@1.21.36",
+      "bom-ref": "pkg:cargo/ytserv@1.21.37",
       "type": "library",
       "name": "ytserv",
-      "version": "1.21.36",
-      "purl": "pkg:cargo/ytserv@1.21.36",
+      "version": "1.21.37",
+      "purl": "pkg:cargo/ytserv@1.21.37",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
-          "value": "ytserv@1.21.36"
+          "value": "ytserv@1.21.37"
         },
         {
           "name": "aquasecurity:trivy:PkgType",
@@ -13701,16 +13701,16 @@
   ],
   "dependencies": [
     {
-      "ref": "b3f80c84-76fc-47ee-9ff2-983ef15beda7",
+      "ref": "a53ae7bf-8e9f-46bd-bc44-44891a606a7b",
       "dependsOn": [
-        "pkg:cargo/ytctl@1.21.36",
-        "pkg:cargo/ytserv@1.21.36"
+        "aabbb6f7-9093-4afd-a8af-095ca4317fd9"
       ]
     },
     {
-      "ref": "ec12f51f-73e3-429e-8cb6-b7ca4c40cd8b",
+      "ref": "aabbb6f7-9093-4afd-a8af-095ca4317fd9",
       "dependsOn": [
-        "b3f80c84-76fc-47ee-9ff2-983ef15beda7"
+        "pkg:cargo/ytctl@1.21.37",
+        "pkg:cargo/ytserv@1.21.37"
       ]
     },
     {
@@ -20475,7 +20475,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/yt-core-proto@1.21.22",
+      "ref": "pkg:cargo/yt-core-proto@1.21.23",
       "dependsOn": [
         "pkg:cargo/diff_doc@1.2.0",
         "pkg:cargo/prost@0.14.4",
@@ -20506,11 +20506,11 @@
         "pkg:cargo/tonic@0.14.11",
         "pkg:cargo/tower@0.5.3",
         "pkg:cargo/uuid@1.28.0",
-        "pkg:cargo/yt-core-proto@1.21.22"
+        "pkg:cargo/yt-core-proto@1.21.23"
       ]
     },
     {
-      "ref": "pkg:cargo/ytctl@1.21.36",
+      "ref": "pkg:cargo/ytctl@1.21.37",
       "dependsOn": [
         "pkg:cargo/aes-gcm@0.11.1",
         "pkg:cargo/aes@0.9.3",
@@ -20547,7 +20547,7 @@
       ]
     },
     {
-      "ref": "pkg:cargo/ytserv@1.21.36",
+      "ref": "pkg:cargo/ytserv@1.21.37",
       "dependsOn": [
         "pkg:cargo/arrow@60.2.0",
         "pkg:cargo/async-trait@0.1.92",
@@ -20612,7 +20612,7 @@
         "pkg:cargo/tokio@1.54.1",
         "pkg:cargo/tracing-subscriber@0.3.23",
         "pkg:cargo/uuid@1.28.0",
-        "pkg:cargo/yt-core-proto@1.21.22",
+        "pkg:cargo/yt-core-proto@1.21.23",
         "pkg:cargo/ytct@1.21.0",
         "pkg:cargo/zeroize@1.9.1",
         "pkg:cargo/zip@9.1.0"
