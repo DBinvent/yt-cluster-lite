@@ -809,6 +809,14 @@ s_deps() {
 		echo "== $r: cargo test --workspace $which"
 		(cd "$GIT_ROOT/$r" && cargo test --workspace $which --no-fail-fast) || rc=1
 	done
+	# [yui-proxy] yui's rows through ytproxy, in the browser too (ytproxy's tests/yui), when yui changed - ytproxy's
+	# own changes run it on GitHub, on its branch develop
+	case " $todo " in *" ytcluster_ui "*)
+		if [ -x "$GIT_ROOT/ytproxy/tests/yui/run.sh" ]; then
+			echo "== ytproxy: tests/yui/run.sh"
+			"$GIT_ROOT/ytproxy/tests/yui/run.sh" || rc=1
+		fi ;;
+	esac
 	return $rc
 }
 # a command on topology's and hier's docker host (YX_HOST: an ssh target, or local)
